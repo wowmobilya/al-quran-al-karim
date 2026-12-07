@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T7CejBMmElbZ/+Cb2aVG7rcO8E0GC+ylU/feB74r7OE='; style-src 'unsafe-inline'; img-src data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IAP3pweZmvTUlYyY6cpFZMJ8fGCpTUoJyNaf0xlifwM='; style-src 'unsafe-inline'; img-src data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5327,7 +5327,8 @@ body.reference-interface .header-actions > .mobile-reciters {display:inline-flex
   function closeReaders(){document.body.classList.remove('reciters-open');$('reciterOverlay').hidden=true;document.querySelectorAll('[data-action="reciters"][aria-controls]').forEach(b=>b.setAttribute('aria-expanded','false'));}
   function openReaderLibrary(){
     if(view!=='listen')setView('listen');
-    if(!$('reciterList').childElementCount)renderReaders();
+    // Opening the full library always starts with all readers.
+    if($('reciterSearch').value || $('reciterCapabilityFilter').value!=='all' || favoritesOnly || !$('reciterList').childElementCount)resetReaderFilters();
     const mobile=matchMedia('(max-width: 900px)').matches;
     document.body.classList.toggle('reciters-open',mobile);
     $('reciterOverlay').hidden=!mobile;
