@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hrE8Rnm43cZrbNuk6khXcIABBr9ft5RfCQCdq53RadA='; style-src 'unsafe-inline'; img-src data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T7CejBMmElbZ/+Cb2aVG7rcO8E0GC+ylU/feB74r7OE='; style-src 'unsafe-inline'; img-src data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1952,7 +1952,7 @@ body[data-view="home"] .workspace {
   width: min(100%,1430px);
   grid-template-columns: minmax(0,1fr);
 }
-body[data-view="home"] :is(.reciter-panel,#reciterOverlay,.mobile-reciters,.listen-only,.screen-help-opener) { display: none; }
+body[data-view="home"] :is(.reciter-panel,#reciterOverlay,.listen-only,.screen-help-opener) { display: none; }
 body[data-view="home"]:not(.is-playing) > .audio-footer:not([data-audio-active="true"]) { display: none; }
 .home-pane { display: grid; gap: clamp(12px,2vw,24px); min-width: 0; }
 .home-intro {
@@ -3699,6 +3699,12 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
 @media(max-width:900px) {.reference-interface #reciterPanel {width:min(370px,94vw);border-radius:0;padding-block-start:max(12px,env(safe-area-inset-top));padding-block-end:env(safe-area-inset-bottom)}}
 @media(max-width:360px) {.reference-interface .reader-shelf-grid {grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference) {.reference-interface:not(.reduce-motion) :is(.reader-star,.reciter-item,.shelf-reader) {transition:background-color .16s ease,border-color .16s ease,color .16s ease}}
+/* Direct reader library access */
+body.reference-interface .header-actions > .mobile-reciters {display:inline-flex;align-items:center;justify-content:center}
+.reference-interface .reader-total {font-size:12px;color:var(--tone);background:var(--tint);border-radius:9px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.reference-interface .reader-shelf .shelf-heading {gap:6px;flex-wrap:wrap}
+.reference-interface .reader-shelf .shelf-heading .text-button {margin-inline-start:auto;min-height:44px}
+@media(max-width:900px){body.reference-interface.reciters-open[data-view="listen"] #reciterPanel {display:flex;visibility:visible;transform:none;z-index:80}body.reference-interface.reciters-open[data-view="listen"] #reciterOverlay:not([hidden]){display:block;z-index:79}}
 </style>
 </head>
 <body>
@@ -5306,6 +5312,7 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
     const previousView=view;
     view=['home','listen','read','memorize','voice','tools'].includes(next)?next:'home';
     document.body.dataset.view=view;
+    if(view!=='listen')closeReaders();
     if(view!=='read'){document.body.classList.remove('focus-reading');document.querySelectorAll('[data-action="focus-reading"]').forEach(b=>b.setAttribute('aria-pressed','false'));}
     $('surahGrid').hidden=view!=='listen';$('readingPane').hidden=view!=='read';
     for(const name of ['home','listen','read','memorize','voice','tools']){
@@ -5318,7 +5325,16 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
     emit('view',view);
   }
   function closeReaders(){document.body.classList.remove('reciters-open');$('reciterOverlay').hidden=true;document.querySelectorAll('[data-action="reciters"][aria-controls]').forEach(b=>b.setAttribute('aria-expanded','false'));}
-  function toggleReaders(){const open=!document.body.classList.contains('reciters-open');document.body.classList.toggle('reciters-open',open);$('reciterOverlay').hidden=!open;document.querySelectorAll('[data-action="reciters"][aria-controls]').forEach(b=>b.setAttribute('aria-expanded',String(open)));if(open)$('reciterSearch').focus();}
+  function openReaderLibrary(){
+    if(view!=='listen')setView('listen');
+    if(!$('reciterList').childElementCount)renderReaders();
+    const mobile=matchMedia('(max-width: 900px)').matches;
+    document.body.classList.toggle('reciters-open',mobile);
+    $('reciterOverlay').hidden=!mobile;
+    document.querySelectorAll('[data-action="reciters"][aria-controls]').forEach(b=>b.setAttribute('aria-expanded','true'));
+    const panel=$('reciterPanel');panel.tabIndex=-1;panel.focus({preventScroll:true});
+  }
+  function toggleReaders(){if(matchMedia('(max-width: 900px)').matches&&document.body.classList.contains('reciters-open'))closeReaders();else openReaderLibrary();}
   function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c');}
   function exportHTML() {
     const copy=new DOMParser().parseFromString('<!DOCTYPE html>'+initialHTML,'text/html');
@@ -5348,7 +5364,7 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
       const nextReader=catalog.reciters.find(function(r){return r.code===reciter.code;});
       const nextMoshaf=nextReader && nextReader.moshaf.find(function(m){return m.code===moshaf.code;});
       if(nextReader && nextMoshaf){reciter=nextReader;moshaf=nextMoshaf;}
-      renderReaders();renderMoshaf();renderSelection();
+      renderReaders();renderMoshaf();renderSelection();emit('reader-library');
       $('catalogStatus').textContent='دليل محدّث · '+new Date(next.updatedAt).toLocaleDateString('ar');
     } catch {
       $('catalogStatus').textContent='القائمة المحفوظة متاحة · تعذّر التحديث الآن';
@@ -5357,7 +5373,7 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
   document.addEventListener('click',function(event){
     const r=event.target.closest('[data-reciter]');if(r){chooseReader(r.dataset.reciter);return;}
     const s=event.target.closest('[data-surah]');if(s&&!s.disabled){const id=Number(s.dataset.surah);if(id===surahId)play();else chooseSurah(id,true);return;}
-    const v=event.target.closest('[role="tab"][data-view]');if(v){setView(v.dataset.view);return;}
+    const v=event.target.closest('[role="tab"][data-view]');if(v){if(v.dataset.view==='listen')openReaderLibrary();else setView(v.dataset.view);return;}
     const btn=event.target.closest('[data-action]');if(!btn||btn.disabled)return;
     switch(btn.dataset.action){
       case 'close-message':message('');break;
@@ -5469,10 +5485,10 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
         if (found) picks.push(found);
       }
       for (const r of catalog.reciters) {
-        if (new Set(picks).size >= 4) break;
+        if (new Set(picks).size >= 8) break;
         picks.push(r);
       }
-      return Array.from(new Set(picks)).slice(0, 4);
+      return Array.from(new Set(picks)).slice(0, 8);
     },
     findReaders(query) {
       return catalog.reciters.filter(r => C.searchKey(readerSearchNames(r)).includes(C.searchKey(query))).slice(0, 6);
@@ -5485,7 +5501,7 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
     updateSettings:function(patch){settings=C.normalizeSettings({...settings,...patch});applySettings();save();},
     setPosition:function(seconds){pendingResume=Math.max(0,Number(seconds)||0);if(audio.readyState>=1&&Number.isFinite(audio.duration)){audio.currentTime=Math.min(pendingResume,Math.max(0,audio.duration-.05));pendingResume=0;}},
     ensureAudio:function(seconds){const url=C.audioUrl(moshaf,surahId);if(!url)return Promise.reject(new Error('audio-unavailable'));pendingResume=Math.max(0,Number(seconds)||0);if(audio.getAttribute('src')!==url){audio.src=url;audio.load();}else if(audio.readyState>=1){audio.currentTime=pendingResume;pendingResume=0;}return audio.play();},
-    save:save,refreshCatalog:refreshCatalog,exportHTML:exportHTML
+    save:save,refreshCatalog:refreshCatalog,exportHTML:exportHTML,openReaderLibrary:openReaderLibrary,readerCount:()=>catalog.reciters.length
   };
 })();
 
@@ -10003,7 +10019,7 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
     ['home','الرئيسية','home'], ['read','القراءة','book'], ['listen','الاستماع','headphones'],
     ['memorize','الحفظ','bookmark'], ['voice','التسميع','mic'], ['tools','الأدوات','grid']
   ].map(([view, label, glyph]) => {
-    const button = control(label, glyph, 'reference-drawer-item', () => closeDrawer(() => openView(view)));
+    const button = control(label, glyph, 'reference-drawer-item', () => closeDrawer(() => view === 'listen' ? openReaders() : openView(view)));
     drawerMain.append(button);
     return {view, button};
   });
@@ -10072,12 +10088,7 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
   hero.after(plans);
 
   const routes = pane.querySelector('.home-routes');
-  function openReaders() {
-    openView('listen');
-    if (matchMedia('(max-width: 900px)').matches && !body.classList.contains('reciters-open')) {
-      header.querySelector('.mobile-reciters').click();
-    } else byId('reciterSearch').focus();
-  }
+  function openReaders() { app.openReaderLibrary(); }
   const jumpList = [
     ['مصحف المدينة','book',madinah],
     ['فهرس السور','layers',() => { openView('listen'); byId('surahSearch').focus(); }],
@@ -10100,13 +10111,16 @@ html[dir=ltr] .reference-interface :is(.home-intro,.reader-shelf,.reference-vers
   const readerSection = el('section', 'reader-shelf');
   const readerHeading = el('div', 'shelf-heading');
   const allReaders = control('جميع القرّاء', 'people', 'text-button', openReaders);
-  readerHeading.append(el('h2', 'reference-title', 'مكتبة القرّاء'), allReaders);
+  const readerTotal = el('span', 'reader-total');
+  readerTotal.setAttribute('aria-live','polite');
+  readerHeading.append(el('h2', 'reference-title', 'مكتبة القرّاء'), readerTotal, allReaders);
   const readerCards = el('div', 'reader-shelf-grid');
   readerSection.append(readerHeading, readerCards);
-  plans.after(readerSection);
+  hero.after(readerSection);
   function refreshShelf() {
     const cards = document.createDocumentFragment();
     const selected = app.getState();
+    readerTotal.textContent = numbers().format(app.readerCount());
     for (const r of app.readerShelf()) {
       const card = el('button', 'shelf-reader');
       card.type = 'button';
