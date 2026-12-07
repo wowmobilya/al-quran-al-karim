@@ -1,0 +1,70 @@
+name: Verify Quran release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release integrity and entry point
+        shell: python
+        run: |
+          import base64, hashlib, json, re
+          from pathlib import Path
+          from html.parser import HTMLParser
+
+          raw = Path("quran.html").read_bytes()
+          manifest = json.loads(Path("RELEASE-CHECKSUMS.json").read_text(encoding="utf-8"))
+          expected = manifest["files"]["quran.html"]
+          assert len(raw) == expected["bytes"], "Release file length mismatch"
+          assert hashlib.sha256(raw).hexdigest() == expected["sha256"], "Release checksum mismatch"
+
+          class Document(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False)
+                  self.policy = ""
+                  self.redirect = ""
+                  self.scripts = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "meta":
+                      name = attrs.get("http-equiv", "").lower()
+                      if name == "content-security-policy":
+                          self.policy = attrs.get("content", "")
+                      if name == "refresh":
+                          self.redirect = attrs.get("content", "")
+                  if tag == "script":
+                      self.current = (attrs, [])
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current[1].append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.scripts.append(self.current)
+                      self.current = None
+
+          app = Document()
+          app.feed(raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n"))
+          assert app.policy, "Missing content security policy"
+          allowed = set(re.findall(r"'sha256-([^']+)'", app.policy))
+          executable = 0
+          for attrs, parts in app.scripts:
+              kind = attrs.get("type", "").lower().strip()
+              if kind not in ("", "text/javascript", "application/javascript", "module"):
+                  continue
+              assert "src" not in attrs, "Unexpected external script"
+              digest = base64.b64encode(hashlib.sha256("".join(parts).encode("utf-8")).digest()).decode("ascii")
+              assert digest in allowed, "Executable script does not match CSP"
+              executable += 1
+          assert executable, "No executable application script"
+          entry = Document()
+          entry.feed(Path("index.html").read_text(encoding="utf-8"))
+          assert re.fullmatch(r"0\s*;\s*url\s*=\s*\./quran\.html", entry.redirect, re.I), "Incorrect entry redirect"
+          print("Release checksum, entry point and executable script policy verified.")
