@@ -14,7 +14,31 @@ assert manifest["files"]["quran.html"] == {
 }, "Input release checksum mismatch"
 html = raw.decode("utf-8")
 if "/* Direct reader library access */" in html:
-    print("Reader library fix already applied")
+    old = "    if(!$('reciterList').childElementCount)renderReaders();"
+    new = """    // Opening the full library always starts with all readers.
+    if($('reciterSearch').value || $('reciterCapabilityFilter').value!=='all' || favoritesOnly || !$('reciterList').childElementCount)resetReaderFilters();"""
+    if new in html:
+        print("Reader library improvements already applied")
+        raise SystemExit(0)
+    assert html.count(old) == 1, "Reader library reset patch target missing"
+    updated = html.replace(old, new, 1)
+    pattern = re.compile(r"<script\b([^>]*)>([\s\S]*?)</script>", re.I)
+    before = pattern.findall(html)
+    after = pattern.findall(updated)
+    assert len(before) == len(after)
+    assert [(a,b) for a,b in before if a] == [(a,b) for a,b in after if a], "Embedded data changed"
+    old_js, = [b for a,b in before if not a]
+    new_js, = [b for a,b in after if not a]
+    def hash_script(js):
+        return base64.b64encode(hashlib.sha256(js.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")).digest()).decode("ascii")
+    old_csp = "sha256-" + hash_script(old_js)
+    assert updated.count(old_csp) == 1, "CSP hash missing"
+    updated = updated.replace(old_csp, "sha256-" + hash_script(new_js), 1)
+    result = updated.encode("utf-8")
+    manifest["files"]["quran.html"] = {"bytes": len(result), "sha256": hashlib.sha256(result).hexdigest()}
+    path.write_bytes(result)
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("Reader library reopens with all readers; embedded data unchanged.")
     raise SystemExit(0)
 
 def replace(old, new):

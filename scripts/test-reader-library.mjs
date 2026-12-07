@@ -28,7 +28,13 @@ try {
     if(width<900) assert(await page.locator('body.reciters-open').count());
     await page.locator('#reciterSearch').fill('1');
     assert.equal(await page.locator('#reciterList .reciter-item').count(),1);
-    await page.locator('#reciterSearch').fill('');
+    // Reopen through the public API from a filtered library.
+    await page.evaluate(() => window.QuranApp.openReaderLibrary());
+    assert.equal(await page.locator('#reciterSearch').inputValue(),'');
+    assert.equal(await page.locator('#reciterList .reciter-item').count(),count);
+    await page.locator('#favoritesOnly').click();
+    await page.evaluate(() => window.QuranApp.openReaderLibrary());
+    assert.equal(await page.locator('#favoritesOnly').getAttribute('aria-pressed'),'false');
     assert.equal(await page.locator('#reciterList .reciter-item').count(),count);
     await page.locator('#reciterList .reciter-item').first().click();
     if(width<900) assert.equal(await page.locator('body.reciters-open').count(),0);
