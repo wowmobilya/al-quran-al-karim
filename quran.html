@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IAP3pweZmvTUlYyY6cpFZMJ8fGCpTUoJyNaf0xlifwM='; style-src 'unsafe-inline'; img-src data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FLtUqwViRdbRpRB0XtWhjlqj5l6Pf2lZq0SPEwcPdVk='; style-src 'unsafe-inline'; img-src data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5329,6 +5329,7 @@ body.reference-interface .header-actions > .mobile-reciters {display:inline-flex
     if(view!=='listen')setView('listen');
     // Opening the full library always starts with all readers.
     if($('reciterSearch').value || $('reciterCapabilityFilter').value!=='all' || favoritesOnly || !$('reciterList').childElementCount)resetReaderFilters();
+    $('reciterList').scrollTop=0;
     const mobile=matchMedia('(max-width: 900px)').matches;
     document.body.classList.toggle('reciters-open',mobile);
     $('reciterOverlay').hidden=!mobile;
@@ -5336,6 +5337,13 @@ body.reference-interface .header-actions > .mobile-reciters {display:inline-flex
     const panel=$('reciterPanel');panel.tabIndex=-1;panel.focus({preventScroll:true});
   }
   function toggleReaders(){if(matchMedia('(max-width: 900px)').matches&&document.body.classList.contains('reciters-open'))closeReaders();else openReaderLibrary();}
+  matchMedia('(max-width: 900px)').addEventListener('change',event=>{
+    if(!event.matches && document.body.classList.contains('reciters-open')){
+      document.body.classList.remove('reciters-open');
+      $('reciterOverlay').hidden=true;
+    }
+    if(event.matches)closeReaders();
+  });
   function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c');}
   function exportHTML() {
     const copy=new DOMParser().parseFromString('<!DOCTYPE html>'+initialHTML,'text/html');
