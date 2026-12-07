@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Apply reader library fix
+        run: python3 scripts/fix-reader-library.py
       - name: Check release integrity and entry point
         shell: python
         run: |
@@ -68,3 +70,10 @@ jobs:
           entry.feed(Path("index.html").read_text(encoding="utf-8"))
           assert re.fullmatch(r"0\s*;\s*url\s*=\s*\./quran\.html", entry.redirect, re.I), "Incorrect entry redirect"
           print("Release checksum, entry point and executable script policy verified.")
+
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Verify reader library on phone and desktop
+        run: node scripts/test-reader-library.mjs

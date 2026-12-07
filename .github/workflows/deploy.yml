@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -18,6 +18,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Apply reader library fix
+        run: python3 scripts/fix-reader-library.py
       - name: Verify and prepare public application
         shell: bash
         run: |
@@ -33,6 +35,21 @@ jobs:
           cp index.html quran.html public/
           if [ -d licenses ]; then cp -R licenses public/; fi
           touch public/.nojekyll
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Verify reader library on phone and desktop
+        run: node scripts/test-reader-library.mjs
+      - name: Save verified generated source
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add quran.html RELEASE-CHECKSUMS.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Apply verified reader library update'
+            git push origin HEAD:main
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
