@@ -1,0 +1,99 @@
+name: Modern Quran interface refinement
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/refine-interface.yml'
+permissions:
+  contents: write
+jobs:
+  refine:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refine and verify interface
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, json, hashlib
+          p=Path('quran.html')
+          old=p.read_bytes().decode('utf-8')
+          if 'id="reader-library-refinement"' in old:
+              raise SystemExit(0)
+          css=r'''
+          /* Ottoman interface: calmer density and consistent controls. */
+          .reference-interface #reciterPanel {padding-block-start:14px;border-radius:20px}
+          .reference-interface #reciterPanel .panel-heading {margin-block-end:10px;padding-inline:12px;gap:6px}
+          .reference-interface #reciterPanel .panel-heading::after {display:none}
+          .reference-interface #reciterPanel .panel-heading h2 {font-size:17px;line-height:1.7}
+          .reference-interface #reciterPanel .panel-search {margin-inline:10px;min-height:44px}
+          .reference-interface #reciterPanel .reciter-quick-filters {grid-template-columns:minmax(0,1fr) 44px 44px;gap:5px;padding:7px 10px}
+          #reciterPanel .reciter-quick-filters > select {min-width:0;width:100%;font-size:12px}
+          #reciterPanel :is(#favoritesOnly,#selectedReciterJump) {display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--border-soft);border-radius:12px;background:var(--field);color:var(--muted)}
+          #reciterPanel #favoritesOnly[aria-pressed="true"] {background:var(--tint);border-color:var(--tint-border);color:var(--tone)}
+          .reference-interface #reciterList {padding:4px 8px 8px}
+          .reference-interface .reader-library-row {grid-template-columns:minmax(0,1fr) 44px;gap:0;margin:0;padding:0;border:1px solid transparent;border-block-end-color:var(--border-soft);border-radius:12px}
+          .reference-interface .reader-library-row:has([aria-current="true"]) {background:var(--tint);border-color:var(--tint-border)}
+          .reference-interface .reader-library-row .reciter-item {min-height:68px;margin:0;padding:7px 5px;gap:8px;border-radius:11px}
+          .reference-interface .reader-library-row .reciter-item:hover {background:var(--surface-raised)}
+          .reference-interface .reciter-item .reciter-avatar {width:46px;height:46px;border-radius:12px;box-shadow:none}
+          .reference-interface .reciter-avatar .reader-image {inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:9px;object-fit:contain}
+          .reference-interface .reciter-avatar .reader-initials {inset:2px;border-radius:9px}
+          .reference-interface .reciter-name-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px}
+          .reference-interface .reciter-name-line > strong {font-size:14px;line-height:1.65;padding:0;overflow-wrap:anywhere}
+          .reference-interface .reciter-item .reciter-order {font-size:10px;min-height:18px;min-width:3ch;padding:1px 2px;border:0;background:transparent;color:var(--subtle)}
+          .reference-interface .reciter-info small {font-size:11px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+          .reference-interface .reader-star {font-size:21px;width:44px;height:44px;min-height:44px;border:0;background:transparent}
+          .reference-interface .reader-star[aria-pressed="true"] {color:var(--tone)}
+          .reference-interface .reader-library-row .reciter-source-credit {margin-inline:60px 8px;margin-block:0 4px;font-size:11px}
+          .reference-interface #reciterPanel .panel-source {padding:3px 10px;gap:4px 8px;font-size:11px;min-height:44px}
+          .reference-interface #reciterPanel .portrait-sources-button {font-size:11px}
+          .reference-interface .reader-shelf {padding:12px;border-radius:20px}
+          .reference-interface .reader-shelf-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+          .reference-interface .shelf-reader {min-height:72px;padding:8px;gap:7px;border-radius:13px}
+          .reference-interface .shelf-reader > .reader-portrait {width:44px;height:44px;border-radius:12px}
+          .reference-interface .shelf-reader-info strong {font-size:13px;overflow-wrap:anywhere}
+          .reference-interface .shelf-reader-info small {font-size:11px;overflow-wrap:anywhere}
+          .reference-interface :is(.primary-button,.secondary-button,.small-button,.chip-button,.option-button,.icon-button) {border-radius:13px}
+          .reference-interface :is(.card,.selection-bar,.surah-card,.reference-plan-card,.reference-surah,.home-route,.reader-shelf) {border-radius:18px;min-width:0}
+          .reference-interface :is(.surah-card,.home-route,.reference-plan-card,.reference-surah) {box-shadow:none}
+          .reference-interface :is(.pane-header,.reading-header,.dialog-header) {gap:10px}
+          .reference-interface :is(.pane-header,.reading-header,.dialog-header) :is(h2,h3) {overflow-wrap:anywhere;line-height:1.6}
+          .reference-interface dialog:not(#welcomeDialog,#referenceDrawer) {border-radius:22px}
+          .reference-interface :is(.reciter-item,.reader-star,.shelf-reader,#favoritesOnly,#selectedReciterJump,.primary-button,.secondary-button,.small-button,.home-route):focus-visible {outline:2px solid var(--tone);outline-offset:-2px}
+          @media(min-width:1024px) {.reference-interface[data-view="listen"] .workspace {grid-template-columns:clamp(270px,28vw,340px) minmax(0,1fr)}}
+          @media(max-width:800px) {.reference-interface .reader-shelf-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+          @media(max-width:900px) {.reference-interface #reciterPanel {width:min(370px,94vw);border-radius:0;padding-block-start:max(12px,env(safe-area-inset-top));padding-block-end:env(safe-area-inset-bottom)}}
+          @media(max-width:360px) {.reference-interface .reader-shelf-grid {grid-template-columns:minmax(0,1fr)}}
+          @media(prefers-reduced-motion:no-preference) {.reference-interface:not(.reduce-motion) :is(.reader-star,.reciter-item,.shelf-reader) {transition:background-color .16s ease,border-color .16s ease,color .16s ease}}
+          '''
+          pat=r'<div class="panel-filter"><span>دليل القرّاء</span>(<button type="button" id="favoritesOnly"[\s\S]*?</button>)</div>\s*<div class="reciter-quick-filters">'
+          matches=list(re.finditer(pat,old))
+          assert len(matches)==1
+          fav=matches[0].group(1).replace('aria-pressed="false"','aria-pressed="false" title="المفضّلة"').replace('المفضّلة</button>','<span class="sr-only">المفضّلة</span></button>')
+          new=re.sub(pat,'<div class="reciter-quick-filters">',old,count=1)
+          anchor='</select><button type="button" id="selectedReciterJump"'
+          assert new.count(anchor)==1
+          new=new.replace(anchor,'</select>'+fav+'<button type="button" id="selectedReciterJump"',1)
+          assert new.count('</head>')==1
+          new=new.replace('</head>','<style id="reader-library-refinement">'+css+'</style>\n</head>',1)
+          pattern=r'<script\b[^>]*>[\s\S]*?</script>'
+          assert re.findall(pattern,old)==re.findall(pattern,new)
+          assert new.count('id="favoritesOnly"')==1
+          data=new.encode('utf-8')
+          p.write_bytes(data)
+          m=Path('RELEASE-CHECKSUMS.json')
+          manifest=json.loads(m.read_text(encoding='utf-8'))
+          manifest['files']['quran.html']={'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
+          m.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print('Embedded scripts unchanged; reader control retained.')
+          PY
+      - name: Commit verified UI changes
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add quran.html RELEASE-CHECKSUMS.json
+          git commit -m "Refine Quran reader library and interface"
+          git push origin HEAD:main
