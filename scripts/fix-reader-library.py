@@ -50,6 +50,9 @@ replace("  readerHeading.append(el('h2', 'reference-title', 'مكتبة القر
   readerHeading.append(el('h2', 'reference-title', 'مكتبة القرّاء'), readerTotal, allReaders);""")
 replace("    const selected = app.getState();\n    for (const r of app.readerShelf()) {", "    const selected = app.getState();\n    readerTotal.textContent = numbers().format(app.readerCount());\n    for (const r of app.readerShelf()) {")
 replace("  plans.after(readerSection);", "  hero.after(readerSection);")
+# Keep the reader launcher visible on the home screen. The original :is()
+# inherits ID specificity from #reciterOverlay, overriding later class rules.
+replace('body[data-view="home"] :is(.reciter-panel,#reciterOverlay,.mobile-reciters,.listen-only,.screen-help-opener)', 'body[data-view="home"] :is(.reciter-panel,#reciterOverlay,.listen-only,.screen-help-opener)')
 replace("</style>\n</head>", """/* Direct reader library access */
 body.reference-interface .header-actions > .mobile-reciters {display:inline-flex;align-items:center;justify-content:center}
 .reference-interface .reader-total {font-size:12px;color:var(--tone);background:var(--tint);border-radius:9px;padding:2px 7px;font-variant-numeric:tabular-nums}
