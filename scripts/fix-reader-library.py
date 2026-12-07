@@ -17,11 +17,33 @@ if "/* Direct reader library access */" in html:
     old = "    if(!$('reciterList').childElementCount)renderReaders();"
     new = """    // Opening the full library always starts with all readers.
     if($('reciterSearch').value || $('reciterCapabilityFilter').value!=='all' || favoritesOnly || !$('reciterList').childElementCount)resetReaderFilters();"""
-    if new in html:
+    updated = html
+    if new not in updated:
+        assert updated.count(old) == 1, "Reader library reset patch target missing"
+        updated = updated.replace(old, new, 1)
+    # Keep the full list at its beginning on re-entry and clear mobile overlays
+    # when the responsive breakpoint changes.
+    changes = [
+        ("    const mobile=matchMedia('(max-width: 900px)').matches;\n    document.body.classList.toggle('reciters-open',mobile);",
+         "    $('reciterList').scrollTop=0;\n    const mobile=matchMedia('(max-width: 900px)').matches;\n    document.body.classList.toggle('reciters-open',mobile);"),
+        ("  function safeJSON(value){",
+         """  matchMedia('(max-width: 900px)').addEventListener('change',event=>{
+    if(!event.matches && document.body.classList.contains('reciters-open')){
+      document.body.classList.remove('reciters-open');
+      $('reciterOverlay').hidden=true;
+    }
+    if(event.matches)closeReaders();
+  });
+  function safeJSON(value){"""),
+    ]
+    for before_text, after_text in changes:
+        if after_text in updated:
+            continue
+        assert updated.count(before_text) == 1, "Responsive library patch target missing"
+        updated = updated.replace(before_text, after_text, 1)
+    if updated == html:
         print("Reader library improvements already applied")
         raise SystemExit(0)
-    assert html.count(old) == 1, "Reader library reset patch target missing"
-    updated = html.replace(old, new, 1)
     pattern = re.compile(r"<script\b([^>]*)>([\s\S]*?)</script>", re.I)
     before = pattern.findall(html)
     after = pattern.findall(updated)

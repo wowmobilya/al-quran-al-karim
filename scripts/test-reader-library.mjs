@@ -36,6 +36,16 @@ try {
     await page.evaluate(() => window.QuranApp.openReaderLibrary());
     assert.equal(await page.locator('#favoritesOnly').getAttribute('aria-pressed'),'false');
     assert.equal(await page.locator('#reciterList .reciter-item').count(),count);
+    await page.locator('#reciterList').evaluate(list => { list.scrollTop=list.scrollHeight; });
+    await page.evaluate(() => window.QuranApp.openReaderLibrary());
+    assert.equal(await page.locator('#reciterList').evaluate(list=>list.scrollTop),0);
+    if(width<900){
+      await page.setViewportSize({width:1280,height:844});
+      await page.waitForFunction(()=>document.getElementById('reciterOverlay').hidden && !document.body.classList.contains('reciters-open'));
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>window.QuranApp.openReaderLibrary());
+      await page.locator('#reciterPanel').waitFor({state:'visible'});
+    }
     await page.locator('#reciterList .reciter-item').first().click();
     if(width<900) assert.equal(await page.locator('body.reciters-open').count(),0);
     console.log('Reader library passed:', width, count);
