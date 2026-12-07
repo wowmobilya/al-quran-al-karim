@@ -1,0 +1,106 @@
+{
+  "release": "quran-v4-ottoman",
+  "date": "2026-12-07",
+  "source_roundtrip_equal": true,
+  "source_zip_sha256": "e43349cfecc3e06e65ffdc1556c3f2b1b857388059dda1ddd05993acb3dbb05c",
+  "key_included": false,
+  "files": {
+    "DEVELOPMENT_ROADMAP_240_AR.md": {
+      "bytes": 108685,
+      "sha256": "949599c487a01037e000fae75b408ffd30bda4dced6cacb752f009fd54137307"
+    },
+    "DEVICE_TEST_MATRIX_AR.md": {
+      "bytes": 5665,
+      "sha256": "94a9d67763852891ae105b363e5fa280660fc19540942323ce57bf588d29e455"
+    },
+    "PROTECTED_SOURCE_AR.md": {
+      "bytes": 6562,
+      "sha256": "76225438453581f5654dfdd37ad5876010d16a6d9b5f6e3593b7c2c880c991d8"
+    },
+    "README_AR.md": {
+      "bytes": 18685,
+      "sha256": "bd80c34894766180992dafa00a2bd2deae90d6ba95fd73b8ceef3b7e63533512"
+    },
+    "RELEASE_V3_AR.md": {
+      "bytes": 14212,
+      "sha256": "2a1b9f61abd46a3b46f8172f02b9e0da2ccdfdf61d555b5b4a1427141848779d"
+    },
+    "RELEASE_V4_AR.md": {
+      "bytes": 12095,
+      "sha256": "2b94f72ad157ef427f5e8cbcc0456329d733ebef0b82d76ffbe1e34f52d8b96e"
+    },
+    "RELIGIOUS_REVIEW.md": {
+      "bytes": 7458,
+      "sha256": "071ebb656fea8c00f207937dbd2fdab30f0b95a0b40290982de7d3280c5a5e70"
+    },
+    "RESEARCH_AI_AR.md": {
+      "bytes": 9554,
+      "sha256": "3ebdbee7114d1a6b6d65d51bb55c6ae90291ff570775fc465515ec92b7698734"
+    },
+    "RESEARCH_PRODUCTS_AR.md": {
+      "bytes": 12355,
+      "sha256": "d8913504ef69022ec6d0e1acce1fbfa98d6efa9d9fbe9cadfad90c7ca91113f8"
+    },
+    "START_HERE_AR.md": {
+      "bytes": 5763,
+      "sha256": "a1aea347f0cf3c050a9b23d9b8c640e10b57d3918ed5b751c562a8ca6cafb755"
+    },
+    "TEST_RESULTS.txt": {
+      "bytes": 13289,
+      "sha256": "b2cafe2440aa8ea531e563a4bd0adf48171a518f2b1beeb4cafc48bc0b509318"
+    },
+    "VALIDATION.md": {
+      "bytes": 16736,
+      "sha256": "9464d994535b6c941437a9d8bb05f79fec79cb261d71d64b7753717d3ab4ce46"
+    },
+    "licenses/AMIRI-OFL.txt": {
+      "bytes": 4392,
+      "sha256": "b32e3b24e2a943b8acbf6ab8d5499bfed737d5176091b7341a8c1e7fbcdeb0fa"
+    },
+    "licenses/MUSHAF-PAGES.md": {
+      "bytes": 5905,
+      "sha256": "5e4be917cfa3d82ad7d0552f7368da943643ac0868a43f6a82ed9f81a0224cfb"
+    },
+    "licenses/MUSHAF-SVG-LICENSE.txt": {
+      "bytes": 10415,
+      "sha256": "0c3f54cf8be9bbc33946d5b2c61a6befb1f9222dcd17972139a0e72529db354f"
+    },
+    "licenses/MUSHAF-SVG-NOTICE.md": {
+      "bytes": 4293,
+      "sha256": "128f69f9475dda93f6d899757c0cd3343d1c14ac836e7a2a5d5368b7facd5792"
+    },
+    "licenses/NOTO-KUFI-LICENSE.txt": {
+      "bytes": 5208,
+      "sha256": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125"
+    },
+    "licenses/RECITER-PHOTOS.md": {
+      "bytes": 8643,
+      "sha256": "439bace3d06a8fe8e3cc48794b11676336a05de808da5bba4bda125cf205f5bb"
+    },
+    "licenses/TAJWEED-CC-BY-4.0.txt": {
+      "bytes": 17023,
+      "sha256": "d557539df68e771cc1eedcc91d13f70fca930e508d11eedcafa4b15db49e3744"
+    },
+    "licenses/TAJWEED-SOURCES.txt": {
+      "bytes": 4348,
+      "sha256": "6e0b3c21f0a7e0d59a7203ca16b49ea3c0fca32d6191d74c6edf0e2c5e2cebfb"
+    },
+    "licenses/TANZIL-LICENSE.txt": {
+      "bytes": 1106,
+      "sha256": "72493509d507314f60c018fd33aa57d9064a0de42be8926745e4953f59925c62"
+    },
+    "quran-source-v4.qsrc": {
+      "bytes": 3265569,
+      "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
+    },
+    "quran.html": {
+      "bytes": 9588262,
+      "sha256": "b1940a06cdec4ffe33c93c1b640844018dfd52332c477ae585e343d27a50dedc"
+    },
+    "scripts/protect-source.py": {
+      "bytes": 10828,
+      "sha256": "3bc6d8cdbe4b431974722dc9f9b923d3d6bb2a29883f9aa3482857e9302b6010"
+    }
+  },
+  "protected_source_matches_updated_interface": false
+}
