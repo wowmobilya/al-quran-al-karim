@@ -2,53 +2,82 @@ import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const server = createServer(async (req,res) => {
+
+const server = createServer(async (req, res) => {
   if (req.url === '/' || req.url.startsWith('/quran.html')) {
-    res.setHeader('Content-Type','text/html; charset=utf-8');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end(await readFile('quran.html'));
-  } else { res.statusCode=404; res.end(); }
+  } else {
+    res.statusCode = 404;
+    res.end();
+  }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = 'http://127.0.0.1:' + server.address().port;
-const browser = await chromium.launch({headless:true});
+let browser;
 try {
-  for (const width of [390, 1280]) {
-    const page = await browser.newPage({viewport:{width,height:844},hasTouch:width<900});
-    await page.route('**/*', route => route.request().url().startsWith(url) || route.request().url().startsWith('data:') || route.request().url().startsWith('blob:') ? route.continue() : route.abort());
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.QURAN_TEST_CHROMIUM || undefined
+  });
+  for (const width of [320, 390, 1280]) {
+    const page = await browser.newPage({viewport: {width, height: 844}, hasTouch: width < 900});
+    await page.route('**/*', route => /^(data:|blob:)/.test(route.request().url()) || route.request().url().startsWith(url)
+      ? route.continue() : route.abort());
     await page.goto(url);
-    await page.waitForFunction(() => document.body.classList.contains('reference-interface') && !!window.QuranApp, {timeout:30000});
-    await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+    await page.waitForFunction(() => document.body.classList.contains('reference-interface') && !!window.QuranApp);
+    await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
+
     const count = await page.evaluate(() => window.QuranApp.readerCount());
+    const panel = page.locator('#mainContent > #reciterPanel');
+    const readers = panel.locator('.reciter-item');
     assert(count >= 249);
-    assert.equal(await page.locator('.shelf-reader').count(),8);
+    assert.equal(await panel.isVisible(), false);
     await page.locator('.header-actions > .mobile-reciters').click();
-    await page.locator('#reciterPanel').waitFor({state:'visible'});
-    assert.equal(await page.locator('#reciterList .reciter-item').count(),count);
-    assert.notEqual(await page.evaluate(()=>document.activeElement.id),'reciterSearch');
-    if(width<900) assert(await page.locator('body.reciters-open').count());
-    await page.locator('#reciterSearch').fill('1');
-    assert.equal(await page.locator('#reciterList .reciter-item').count(),1);
-    // Reopen through the public API from a filtered library.
+    await panel.waitFor({state: 'visible'});
+    assert.equal(await readers.count(), count);
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).position), 'static');
+    assert.equal(await page.locator('#reciterOverlay, dialog[open]').count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'reciterPanel');
+    assert(await page.locator('#reciterList').evaluate(list => {
+      return list.scrollHeight === list.clientHeight && list.scrollWidth <= list.clientWidth;
+    }));
+
+    await page.locator('#reciterSearch').fill(String(count));
+    assert.equal(await readers.count(), 1);
+    const reader = await readers.first().getAttribute('data-reciter');
+    await readers.first().click();
+    assert.equal(await page.evaluate(() => window.QuranApp.getState().reciter.code), reader);
+    assert.equal(await readers.first().getAttribute('aria-current'), 'true');
+    assert.equal(await panel.isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await panel.isVisible(), true);
+    await panel.locator('.reciter-surah-link').click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'surahIndexHeading');
+    assert.equal(await page.locator('#surahIndexHeading').isVisible(), true);
+    // Playback uses the selected recording even when the audio host is unavailable.
+    const surah = page.locator('#surahGrid [data-surah]:enabled').first();
+    await surah.click();
+    assert.equal(await page.locator('#audio').getAttribute('src'), await page.locator('#audioLink').getAttribute('href'));
+
     await page.evaluate(() => window.QuranApp.openReaderLibrary());
-    assert.equal(await page.locator('#reciterSearch').inputValue(),'');
-    assert.equal(await page.locator('#reciterList .reciter-item').count(),count);
+    assert.equal(await readers.count(), count);
     await page.locator('#favoritesOnly').click();
     await page.evaluate(() => window.QuranApp.openReaderLibrary());
-    assert.equal(await page.locator('#favoritesOnly').getAttribute('aria-pressed'),'false');
-    assert.equal(await page.locator('#reciterList .reciter-item').count(),count);
-    await page.locator('#reciterList').evaluate(list => { list.scrollTop=list.scrollHeight; });
-    await page.evaluate(() => window.QuranApp.openReaderLibrary());
-    assert.equal(await page.locator('#reciterList').evaluate(list=>list.scrollTop),0);
-    if(width<900){
-      await page.setViewportSize({width:1280,height:844});
-      await page.waitForFunction(()=>document.getElementById('reciterOverlay').hidden && !document.body.classList.contains('reciters-open'));
-      await page.setViewportSize({width,height:844});
-      await page.evaluate(()=>window.QuranApp.openReaderLibrary());
-      await page.locator('#reciterPanel').waitFor({state:'visible'});
-    }
-    await page.locator('#reciterList .reciter-item').first().click();
-    if(width<900) assert.equal(await page.locator('body.reciters-open').count(),0);
-    console.log('Reader library passed:', width, count);
+    assert.equal(await page.locator('#favoritesOnly').getAttribute('aria-pressed'), 'false');
+    assert.equal(await readers.count(), count);
+    await page.setViewportSize({width: width < 900 ? 1280 : 390, height: 844});
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).position), 'static');
+    assert.equal(await readers.count(), count);
+
+    await page.evaluate(() => window.QuranApp.setView('home'));
+    await page.locator('#listenTab').click();
+    assert.equal(await readers.count(), count);
+    assert.equal(await panel.isVisible(), true);
+    console.log('Inline reader library passed:', width, count);
     await page.close();
   }
-} finally { await browser.close(); server.close(); }
+} finally {
+  await browser?.close();
+  server.close();
+}
