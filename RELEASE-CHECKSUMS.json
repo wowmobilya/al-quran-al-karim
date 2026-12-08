@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 9595336,
-      "sha256": "738594cc796b7c3c02e4cfda36b0523d1cb549b6764e04678586ccbf8dee6d26"
+      "bytes": 9592668,
+      "sha256": "9064a9df03d4cdf0387a1a92727e73e4229ea1c2b2428f28bd5618bc43fdb989"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
