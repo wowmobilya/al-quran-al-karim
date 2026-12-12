@@ -32,7 +32,7 @@ jobs:
           assert hashlib.sha256(raw).hexdigest() == expected["sha256"], "Release checksum mismatch"
           PY
           mkdir -p public
-          cp index.html quran.html public/
+          cp index.html quran.html sw.js app.webmanifest icon-192.png icon-512.png public/
           if [ -d licenses ]; then cp -R licenses public/; fi
           touch public/.nojekyll
       - name: Install browser test runner
