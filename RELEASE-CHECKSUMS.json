@@ -186,8 +186,8 @@
       "sha256": "0709dbc47cb18dff4a390b7a5fa3732c91d51e8eb5dd1b07944722d2d23f0626"
     },
     "scripts/test-reader-library.mjs": {
-      "bytes": 22084,
-      "sha256": "1a38c66f31bc3c443f6df8524540cf965283a36ccad09d3b5398940b89d142a3"
+      "bytes": 22748,
+      "sha256": "738baea432b85bf139790a299858f3f6eb7f2f76fc169982c1add4860fc417e8"
     },
     "licenses/adhan-LICENSE.txt": {
       "bytes": 1078,

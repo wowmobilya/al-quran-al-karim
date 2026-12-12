@@ -3,6 +3,17 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+// Poll in Node. Older Playwright versions evaluate a string for the built-in
+// polling predicate, which the release's strict script policy must reject.
+async function waitForPage(page, predicate, argument, {timeout=10000}={}) {
+  const deadline=Date.now()+timeout;
+  do {
+    if(await page.evaluate(predicate,argument))return;
+    await page.waitForTimeout(32);
+  } while(Date.now()<deadline);
+  assert.fail('Timed out waiting for '+predicate.toString());
+}
+
 async function verifyOpening(browser,url){
   // Stop before the data and main bundle, as on a cold WebView load.
   const markup=await readFile('quran.html','utf8');
@@ -31,8 +42,8 @@ async function verifyOpening(browser,url){
 async function verifyFolio(page) {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('#readTab').click();
-  await page.waitForFunction(() => window.QuranLearning?.getTimings()?.words.length > 0 &&
-    document.querySelector('#readingText .image-ready'));
+  await waitForPage(page, () => window.QuranLearning?.getTimings()?.words.length > 0 &&
+    !!document.querySelector('#readingText .image-ready'));
   assert(await page.locator('#referenceMenu').isVisible());
   assert(await page.locator('#homeTab').isVisible());
   const swipe = async (dx, dy = 0, cancel = false) => page.evaluate(({dx,dy,cancel}) => {
@@ -110,7 +121,7 @@ async function verifyFolio(page) {
     await finger('touchStart',175,400);
     for(let i=1;i<=8;i++) await finger('touchMove',175,400-i*18);
     await finger('touchEnd');
-    await page.waitForFunction(()=>document.getElementById('mainContent').scrollTop>24,null,{timeout:3500});
+    await waitForPage(page, ()=>document.getElementById('mainContent').scrollTop>24,null,{timeout:3500});
     assert.equal(await page.evaluate(()=>window.QuranLearning.getReadingPage()),1);
     await page.evaluate(()=>document.getElementById('mainContent').scrollTo({top:0,behavior:'instant'}));
     await page.waitForTimeout(400);
@@ -120,10 +131,10 @@ async function verifyFolio(page) {
       await page.waitForTimeout(18);
     }
     await finger('touchEnd');
-    await page.waitForFunction(()=>window.QuranLearning.getReadingPage()===2,null,{timeout:3500});
+    await waitForPage(page, ()=>window.QuranLearning.getReadingPage()===2,null,{timeout:3500});
     await page.waitForTimeout(450);
     await page.locator('#paperPrev').tap();
-    await page.waitForFunction(()=>window.QuranLearning.getReadingPage()===1,null,{timeout:3500});
+    await waitForPage(page, ()=>window.QuranLearning.getReadingPage()===1,null,{timeout:3500});
   } finally {
     await client.detach();
   }
@@ -248,7 +259,7 @@ async function verifyMicGuard(page) {
 
 async function verifySharedScroll(page) {
   const arrow = page.locator('.tariq-scroll');
-  const end = () => page.waitForFunction(() => {
+  const end = () => waitForPage(page, () => {
     const node = document.getElementById(document.querySelector('.tariq-scroll').getAttribute('aria-controls'));
     return Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop) < 2;
   });
@@ -256,7 +267,9 @@ async function verifySharedScroll(page) {
     const range = await page.locator(selector).evaluate((node, ratio) => {
       const max = node.scrollHeight - node.clientHeight;
       node.scrollTo({top: max * ratio, behavior: 'instant'});
-      return max;
+      // The browser may coalesce two writes in one frame. Let this scroll
+      // reach the application before testing a one-pixel reversal.
+      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(max))));
     }, fraction);
     if (range < 5) return false;
     await arrow.waitFor({state: 'visible', timeout: 4500});
@@ -272,7 +285,7 @@ async function verifySharedScroll(page) {
   await page.emulateMedia({reducedMotion: 'reduce'});
   for (const view of ['home','read','memorize','voice','tools']) {
     await page.locator('#'+view+'Tab').click();
-    await page.waitForFunction(v => document.body.dataset.view === v, view);
+    await waitForPage(page, v => document.body.dataset.view === v, view);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 &&
       mainContent.scrollWidth <= mainContent.clientWidth + 1), view+' width');
     if (!await scroll('#mainContent', .26)) {
@@ -285,7 +298,7 @@ async function verifySharedScroll(page) {
     await end();
     await page.locator('.tariq-scroll[data-up]').waitFor({state:'visible'});
     await arrow.click();
-    await page.waitForFunction(()=>document.getElementById('mainContent').scrollTop===0);
+    await waitForPage(page, ()=>document.getElementById('mainContent').scrollTop===0);
     await page.locator('.tariq-scroll:not([data-up])').waitFor({state:'visible'});
     assert.equal(await page.locator('#mainContent').evaluate(element => element.scrollTop), 0, view);
   }
@@ -337,7 +350,7 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
-    await page.waitForFunction(() => document.body.classList.contains('reference-interface') && !!window.QuranApp && !document.querySelector('#tariqLaunch'));
+    await waitForPage(page, () => document.body.classList.contains('reference-interface') && !!window.QuranApp && !document.querySelector('#tariqLaunch'));
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
 
     await verifySharedScroll(page);
@@ -351,7 +364,7 @@ try {
       await page.locator('#toolDetail[open]').waitFor({state:'detached'});
     }
     await page.locator('#homeTab').click();
-    await page.waitForFunction(() => document.body.dataset.view === 'home');
+    await waitForPage(page, () => document.body.dataset.view === 'home');
     await page.setViewportSize({width: Math.max(320, width - 70), height: 800});
     await page.setViewportSize({width, height: 844});
     if (width === 390) { await verifyFolio(page); await verifyMicGuard(page); await verifyPrivatePractice(browser); }
