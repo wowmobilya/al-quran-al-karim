@@ -1,0 +1,32 @@
+/* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
+const prefix='al-quran-karim:'+self.registration.scope+':';
+const version=prefix+'8a36defaf5f40b8e';
+const assets=['index.html','quran.html','app.webmanifest','icon-192.png','icon-512.png'].map(n=>new URL(n,self.registration.scope).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(version);
+  await cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==version)await caches.delete(key);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  if(url.origin!==self.location.origin)return;
+  url.search='';url.hash='';
+  const key=url.href===self.registration.scope?assets[0]:url.href;
+  if(!assets.includes(key))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(version);
+    const local=await cache.match(key);
+    if(req.mode!=='navigate'&&local)return local;
+    try{
+      const response=await fetch(req,{signal:AbortSignal.timeout(5000)});
+      if(response.ok&&!response.redirected)return response;
+      return local||response;
+    }catch{return local||Response.error();}
+  })());
+});

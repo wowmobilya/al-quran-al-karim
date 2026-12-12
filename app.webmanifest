@@ -1,0 +1,38 @@
+{
+  "name": "القرآن الكريم",
+  "short_name": "القرآن الكريم",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./quran.html",
+  "start_url": "./quran.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f7",
+  "theme_color": "#114b46",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "القراءة",
+      "url": "./quran.html#read"
+    },
+    {
+      "name": "الاستماع",
+      "url": "./quran.html#listen"
+    },
+    {
+      "name": "الحفظ",
+      "url": "./quran.html#memorize"
+    }
+  ]
+}

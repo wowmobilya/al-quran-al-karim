@@ -1,7 +1,7 @@
 {
   "release": "quran-v4-ottoman",
-  "date": "2026-12-07",
-  "source_roundtrip_equal": true,
+  "date": "2026-12-12",
+  "source_roundtrip_equal": false,
   "source_zip_sha256": "e43349cfecc3e06e65ffdc1556c3f2b1b857388059dda1ddd05993acb3dbb05c",
   "key_included": false,
   "files": {
@@ -94,13 +94,30 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 9592668,
-      "sha256": "9064a9df03d4cdf0387a1a92727e73e4229ea1c2b2428f28bd5618bc43fdb989"
+      "bytes": 9683210,
+      "sha256": "8a36defaf5f40b8e251ef85f0a60b63569f182e1f079ef99565d3cde121bf540"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
       "sha256": "3bc6d8cdbe4b431974722dc9f9b923d3d6bb2a29883f9aa3482857e9302b6010"
+    },
+    "sw.js": {
+      "bytes": 1479,
+      "sha256": "d7d232645f3c79766e3e18c4e12185e7aa22a3a86819b1f7348c04382279b7d5"
+    },
+    "app.webmanifest": {
+      "bytes": 747,
+      "sha256": "c94d89c18a86707ebc1e2b55479fa7407e906a417e414e119ec33f39cbd01bb3"
+    },
+    "icon-192.png": {
+      "bytes": 61413,
+      "sha256": "9fba0549aa4988c0bb826826b27115d1672b29e5245d2a376f744f2c400bc81f"
+    },
+    "icon-512.png": {
+      "bytes": 336786,
+      "sha256": "ea10a3824f2622a391293b831c77c1b5c8497f0d4a4aadafed58bbb386212b82"
     }
   },
-  "protected_source_matches_updated_interface": false
+  "protected_source_matches_updated_interface": false,
+  "interface_revision": "noor-2026.12"
 }
