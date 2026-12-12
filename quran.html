@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TvrNa9E3gSDtnSaZyTSXUsFtMwBg1thpTUPcyjXNlO0='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nc1Jk73szDHSEF08M70r7STDJT+/wSQGfjDsRJwAhuA='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f8f7">
@@ -9292,6 +9292,15 @@ const lastKey=scope+'.reading-position.v2';
   if(window.PointerEvent){
     document.addEventListener('pointerdown',pointerDown,{capture:true,passive:true});
     document.addEventListener('pointermove',pointerMove,{capture:true,passive:true});
+    // Prevent a horizontal flick from arming the browser's scroll momentum.
+    // Otherwise it can consume the next toolbar tap to stop a phantom fling.
+    reading.addEventListener('touchmove',event=>{
+      if(!event.cancelable||!tracking||tracking.cancelled||tracking.surface.kind!=='read'||
+         !prefs.swipePages||event.touches.length!==1||multiple||zoomed())return;
+      const finger=event.touches[0];
+      const dx=Math.abs(finger.clientX-tracking.x),dy=Math.abs(finger.clientY-tracking.y);
+      if(dx>8&&dx>dy*1.7)event.preventDefault();
+    },{passive:false});
     document.addEventListener('pointerup',pointerUp,{capture:true,passive:true});
     document.addEventListener('pointercancel',pointerCancel,{capture:true,passive:true});
   }
@@ -15156,14 +15165,12 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
   })();
 (function updates(){
     const current={
-  "build": 4,
-  "version": "1.0.3",
+  "build": 5,
+  "version": "1.0.4",
   "notes": [
-    "صفحة مصحف أوسع على الهاتف، مع شريط واحد للتنقّل وتكبير القراءة.",
-    "اسحب الصفحة إلى اليمين للتقدّم وإلى اليسار للرجوع. يمكنك التراجع عن السحبة قبل رفع إصبعك.",
-    "شريط التلاوة يضيء الكلمة عند توفر توقيتها المطابق للتسجيل. المس كلمة موقّتة لإعادة سماعها.",
-    "تصفّح صفحات أخرى دون قطع التلاوة، واضغط «متابعة» للرجوع إلى موضع الصوت.",
-    "في التسميع، فعّل «تركيز الصوت» لتقليل الضوضاء أو «على جهازي» للتحليل المحلي بعد تجهيز حزمة الصوت."
+    "تحسين استجابة أول ضغطة بعد سحب صفحة المصحف على الهاتف، مع إبقاء التمرير العمودي والتكبير بإصبعين.",
+    "يمكنك لمس الكلمة الموقّتة لإعادة سماعها أو تصفّح صفحة أخرى والعودة إلى القارئ من «متابعة».",
+    "في التسميع، جرّب «تركيز الصوت» لتقليل الضوضاء أو «على جهازي» للتحليل المحلي بعد تجهيز حزمة الصوت."
   ]
 };
     const dlg=el('dialog'),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين'),body=el('div','dialog-body');

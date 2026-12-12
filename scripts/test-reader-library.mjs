@@ -72,6 +72,37 @@ async function verifyFolio(page) {
   await page.locator('#homeTab').click();
   assert(await page.locator('.app-header #referenceMenu').isVisible());
   await page.emulateMedia({reducedMotion:'no-preference'});
+  // A browser-generated flick can suppress the first real tap even if synthetic
+  // pointer events work. Verify vertical scrolling and the very next tap on CDP.
+  const client = await page.context().newCDPSession(page);
+  const finger = (type,x,y) => client.send('Input.dispatchTouchEvent',{
+    type, touchPoints:type==='touchEnd' ? [] : [{id:1,x,y}]
+  });
+  try {
+    await page.locator('#readTab').tap();
+    await page.locator('#readingText .image-ready').first().waitFor();
+    await page.evaluate(() => document.getElementById('mainContent').scrollTop=0);
+    await finger('touchStart',175,400);
+    for(let i=1;i<=8;i++) await finger('touchMove',175,400-i*18);
+    await finger('touchEnd');
+    await page.waitForFunction(()=>document.getElementById('mainContent').scrollTop>24,null,{timeout:3500});
+    assert.equal(await page.evaluate(()=>window.QuranLearning.getReadingPage()),1);
+    await page.evaluate(()=>document.getElementById('mainContent').scrollTo({top:0,behavior:'instant'}));
+    await page.waitForTimeout(400);
+    await finger('touchStart',82,300);
+    for(let i=1;i<=11;i++){
+      await finger('touchMove',82+13*i,300+i);
+      await page.waitForTimeout(18);
+    }
+    await finger('touchEnd');
+    await page.waitForFunction(()=>window.QuranLearning.getReadingPage()===2,null,{timeout:3500});
+    await page.waitForTimeout(450);
+    await page.locator('#paperPrev').tap();
+    await page.waitForFunction(()=>window.QuranLearning.getReadingPage()===1,null,{timeout:3500});
+  } finally {
+    await client.detach();
+  }
+  await page.locator('#homeTab').click();
 }
 
 async function verifyMicGuard(page) {
