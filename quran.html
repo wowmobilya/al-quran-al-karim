@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-Jf1As+78JfiMGTLPbl1u5oIJSMNxcWOQA7Ga+a2XgPI='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-DcHek6JVlP9elOTanFl+ADLXoOqroq5uruI1GkMMF9M='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>(function(){
@@ -5347,7 +5347,7 @@ SOFTWARE.
         <p id="voiceDeviceInfo" class="helper" hidden>تحليل محلي على دفعات قصيرة دون إرسال الصوت. على الويب جهّز التمييز أدناه أو نزّل الحزمة الأساسية من «تعرّف على السورة».</p>
         <details id="ownVoice" hidden>
           <summary>تمييز صوتي <span id="ownBadge">اختياري</span></summary>
-          <p class="helper" id="ownHelp">اقرأ وحدك ٦ ثوانٍ بنفس المسافة من الهاتف. نقارن التلاوة بعينة مؤقتة على الجهاز ونمسحها عند مغادرة التسميع. قد يتعذّر الفصل عند تداخل قارئين.</p>
+          <p class="helper" id="ownHelp">اقرأ وحدك ٦ ثوانٍ بنبرة تلاوتك ومن المسافة نفسها. نقارن التلاوة بعينة مؤقتة على الجهاز ونمسحها عند مغادرة التسميع. قد يتعذّر الفصل عند تداخل قارئين.</p>
           <div class="action-row">
             <button type="button" id="ownPack" class="secondary-button" hidden>تجهيز بلا إنترنت</button>
             <button type="button" id="ownSample" class="secondary-button" aria-describedby="ownHelp">تسجيل عيّنتي</button>
@@ -15542,13 +15542,12 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
   })();
 (function updates(){
     const current={
-  "build": 8,
-  "version": "1.0.7",
+  "build": 9,
+  "version": "1.0.8",
   "notes": [
-    "أصلحنا تشغيل الميكروفون في أندرويد. عند تعذّر تحميل صورة الصفحة يظهر نص المصحف المضمّن مباشرة في التسميع.",
-    "في «تمييز صوتي» يبدأ فحص الكلمات مع وصول الصوت. الخط المنقّط للمعاينة فقط، ويزيد العدّاد بعد مطابقة الصوت والكلمة.",
-    "إذا تداخل قارئان، يقارن التطبيق التلاوة بعيّنتك على الجهاز. قد تتوقّف المتابعة عند الالتباس. سجّل عيّنتك منفردًا قبل البدء.",
-    "حزمة التمييز مضمّنة في أندرويد. على الويب، جهّزها مرة واحدة ثم افتح التسميع بلا إنترنت."
+    "أصلحنا تسجيل العيّنة عند منح إذن الميكروفون أول مرة في أندرويد. يمكنك الرفض ثم إعادة المحاولة.",
+    "يُظهر التسميع معاينة سريعة للكلمات، ويحتسب التقدّم بعد التحقّق من الصوت والنص محليًا. يعمل التمييز في أندرويد دون اتصال.",
+    "سجّل عيّنتك منفردًا بنفس نبرة التلاوة والمسافة من الميكروفون. إذا التبس الصوتان قد يتوقّف العدّاد. أعد من الكلمة المعلّمة."
   ]
 };
     const dlg=el('dialog'),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين'),body=el('div','dialog-body');

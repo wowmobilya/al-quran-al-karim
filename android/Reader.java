@@ -408,10 +408,12 @@ public final class Reader extends Activity {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
+    private boolean waitingForMicDialog;
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        web.onResume();
+        if (!waitingForMicDialog) web.onResume();
+        waitingForMicDialog = false;
         if (permissionReady) finishRequest(true);
     }
     @Override protected void onPause() {
@@ -428,10 +430,20 @@ public final class Reader extends Activity {
                         }
                     });
         }
-        web.onPause();
+        // WebView.onPause hides the document, cancelling a pending sample
+        // before Android can deliver the user's choice. The microphone
+        // cannot be granted until onResume, and onStop still cancels it.
+        waitingForMicDialog = pending == MEDIA && media != null && trusted() &&
+                media.getResources().length == 1 &&
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(media.getResources()[0]);
+        if (!waitingForMicDialog) web.onPause();
         super.onPause();
     }
     @Override protected void onStop() {
+        if (waitingForMicDialog) {
+            waitingForMicDialog = false;
+            web.onPause();
+        }
         if (trusted() && pending != 0) {
             web.evaluateJavascript("window.dispatchEvent(new Event('noor-native-pause'))", null);
             finishRequest(false);

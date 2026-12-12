@@ -1,6 +1,6 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='al-quran-karim:'+self.registration.scope+':';
-const version=prefix+'feb9917d7eb41479';
+const version=prefix+'aae146b9276d5b5b';
 const speechFiles=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
 const voiceKey='noor-speech-v1:'+self.registration.scope;
 const folder=new URL('asr/',self.registration.scope).href;

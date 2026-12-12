@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 12728075,
-      "sha256": "feb9917d7eb414795cd1a1b27c917492302b18f2ee591902dd766149e3ca1926"
+      "bytes": 12727913,
+      "sha256": "aae146b9276d5b5be291cab56b04c05a6414a68bac9c92bde91119275c0c7c9c"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,7 +103,7 @@
     },
     "sw.js": {
       "bytes": 3134,
-      "sha256": "a8f6493c3fe841fc5b4d6b86ef296f130c5b30d5cb365acb80d4422e10cfe0b4"
+      "sha256": "8f4160b3006311e296ad46f87273ba7f67b682b9d0c0f7f75866be898c5d4c5a"
     },
     "app.webmanifest": {
       "bytes": 735,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 871,
-      "sha256": "df6674555ba8766699a3dc6abb82f582143773b86106965d756446d4fb1ff4e7"
+      "bytes": 694,
+      "sha256": "a75198e19c813da27467735fccf2a6460c5656b99a5a8d4bee28b12c41fe506e"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -159,15 +159,15 @@
     },
     "android/AndroidManifest.xml": {
       "bytes": 2426,
-      "sha256": "40c99bf176ad088c4230f5aa38d098ddda61a7a1de35ed87d623238f53c9df86"
+      "sha256": "9d961baa917df5c067541a21f81a9e689cac6897b6a5accb35662edfebbbad04"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
       "sha256": "5a5518772fac9728a6be6eb67578a9cb31de41090ce4decb3588b5385117dc47"
     },
     "android/Reader.java": {
-      "bytes": 21810,
-      "sha256": "9f95842ee29e11ab8b4a751f181cefc9c35a7b00f6a841270a01bda5dfe47728"
+      "bytes": 22496,
+      "sha256": "9a432e6f3882eb1206db480d9b3d133df8337f7b9bea6db99c07c1a1c18ded2d"
     },
     "android/build.py": {
       "bytes": 8102,
@@ -179,11 +179,11 @@
     },
     "downloads/Tariq-Al-Deen.apk": {
       "bytes": 85161585,
-      "sha256": "409b69ed3eb658bdf2acf4cef8d36a3d92b01de7ac5ccf136d9b2c34f9e8281f"
+      "sha256": "9b959418f788a4adfaf9e3a0e87753f7b9faa5b8262afe6ac6094577a0eafa59"
     },
     "README.md": {
-      "bytes": 9731,
-      "sha256": "6a37c464cd3c4d1e5952dcd14a6273519343fc4bab4233aa04e5ee861117b78f"
+      "bytes": 10280,
+      "sha256": "88087ed58f4fbb83392403fda70ed6bad056ed21511008d30e9711a6b911a5de"
     },
     "scripts/test-reader-library.mjs": {
       "bytes": 25622,
@@ -215,8 +215,8 @@
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-live-1.0.7",
-  "app_version": "1.0.7",
+  "interface_revision": "tariq-live-1.0.8",
+  "app_version": "1.0.8",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",
