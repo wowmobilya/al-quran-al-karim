@@ -118,16 +118,46 @@ async function verifyFolio(page) {
     await page.locator('#readTab').tap();
     await page.locator('#readingText .image-ready').first().waitFor();
     await page.evaluate(() => document.getElementById('mainContent').scrollTop=0);
-    await finger('touchStart',175,400);
-    for(let i=1;i<=8;i++) await finger('touchMove',175,400-i*18);
+    // Resolve the actual visible paper under the finger. Linux CI and Android
+    // do not have the same text metrics or toolbar height.
+    async function paperPoint(){
+      const result=await page.evaluate(()=>{
+        const area=document.getElementById('mainContent').getBoundingClientRect();
+        const sheet=document.querySelector('#readingText .mushaf-page .image-ready').getBoundingClientRect();
+        const left=Math.max(0,area.left,sheet.left),right=Math.min(innerWidth,area.right,sheet.right);
+        const top=Math.max(0,area.top,sheet.top),bottom=Math.min(innerHeight,area.bottom,sheet.bottom);
+        const x=Math.round(left+.26*(right-left));
+        // Stay well clear of the zoom button. Touch browsers can retarget
+        // a point outside its border into the nearest large tap target.
+        for(const ratio of [.34,.42,.5,.58,.66]){
+          const y=Math.round(top+ratio*(bottom-top));
+          if(y<top+150||y>bottom-76)continue;
+          const target=document.elementFromPoint(x,y);
+          if(target?.closest('#readingText .mushaf-page')&&!target.closest('button:not(.paper-verse),a,input,select')){
+            return {x,y,dx:Math.round((right-left)*.44)};
+          }
+        }
+        return {area:area.toJSON(),sheet:sheet.toJSON()};
+      });
+      assert.ok(result.dx>=64,JSON.stringify(result));
+      return result;
+    }
+    const vertical=await paperPoint();
+    await finger('touchStart',vertical.x,vertical.y);
+    for(let i=1;i<=8;i++) await finger('touchMove',vertical.x,vertical.y-i*18);
+    // Release a stationary finger so the next gesture tests the page flip
+    // rather than stopping inertial vertical scrolling.
+    await page.waitForTimeout(160);
+    await finger('touchMove',vertical.x,vertical.y-145);
     await finger('touchEnd');
     await waitForPage(page, ()=>document.getElementById('mainContent').scrollTop>24,null,{timeout:3500});
     assert.equal(await page.evaluate(()=>window.QuranLearning.getReadingPage()),1);
     await page.evaluate(()=>document.getElementById('mainContent').scrollTo({top:0,behavior:'instant'}));
     await page.waitForTimeout(400);
-    await finger('touchStart',82,300);
+    const horizontal=await paperPoint();
+    await finger('touchStart',horizontal.x,horizontal.y);
     for(let i=1;i<=11;i++){
-      await finger('touchMove',82+13*i,300+i);
+      await finger('touchMove',horizontal.x+Math.round(horizontal.dx*i/11),horizontal.y+i);
       await page.waitForTimeout(18);
     }
     await finger('touchEnd');
