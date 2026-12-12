@@ -1,6 +1,6 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='al-quran-karim:'+self.registration.scope+':';
-const version=prefix+'aae146b9276d5b5b';
+const version=prefix+'b9a8106b4e4ffb4d';
 const speechFiles=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
 const voiceKey='noor-speech-v1:'+self.registration.scope;
 const folder=new URL('asr/',self.registration.scope).href;
@@ -12,7 +12,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   // Refresh only the small worker for an already installed speech pack.
   // An incomplete deployment must leave the previous app and pack usable.
   if(await caches.has(voiceKey)&&(await (await caches.open(voiceKey)).match(script))){
-    const req=new Request(script,{cache:'reload',integrity:'sha256-gIIW6MNqI7hfd7Lwmyb5gzitdA7Dha3QlkpnksqdaZo=',redirect:'error'});
+    const req=new Request(script,{cache:'reload',integrity:'sha256-8SitIUubwR7lzrYzD5QCFso4xgx/tqY4ie4pI1hd/4o=',redirect:'error'});
     await cache.add(req);
   }
   await self.skipWaiting();

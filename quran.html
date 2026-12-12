@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-DcHek6JVlP9elOTanFl+ADLXoOqroq5uruI1GkMMF9M='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-2ynABIFfUiY3ewAJM3HfQhqDGyHxkHfopoyYbac8u7o='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>(function(){
@@ -8054,7 +8054,7 @@ const lastKey=scope+'.reading-position.v2';
       "model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0",
       "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
       "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd",
-      "recognize.js": "808216e8c36a23b85f77b2f09b26f98338ad740ec385add0964a6792ca9d699a",
+      "recognize.js": "f128ad214b9bc11ee5ceb6330f940216ca38c60c7fb6a63889ee2923585dff8a",
       "cam.onnx": "1068e4ac3a76bb9c769e6816ef30bf89363f6e966f1d938210cb8ed4038f8e93",
       "split.onnx": "3dd8ec15dbfe53049bddcd2c5550ce0ed1fd0c41d21f17e0302890c9113d5239"
     };
@@ -8339,16 +8339,22 @@ const lastKey=scope+'.reading-position.v2';
     // The separator works concurrently with a shared speaker/CTC worker.
     // Only separated, speaker-verified results can change the saved cursor.
     function personalSession(owner,current){
-      let split,decoder,closed=false,started=false,splitReady=false,decoderReady=false;
+      let split,decoder,closed=false,splitReady=false,decoderReady=false;
       const frame=new Float32Array(51200),queue=[];
       let n=0,total=0,nextPeek=16384,sequence=0,lastEnd=-1,lastStart=-1;
       let splitting=null,processing=null,waiting=null,peek=null;
       let deadline,previewTimer,silence=0,lastPreviewEnd=-1,waitingForVoice=true,hasLead=false;
       // One 64 ms block of pre-roll preserves the initial consonant.
       const lead=new Float32Array(1024);
+      // Only the immediately preceding hop may be revisited. The PCM is
+      // private to this session, and is lost on silence, abort or reuse.
+      const history=new Float32Array(25600);
+      let historyEnd=-1,retryEnd=-1,retryAfter=0,lastPause=-1,misses=0;
+      function forgetHop(){history.fill(0);historyEnd=retryEnd=-1;}
       owner.abort=()=>{
         closed=true;clearTimeout(deadline);clearTimeout(previewTimer);
         split?.terminate();decoder?.terminate();frame.fill(0);lead.fill(0);
+        forgetHop();
         queue.length=0;splitting=processing=waiting=peek=null;
         resetLive();
       };
@@ -8360,7 +8366,7 @@ const lastKey=scope+'.reading-position.v2';
       // A slow preview is disposable. Verified audio stays in order and has
       // priority. Keep at most one preview pending, always the newest one.
       function pump(){
-        if(closed)return;
+        if(closed||!splitReady||!decoderReady)return;
         if(!splitting&&queue.length&&!waiting){
           splitting=queue.shift();
           const separate=splitting.samples;
@@ -8373,6 +8379,7 @@ const lastKey=scope+'.reading-position.v2';
           decoder.postMessage({samples,channels},[samples.buffer,channels.buffer]);
           pump();
         }else if(peek&&!queue.length){
+          if(total-peek.start-peek.length>9216){peek=null;return;}
           processing=peek;peek=null;
           const preview=processing.samples;
           decoder.postMessage({preview,end:processing.start+processing.length},[preview.buffer]);
@@ -8380,7 +8387,7 @@ const lastKey=scope+'.reading-position.v2';
       }
       function collect(chunk){
         if(closed)return;
-        if(!splitting&&!processing)watch();
+        if(splitReady&&decoderReady&&!splitting&&!processing)watch();
         let energy=0;
         for(const x of chunk)energy+=x*x;
         const audible=energy>chunk.length*1e-6;
@@ -8392,7 +8399,7 @@ const lastKey=scope+'.reading-position.v2';
           waitingForVoice=false;
           if(hasLead){frame.set(lead);n=total=lead.length;}
         }
-        if(silence>=7168){peek=null;resetLive();}
+        if(silence>=7168){peek=null;lastPause=total;resetLive();if(historyEnd>=0)forgetHop();}
         frame.set(chunk,n);n+=chunk.length;total+=chunk.length;
         if(total>=nextPeek&&silence<5120){
           const length=Math.min(n,35840);
@@ -8400,17 +8407,32 @@ const lastKey=scope+'.reading-position.v2';
           nextPeek=total+(total<31744?2048:3072);
         }
         if(total===24576||n===frame.length){
-          if(queue.length>=3){
+          if(queue.length>=6){
             stopVoice('تعذّرت مجاراة التلاوة على الجهاز. بقيت آخر كلمة مؤكدة محفوظة.');return;
           }
-          queue.push({samples:frame.slice(0,n),start:total-n,length:n});
+          // If the preceding full check failed to align, re-separate it
+          // with fresh context. Replace a job instead of queuing another.
+          // On a cold start the first result can still be in flight when
+          // the next hop arrives. Preserve the onset once in that case.
+          const onset=total===76800&&lastEnd<0;
+          const idle=(!processing||processing.preview)&&!splitting&&!waiting&&!queue.length;
+          const retry=n===frame.length&&historyEnd===total-n&&historyEnd>lastPause&&audible&&
+            (onset||(idle&&total>=retryAfter&&retryEnd===total-25600));
+          const samples=retry?new Float32Array(n+history.length):frame.slice(0,n);
+          if(retry){
+            samples.set(history);samples.set(frame,history.length);
+            retryAfter=total+76800;
+          }
+          if(n===frame.length){
+            history.set(frame.subarray(0,25600));historyEnd=total-25600;
+            retryEnd=-1;
+          }
+          queue.push({samples,start:total-samples.length,length:samples.length});
           if(n===frame.length){frame.copyWithin(0,25600);n=25600;}
         }
         pump();
       }
       async function open(){
-        if(started||closed||!splitReady||!decoderReady)return;
-        started=true;watch();
         try{
           if(!current()||document.hidden)return;
           const source=await navigator.mediaDevices.getUserMedia({audio:constraints(focus.checked),video:false});
@@ -8418,7 +8440,7 @@ const lastKey=scope+'.reading-position.v2';
           stream=source;
           source.getAudioTracks()[0].addEventListener('ended',fail,{once:true});
           capturePCM(source,collect,fail);
-          owner.onstart();status('أستمع إليك');
+          owner.onstart();status(decoderReady&&splitReady?'أستمع إليك':'أستمع إليك · جارٍ تجهيز التتبّع');
           $('voiceStatus').textContent='الخط المنقّط معاينة سريعة. يزداد العدّاد بعد تأكيد الصوت والكلمات.';
         }catch(error){if(!closed)owner.onerror({error:error.name==='NotAllowedError'?'not-allowed':'device'});}
       }
@@ -8500,7 +8522,7 @@ const lastKey=scope+'.reading-position.v2';
       split.onmessage=({data})=>{
         if(closed)return;
         if(data.error){fail();return;}
-        if(data.splitReady){splitReady=true;open();return;}
+        if(data.splitReady){splitReady=true;if(decoderReady&&stream)status('أستمع إليك');pump();return;}
         if(!splitting||waiting||data.samples?.length!==splitting.length){fail();return;}
         waiting={...splitting,samples:data.samples,channels:data.channels};
         splitting=null;watch();pump();
@@ -8510,19 +8532,34 @@ const lastKey=scope+'.reading-position.v2';
         if(data.error){fail();return;}
         if(data.ready){
           if(!data.personal||!data.pipeline){fail();return;}
-          decoderReady=true;open();return;
+          decoderReady=true;if(splitReady&&stream)status('أستمع إليك');pump();return;
         }
         if(!processing){fail();return;}
         const job=processing;processing=null;
         if(job.preview){
           if(!Array.isArray(data.preview)){fail();return;}
           preview(data.preview,job);
-        }else commit(data,job);
+        }else{
+          const cursor=voiceCursor;
+          commit(data,job);
+          if(closed)return;
+          if(cursor!==voiceCursor||data.speaker==='quiet')misses=0;
+          else if(job.length>=51200){
+            misses++;
+            if(job.length===51200&&historyEnd===job.start+25600&&job.start>=lastEnd){
+              retryEnd=job.start+job.length;
+            }
+            if(misses>=3&&data.speaker!=='match')status('موضعك محفوظ · جرّب تسجيل عيّنة أوضح وحدك');
+          }
+        }
         if(!closed){watch();pump();}
       };
       watch();
       split.postMessage({splitOnly:true});
       decoder.postMessage({load:true,profile,pipeline:true});
+      // User-initiated capture starts while the two local models load.
+      // Bound the backlog and keep each check on its original sample clock.
+      open();
     }
     class DeviceSession {
       start(track){
@@ -13784,7 +13821,7 @@ SOFTWARE.
   function installLocalVoice(host,onResult,dialog){
     const embedded=location.origin==='https://appassets.androidplatform.net';
     if(!window.isSecureContext||!embedded&&(!('caches' in window)||!navigator.serviceWorker)||!window.Worker||!window.OfflineAudioContext||location.protocol==='file:')return;
-    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "808216e8c36a23b85f77b2f09b26f98338ad740ec385add0964a6792ca9d699a"};
+    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "f128ad214b9bc11ee5ceb6330f940216ca38c60c7fb6a63889ee2923585dff8a"};
     const base=new URL('./',location.href).href, cacheName='noor-speech-v1:'+base;
     const note=el('p','pack-note'),actions=el('div','pack-actions');
     let installed=false,job=null,engine=null,stream=null,rec=null,timer=0,epoch=0;
@@ -15542,12 +15579,13 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
   })();
 (function updates(){
     const current={
-  "build": 9,
-  "version": "1.0.8",
+  "build": 10,
+  "version": "1.0.9",
   "notes": [
-    "أصلحنا تسجيل العيّنة عند منح إذن الميكروفون أول مرة في أندرويد. يمكنك الرفض ثم إعادة المحاولة.",
-    "يُظهر التسميع معاينة سريعة للكلمات، ويحتسب التقدّم بعد التحقّق من الصوت والنص محليًا. يعمل التمييز في أندرويد دون اتصال.",
-    "سجّل عيّنتك منفردًا بنفس نبرة التلاوة والمسافة من الميكروفون. إذا التبس الصوتان قد يتوقّف العدّاد. أعد من الكلمة المعلّمة."
+    "يبدأ الاستماع عند تشغيل التسميع بالتزامن مع تجهيز التتبّع المحلي.",
+    "إذا التبس أول التلاوة، يعيد التسميع فحص المقطع مع ما يليه لاستعادة الكلمات المسموعة بالترتيب.",
+    "يتحقق التطبيق من ثبات صوتك محليًا قبل احتساب الكلمات. إذا استمر التداخل، أعد من الكلمة المعلّمة.",
+    "لأفضل نتيجة، اقرأ وحدك عند تسجيل العيّنة وحافظ على المسافة نفسها من الهاتف."
   ]
 };
     const dlg=el('dialog'),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين'),body=el('div','dialog-body');

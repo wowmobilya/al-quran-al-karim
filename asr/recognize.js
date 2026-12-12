@@ -137,6 +137,21 @@ function continues(x){
   const a=x.subarray(0,25600);
   return rms(a)>.0015&&dot(a,overlap)>.85*Math.sqrt(dot(a,a)*dot(overlap,overlap));
 }
+// A missed onset may become clear when another hop arrives. Compare two
+// views of the same separated channel. Do not chain a weak recovery into
+// the normal speaker gate or merge words from different channels.
+async function recover(mix,best,other){
+  const single=best.ratio>.965;
+  if(best.score<.38||(!single&&(!other||best.score-other.score<.12)))return {speaker:'unclear'};
+  const samples=single?mix:best.samples;
+  const score=single?dot(reference,await vector(samples)):best.score;
+  if(score<.40)return {speaker:'other'};
+  const left=await vector(samples.subarray(0,51200)),right=await vector(samples.subarray(-51200));
+  const a=dot(reference,left),b=dot(reference,right);
+  if(dot(left,right)<.45||a<.32||b<.32)return {speaker:'unclear'};
+  if(score<.45&&(a<.36||b<.36||dot(left,right)<.60))return {speaker:'unclear'};
+  return {speaker:'match',samples,recovered:true};
+}
 async function focus(mix,data,early){
   if(!early&&++age>4)anchor=null;
   const n=mix.length,energy=rms(mix);
@@ -155,6 +170,7 @@ async function focus(mix,data,early){
   sources.sort((a,b)=>b.score-a.score);
   const [best,other]=sources;
   if(!best)return {speaker:'unclear'};
+  if(n===76800)return recover(mix,best,other);
   if(best.ratio>.965){
     // Near-unity correlation means there was very little to separate.
     const embedding=await vector(mix),clean=dot(reference,embedding);
@@ -187,7 +203,7 @@ async function focus(mix,data,early){
 // Separation runs in its own worker. The speaker and CTC models are
 // singletons in the other worker, which serializes preview and confirmation.
 async function separate(samples){
-  if(!(samples instanceof Float32Array)||![24576,28672,51200].includes(samples.length))throw Error('length');
+  if(!(samples instanceof Float32Array)||![24576,28672,51200,76800].includes(samples.length))throw Error('length');
   if(rms(samples)<.0008)return new Float32Array();
   const mix=new ort.Tensor('float32',samples,[1,1,samples.length]);
   const result=await separator.run({mix});
@@ -248,8 +264,8 @@ self.onmessage=async({data})=>{
       postMessage({ready:true,personal:!!reference,pipeline:!!data.pipeline});
     }else if(reference){
       const early=[24576,28672].includes(data.samples?.length);
-      if(!(data.samples instanceof Float32Array)||(!early&&data.samples.length!==51200))throw Error('window');
-      const {speaker,samples,corroborate}=await focus(data.samples,data.channels||await separate(data.samples),early);
+      if(!(data.samples instanceof Float32Array)||(!early&&![51200,76800].includes(data.samples.length)))throw Error('window');
+      const {speaker,samples,corroborate,recovered}=await focus(data.samples,data.channels||await separate(data.samples),early);
       let words=[],context=[];
       if(samples){
         // Re-decode clipped words with preceding audio only when the same
@@ -265,7 +281,7 @@ self.onmessage=async({data})=>{
           words.length=n;
           return postMessage({speaker:n?'match':'unclear',early,words,context,transcript:words.map(w=>w.text).join(' ')});
         }
-        const previous=preceding&&continues(samples)?preceding:null;
+        const previous=!recovered&&preceding&&continues(samples)?preceding:null;
         const lead=previous?.length||2400;
         const extended=new Float32Array(samples.length+lead+1600);
         if(previous)extended.set(previous);
@@ -277,8 +293,8 @@ self.onmessage=async({data})=>{
         }
       }
       if(!early){
-        overlap=samples?samples.slice(25600):null;
-        preceding=samples?samples.slice(0,25600):null;
+        overlap=samples&&!recovered?samples.slice(25600):null;
+        preceding=samples&&!recovered?samples.slice(0,25600):null;
       }
       postMessage({speaker,early,words,context,transcript:words.map(w=>w.text).join(' ')});
     }else postMessage({transcript:await transcribe(data.samples)});

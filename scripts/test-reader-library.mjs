@@ -217,8 +217,11 @@ async function verifyPrivatePractice(browser) {
     window.Worker=class{
       postMessage(data){
         if(data.enroll)this.onmessage({data:{profile:new Float32Array(512).fill(.04)}});
-        else if(data.splitOnly){split=this;this.onmessage({data:{splitReady:true}});}
-        else if(data.load){decoder=this;this.onmessage({data:{ready:true,personal:!!data.profile,pipeline:true}});}
+        else if(data.splitOnly){split=this;}
+        else if(data.load){
+          if(!data.profile||!data.pipeline)throw Error('Expected a personal session');
+          decoder=this;
+        }
         else if(data.separate){
           windows.push(data.separate.length);
           this.onmessage({data:{samples:data.separate,channels:new Float32Array()}});
@@ -244,13 +247,19 @@ async function verifyPrivatePractice(browser) {
     feed(60,0);
     const idle=!previews&&!windows.length;
     feed(15); // plus one retained block before speech
+    const capturing=tracks.length===3&&tracks[2].readyState==='live'&&!previews;
+    decoder.onmessage({data:{ready:true,personal:true,pipeline:true}});
+    const waiting=!previews&&!windows.length;
+    split.onmessage({data:{splitReady:true}});
     const provisional=id('ownLine').dataset.live==='1'&&value()===0;
     feed(7,0);
     const faded=!id('ownLine').dataset.live;
     const emit=(speaker,word)=>decoder.onmessage({data:{speaker,words:[{text:word,start:.1,end:.55}]}});
     const progress=[value()];
     for(const event of [['other','بسم'],['unclear','بسم'],['match','بسم'],['match','الرحمن'],['match','الله']]){
-      feed(progress.length===1?1:progress.length===2?26:25);
+      // Hold the first full result until both hops have reached the
+      // splitter, as on a cold WebView. The onset must still be present.
+      feed([1,51,0,25,25][progress.length-1]);
       emit(...event);
       progress.push(value());
     }
@@ -258,10 +267,10 @@ async function verifyPrivatePractice(browser) {
     emit('match','الرحمن');
     const cleared=id('ownLine').hidden&&decoder.dead&&split.dead&&tracks.every(t=>t.readyState==='ended');
     await ctx.close();
-    return {silent,enrolled,idle,provisional,faded,windows,progress,after:value(),cleared,requests,providers};
+    return {silent,enrolled,idle,capturing,waiting,provisional,faded,windows,progress,after:value(),cleared,requests,providers};
   });
-  assert.deepEqual(results,{silent:true,enrolled:true,idle:true,provisional:true,faded:true,
-    windows:[24576,51200,51200,51200,51200],progress:[0,0,0,1,1,2],after:2,cleared:true,requests:3,providers:0});
+  assert.deepEqual(results,{silent:true,enrolled:true,idle:true,capturing:true,waiting:true,provisional:true,faded:true,
+    windows:[24576,51200,76800,51200,51200],progress:[0,0,0,1,1,2],after:2,cleared:true,requests:3,providers:0});
   await page.close();
 }
 
