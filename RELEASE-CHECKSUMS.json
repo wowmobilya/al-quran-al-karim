@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 12112460,
-      "sha256": "d2736c717eb589cb01df5e475bb338ddb373aff4457b504e3c64e4dc34bb87ce"
+      "bytes": 12146942,
+      "sha256": "9b8fddc5f36fb8e53c3e52d94bf6a1152ce4f3d55cccf106e7b22e3e911d65e5"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,7 +103,7 @@
     },
     "sw.js": {
       "bytes": 1945,
-      "sha256": "35804661a9dc14c3ed30a4b24ef5c63b8dcd221c617cf7e1d3d95347f4973a13"
+      "sha256": "c43764ae4568d4f28bcb89b8e0c3ae9bcfa95cd7ffe3a344e37880106bb2d518"
     },
     "app.webmanifest": {
       "bytes": 735,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 800,
-      "sha256": "2425f1435bb00f2c42b7481d92d81acab635134f9ab5093df6c16f05bbc7d69b"
+      "bytes": 846,
+      "sha256": "e088548408b017f19d19cf34081af2e6650287822462a91fa382f1fead10a773"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -159,7 +159,7 @@
     },
     "android/AndroidManifest.xml": {
       "bytes": 2243,
-      "sha256": "0683efcb81cc37c8e129766971239393eafc19fceb53aef6538b1d511db7d772"
+      "sha256": "7032639338f91510f40cd6baebd8e2bb990fdf001bbec8fcbeff664a30ff2bda"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
@@ -178,16 +178,16 @@
       "sha256": "5ccffcaa5dbb076efcf8011a882e940ac9b74be4164d5b1b29b466c5f8b9bf63"
     },
     "downloads/Tariq-Al-Deen.apk": {
-      "bytes": 38643107,
-      "sha256": "de15cf0ae3dac5c66f55e1c105eff1088d9e6c09e86702dd3e2d05e782caa159"
+      "bytes": 38655395,
+      "sha256": "c7f0d15763ae8f62e3a07023812613608b598e3003811e1e5c0ac0ff9dc9c093"
     },
     "README.md": {
-      "bytes": 2627,
-      "sha256": "06f61b72871cd8e9515909cdd3bb85a35bd1c2665eb4129a47e4bb2f56233ad6"
+      "bytes": 4264,
+      "sha256": "982f29e038c6e57887fabc381cdab48d385f82236d57ebc61851dcfc734ea863"
     },
     "scripts/test-reader-library.mjs": {
-      "bytes": 9111,
-      "sha256": "a288341bbfb2b75dae7ec854d73d949a9a76500059ad42bc40906de8dbbab503"
+      "bytes": 14753,
+      "sha256": "ec739ed08f01957ca651d15fda17789defe537ee24a0a26588b3864f83eeeaed"
     },
     "licenses/adhan-LICENSE.txt": {
       "bytes": 1078,
@@ -203,8 +203,8 @@
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-shared-motion-1.0.2",
-  "app_version": "1.0.2",
+  "interface_revision": "tariq-mushaf-1.0.3",
+  "app_version": "1.0.3",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",

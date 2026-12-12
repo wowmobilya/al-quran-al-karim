@@ -3,6 +3,121 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+async function verifyFolio(page) {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('#readTab').click();
+  await page.waitForFunction(() => window.QuranLearning?.getTimings()?.words.length > 0 &&
+    document.querySelector('#readingText .image-ready'));
+  assert(await page.locator('#referenceMenu').isVisible());
+  assert(await page.locator('#homeTab').isVisible());
+  const swipe = async (dx, dy = 0, cancel = false) => page.evaluate(({dx,dy,cancel}) => {
+    const target = document.querySelector('#readingText .mushaf-page-image.image-ready');
+    for (const [name, x, y] of [['pointerdown',0,0],['pointermove',dx,dy],[cancel?'pointercancel':'pointerup',dx,dy]]) {
+      target.dispatchEvent(new PointerEvent(name, {bubbles:true, pointerType:'touch', pointerId:11,
+        isPrimary:true, clientX:150+x, clientY:260+y}));
+    }
+    return window.QuranLearning.getReadingPage();
+  }, {dx,dy,cancel});
+  assert.equal(await swipe(-100), 1);
+  assert.equal(await swipe(100,120), 1);
+  assert.equal(await swipe(90,0,true), 1);
+  assert.equal(await swipe(100), 2);
+  await page.locator('#readingText [data-page="2"] .image-ready').waitFor();
+  assert.equal(await page.locator('.folio-leaf,.folio-lift').count(), 0);
+  assert.equal(await swipe(-100), 1);
+  await page.locator('#readingText [data-page="1"] .image-ready').waitFor();
+
+  // Synthetic media clock only. Use the real bundled Alafasy alignment.
+  const result = await page.evaluate(async () => {
+    const {audio} = window.QuranApp, H = window.QuranLearning;
+    const get = audio.getAttribute;
+    let clock = 13.42, paused = false;
+    try {
+      audio.getAttribute = function (key) { return key === 'src' ? 'test.mp3' : get.call(this,key); };
+      Object.defineProperties(audio, {
+        currentTime: {configurable:true,get:()=>clock,set:t=>clock=t},
+        paused: {configurable:true,get:()=>paused}
+      });
+      audio.dispatchEvent(new Event('timeupdate'));
+      const current = () => document.querySelector('#folioCue [aria-current=true]')?.dataset.position;
+      const first = current();
+      document.querySelector('#folioCue [data-position="1"]').click();
+      const sought = clock, modal = !!document.querySelector('dialog[open]');
+      H.turnReadingPage(1);
+      const held = [H.getReadingReference().surah,window.QuranApp.getState().surahId];
+      document.getElementById('folioResume').click();
+      const returned = H.getReadingPage();
+      paused = true;
+      clock = 29;
+      audio.dispatchEvent(new Event('seeked'));
+      const img = document.querySelector('#readingText .mushaf-page-image');
+      if (!img.classList.contains('image-ready')) {
+        await new Promise(resolve => {
+          img.addEventListener('load', resolve, {once:true});
+          setTimeout(resolve, 2500);
+        });
+      }
+      const selected = document.querySelector('#readingText [data-active-ayah]')?.dataset.activeAyah;
+      document.getElementById('followToggle').click();
+      const cleared = document.getElementById('folioCue').hidden;
+      document.getElementById('followToggle').click();
+      return {first,sought,modal,held,returned,selected,cleared};
+    } finally {
+      delete audio.currentTime;
+      delete audio.paused;
+      delete audio.getAttribute;
+    }
+  });
+  assert.deepEqual(result,{first:'2',sought:12.268,modal:false,held:[2,1],returned:1,selected:'1:5',cleared:true});
+  await page.locator('#homeTab').click();
+  assert(await page.locator('.app-header #referenceMenu').isVisible());
+  await page.emulateMedia({reducedMotion:'no-preference'});
+}
+
+async function verifyMicGuard(page) {
+  await page.locator('#voiceTab').click();
+  const result = await page.evaluate(async () => {
+    let opened = 0, stopped = false, session;
+    const mic = navigator.mediaDevices, original = mic.getUserMedia;
+    const recognition = window.SpeechRecognition;
+    const stream = new MediaStream();
+    const context = new AudioContext();
+    const input = context.createMediaStreamDestination().stream.getAudioTracks()[0];
+    stream.addTrack(input);
+    mic.getUserMedia = async () => { opened++; return stream; };
+    window.SpeechRecognition = class {
+      start(){ session=this;this.onstart(); }
+      abort(){ stopped=true; }
+    };
+    const start = () => document.querySelector('[data-action="start-voice"]').click();
+    try {
+      start();
+      const withoutConsent = opened > 0 || !!session;
+      document.getElementById('voiceConsent').click();
+      start();
+      await new Promise(resolve=>setTimeout(resolve, 80));
+      const values = [], results = [];
+      for (const [transcript,confidence] of [
+        ['السلام عليكم يا أخي',.98],['بسم الله الرحمن الرحيم',.4],['بسم الله الرحمن الرحيم',.97],
+        ['كيف الحال اليوم',.98],['الحمد لله رب العالمين',.98]
+      ]) {
+        results.push(Object.assign([{transcript,confidence}], {isFinal:true}));
+        session.onresult({resultIndex:results.length-1,results});
+        values.push(document.getElementById('voiceProgress').value);
+      }
+      document.getElementById('voiceConsent').click();
+      return {withoutConsent,values,stopped,released:!opened || input.readyState==='ended'};
+    } finally {
+      window.SpeechRecognition = recognition;
+      mic.getUserMedia = original;
+      input.stop();
+      await context.close();
+    }
+  });
+  assert.deepEqual(result,{withoutConsent:false,values:[0,0,4,4,8],stopped:true,released:true});
+  await page.locator('#homeTab').click();
+}
+
 async function verifySharedScroll(page) {
   const arrow = page.locator('.tariq-scroll');
   const end = () => page.waitForFunction(() => {
@@ -102,6 +217,7 @@ try {
     await page.waitForFunction(() => document.body.dataset.view === 'home');
     await page.setViewportSize({width: Math.max(320, width - 70), height: 800});
     await page.setViewportSize({width, height: 844});
+    if (width === 390) { await verifyFolio(page); await verifyMicGuard(page); }
     const count = await page.evaluate(() => window.QuranApp.readerCount());
     const panel = page.locator('#mainContent > #reciterPanel');
     const readers = panel.locator('.reciter-item');

@@ -1,6 +1,6 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='al-quran-karim:'+self.registration.scope+':';
-const version=prefix+'d2736c717eb589cb';
+const version=prefix+'9b8fddc5f36fb8e5';
 const assets=['index.html','quran.html','app.webmanifest','icon-192.png','icon-512.png'].map(n=>new URL(n,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version);
