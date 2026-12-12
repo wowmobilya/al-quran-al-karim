@@ -174,6 +174,10 @@ async function verifyFolio(page) {
 // Exercise the private session state machine without recording a user or
 // including recitations in CI. This is not a speaker-accuracy benchmark.
 async function verifyPrivatePractice(browser) {
+  const manifest=await readFile('android/AndroidManifest.xml','utf8');
+  for(const permission of ['MODIFY_AUDIO_SETTINGS','RECORD_AUDIO']){
+    assert(manifest.includes('android.permission.'+permission+'"'),permission+' is needed for microphone input');
+  }
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',offline:true});
   const url = 'https://appassets.androidplatform.net/assets/quran.html';
   const html = await readFile('quran.html');
@@ -183,12 +187,18 @@ async function verifyPrivatePractice(browser) {
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
   await page.locator('#voiceTab').click();
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.selectOption('#voiceStart','112');
+  await waitForPage(page,()=>document.querySelector('#voiceMushaf').hidden&&
+    !!document.querySelector('#voiceReadingText [data-word]'));
+  await page.selectOption('#voiceStart','1');
   const results = await page.evaluate(async()=>{
     const id = s=>document.getElementById(s);
     const start = ()=>document.querySelector('[data-action="start-voice"]').click();
     const button = id('ownSample'),value=()=>id('voiceProgress').value;
     const tracks=[],ctx=new AudioContext();
     let requests=0,providers=0,node,decoder,split;
+    const windows=[];
+    let previews=0;
     const settle = ()=>new Promise(r=>setTimeout(r,50));
     navigator.mediaDevices.getUserMedia=async()=>{
       requests++;
@@ -209,27 +219,38 @@ async function verifyPrivatePractice(browser) {
         if(data.enroll)this.onmessage({data:{profile:new Float32Array(512).fill(.04)}});
         else if(data.splitOnly){split=this;this.onmessage({data:{splitReady:true}});}
         else if(data.load){decoder=this;this.onmessage({data:{ready:true,personal:!!data.profile,pipeline:true}});}
-        else if(data.separate)this.onmessage({data:{samples:data.separate,channels:new Float32Array()}});
-        else if(data.preview)this.onmessage({data:{preview:[]}});
+        else if(data.separate){
+          windows.push(data.separate.length);
+          this.onmessage({data:{samples:data.separate,channels:new Float32Array()}});
+        }else if(data.preview){
+          previews++;
+          this.onmessage({data:{preview:[{text:'بس',start:.3,end:.9}]}});
+        }
       }
       terminate(){this.dead=true;}
     };
-    id('ownVoice').open=true;
-    button.click();await settle();
-    for(let i=0;i<94;i++){
-      const io={getChannelData:()=>new Float32Array(1024)};
-      node.onaudioprocess({inputBuffer:io,outputBuffer:io});
-    }
-    const enrolled=!id('ownLine').hidden&&tracks[0].readyState==='ended';
-    start();await settle();
-    const feed=count=>{
-      const io={getChannelData:()=>new Float32Array(1024)};
+    const feed=(count,level=.08)=>{
+      const io={getChannelData:()=>new Float32Array(1024).fill(level)};
       for(let i=0;i<count;i++)node.onaudioprocess({inputBuffer:io,outputBuffer:io});
     };
+    id('ownVoice').open=true;
+    button.click();await settle();
+    feed(94,0);
+    const silent=id('ownLine').hidden&&tracks[0].readyState==='ended'&&id('ownNote').textContent.includes('لم يصل صوت');
+    button.click();await settle();
+    feed(94);
+    const enrolled=!id('ownLine').hidden&&tracks[1].readyState==='ended';
+    start();await settle();
+    feed(60,0);
+    const idle=!previews&&!windows.length;
+    feed(15); // plus one retained block before speech
+    const provisional=id('ownLine').dataset.live==='1'&&value()===0;
+    feed(7,0);
+    const faded=!id('ownLine').dataset.live;
     const emit=(speaker,word)=>decoder.onmessage({data:{speaker,words:[{text:word,start:.1,end:.55}]}});
     const progress=[value()];
     for(const event of [['other','بسم'],['unclear','بسم'],['match','بسم'],['match','الرحمن'],['match','الله']]){
-      feed(progress.length===1?28:progress.length===2?22:25);
+      feed(progress.length===1?1:progress.length===2?26:25);
       emit(...event);
       progress.push(value());
     }
@@ -237,9 +258,10 @@ async function verifyPrivatePractice(browser) {
     emit('match','الرحمن');
     const cleared=id('ownLine').hidden&&decoder.dead&&split.dead&&tracks.every(t=>t.readyState==='ended');
     await ctx.close();
-    return {enrolled,progress,after:value(),cleared,requests,providers};
+    return {silent,enrolled,idle,provisional,faded,windows,progress,after:value(),cleared,requests,providers};
   });
-  assert.deepEqual(results,{enrolled:true,progress:[0,0,0,1,1,2],after:2,cleared:true,requests:2,providers:0});
+  assert.deepEqual(results,{silent:true,enrolled:true,idle:true,provisional:true,faded:true,
+    windows:[24576,51200,51200,51200,51200],progress:[0,0,0,1,1,2],after:2,cleared:true,requests:3,providers:0});
   await page.close();
 }
 

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-lGTtgTcrgD/dnVxzhyPCsb58orzg9RmuwtQILomwP5A='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-Jf1As+78JfiMGTLPbl1u5oIJSMNxcWOQA7Ga+a2XgPI='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>(function(){
@@ -7574,6 +7574,14 @@ const lastKey=scope+'.reading-position.v2';
     page=savedPosition.page;setBookPosition(pageStart(page),savedPosition);$('verseJump').value=savedPosition.ayah;
   }
   function fallbackPage(frame,p){
+    const practice=frame.closest('#voiceMushaf');
+    if(practice){
+      // Text is already rendered from the same verse references. Do not
+      // put an empty scan or error panel in front of it during recitation.
+      practice.dataset.unavailable=String(p);
+      practice.hidden=true;
+      return;
+    }
     if(!frame.closest('#readingText')||frame.querySelector('.paper-text'))return;
     const fallback=el('section','paper-text');
     let current=0;
@@ -7978,6 +7986,13 @@ const lastKey=scope+'.reading-position.v2';
     $('voicePageStatus').textContent=voicePageHeld?'الصفحة مثبّتة باختيارك':prefs.voiceAutoTurn===false?'التقليب التلقائي متوقف':done>=total?'اكتملت مطابقة الكلمات في هذه الصفحة':'تنتقل الصفحة بعد تأكيد كلماتها الأخيرة';
     document.querySelectorAll('[data-action="voice-page-back"]').forEach(b=>b.disabled=voicePage<=1);
   }
+  window.addEventListener('online',()=>{
+    const box=$('voiceMushaf');
+    if(!box?.dataset.unavailable)return;
+    if(box.dataset.unavailable===box.dataset.page)delete box.dataset.page;
+    delete box.dataset.unavailable;
+    if(!speechActive&&A.getState().view==='voice')renderVoice();
+  });
   function renderVoice(tentative=[]){
     const r=voiceSelection(),current=voiceWords[Math.min(voiceCursor,voiceWords.length-1)];
     const onPage=voiceWords.filter(w=>w.page===voicePage),at=current?.page===voicePage?current:onPage.at(-1);
@@ -7994,8 +8009,8 @@ const lastKey=scope+'.reading-position.v2';
       node.classList.toggle('voice-done',voiceConfirmed.has(index));node.classList.toggle('voice-current',index===voiceCursor&&!issue);
       node.classList.toggle('voice-difference',!!issue&&voiceIssue.confident);node.classList.toggle('voice-uncertain',(!!issue&&!voiceIssue.confident)||(voiceUncertain&&index===voiceCursor));node.classList.toggle('voice-tentative',tentative.includes(index));
     }
-    const imageBox=$('voiceMushaf'),show=prefs.voicePresentation!=='words'&&M;imageBox.hidden=!show;imageBox.classList.toggle('mushaf-book3d',prefs.voicePresentation==='mushaf3d');
-    if(show&&imageBox.dataset.page!==String(voicePage)){const previous=Number(imageBox.dataset.page)||voicePage;imageBox.replaceChildren(M.createPage(voicePage,{compact:true}),M.sourceLink());imageBox.dataset.page=voicePage;M.preloadNext(voicePage);if(prefs.voicePresentation==='mushaf3d')M.animatePageTurn(imageBox,previous,voicePage);}
+    const imageBox=$('voiceMushaf'),show=prefs.voicePresentation!=='words'&&M&&imageBox.dataset.unavailable!==String(voicePage);imageBox.hidden=!show;imageBox.classList.toggle('mushaf-book3d',prefs.voicePresentation==='mushaf3d');
+    if(show&&imageBox.dataset.page!==String(voicePage)){delete imageBox.dataset.unavailable;const previous=Number(imageBox.dataset.page)||voicePage;imageBox.replaceChildren(M.createPage(voicePage,{compact:true}),M.sourceLink());imageBox.dataset.page=voicePage;M.preloadNext(voicePage);if(prefs.voicePresentation==='mushaf3d')M.animatePageTurn(imageBox,previous,voicePage);}
     if(A.getState().view==='voice'){
       if(show)M?.highlightAyah?.(from.surah,from.ayah,{tone:voiceIssue?.confident?'difference':voiceIssue||voiceUncertain?'uncertain':'current'});
       else M?.clearHighlight?.();
@@ -8039,13 +8054,13 @@ const lastKey=scope+'.reading-position.v2';
       "model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0",
       "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
       "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd",
-      "recognize.js": "52eee7d3762bfdbdee7b4601bf73b7495aaba6412f41f820baaa371a30cc658b",
+      "recognize.js": "808216e8c36a23b85f77b2f09b26f98338ad740ec385add0964a6792ca9d699a",
       "cam.onnx": "1068e4ac3a76bb9c769e6816ef30bf89363f6e966f1d938210cb8ed4038f8e93",
       "split.onnx": "3dd8ec15dbfe53049bddcd2c5550ce0ed1fd0c41d21f17e0302890c9113d5239"
     };
     const supported=canUseDevice&&!!window.AudioContext&&!!crypto.subtle;
     let profile=null,pending=null,wanted=false,downloading=null,inspection=0;
-    let liveIndex=-1,liveEnd=-1,liveStart=-1;
+    let livePartial=false,liveIndex=-1,liveEnd=-1,liveStart=-1;
     const previewLabel='معاينة · بانتظار التأكيد';
     function status(text){
       badge.textContent=text;
@@ -8054,7 +8069,7 @@ const lastKey=scope+'.reading-position.v2';
     }
     function resetLive(){
       if(liveIndex<0)return;
-      liveIndex=liveEnd=liveStart=-1;
+      livePartial=false;liveIndex=liveEnd=liveStart=-1;
       showWords();
     }
     function showWords(){
@@ -8190,12 +8205,18 @@ const lastKey=scope+'.reading-position.v2';
         if(!active()){mic.getTracks().forEach(t=>t.stop());return;}
         stream=mic;mic.getAudioTracks()[0].addEventListener('ended',fail,{once:true});
         document.body.classList.add('mic-active');
-        let n=0;meter.hidden=false;meter.value=0;status('تسجيل');
+        let n=0,heard=0;meter.hidden=false;meter.value=0;status('تسجيل');
         note.textContent='اقرأ الآن وحدك بصوت طبيعي طوال الشريط.';
         capturePCM(mic,chunk=>{
           if(!active()||!job.pcm)return;
           const part=chunk.subarray(0,96000-n);job.pcm.set(part,n);n+=part.length;meter.value=n;
+          let energy=0;
+          for(const s of part)energy+=s*s;
+          if(energy>part.length*1e-6)heard+=part.length;
+          if(n>=20480&&!heard&&n<21504)note.textContent='لا يصل صوت واضح. اقترب من الميكروفون وتحقّق من اختيار مدخل الصوت.';
+          if(heard>0&&heard<=1024)note.textContent='واصل القراءة بصوتك الطبيعي حتى يكتمل الشريط.';
           if(n!==96000)return;
+          if(!heard){finish('لم يصل صوت. تحقّق من الميكروفون ثم أعد التسجيل.');return;}
           mic.getTracks().forEach(t=>t.stop());stream=null;
           context.close().catch(()=>{});context=null;
           document.body.classList.remove('mic-active');meter.hidden=true;
@@ -8212,7 +8233,11 @@ const lastKey=scope+'.reading-position.v2';
             w.postMessage({enroll:job.pcm},[job.pcm.buffer]);job.pcm=null;
           }catch{fail();}
         },fail);
-      }catch{fail();}
+      }catch(error){
+        if(error?.name==='NotAllowedError')finish('اسمح باستخدام الميكروفون لتسجيل عيّنتك ثم أعد المحاولة.');
+        else if(error?.name==='NotReadableError')finish('تعذّر فتح الميكروفون. أوقف أي تسجيل آخر ثم أعد المحاولة.');
+        else fail();
+      }
     });
     focus.addEventListener('change',()=>{if(pending||profile){stopVoice('تغيّرت إعدادات الصوت. سجّل عيّنة جديدة للتمييز.');forget();inspect();}});
     function suspend(){
@@ -8318,10 +8343,12 @@ const lastKey=scope+'.reading-position.v2';
       const frame=new Float32Array(51200),queue=[];
       let n=0,total=0,nextPeek=16384,sequence=0,lastEnd=-1,lastStart=-1;
       let splitting=null,processing=null,waiting=null,peek=null;
-      let deadline,previewTimer;
+      let deadline,previewTimer,silence=0,lastPreviewEnd=-1,waitingForVoice=true,hasLead=false;
+      // One 64 ms block of pre-roll preserves the initial consonant.
+      const lead=new Float32Array(1024);
       owner.abort=()=>{
         closed=true;clearTimeout(deadline);clearTimeout(previewTimer);
-        split?.terminate();decoder?.terminate();frame.fill(0);
+        split?.terminate();decoder?.terminate();frame.fill(0);lead.fill(0);
         queue.length=0;splitting=processing=waiting=peek=null;
         resetLive();
       };
@@ -8348,19 +8375,31 @@ const lastKey=scope+'.reading-position.v2';
         }else if(peek&&!queue.length){
           processing=peek;peek=null;
           const preview=processing.samples;
-          decoder.postMessage({preview},[preview.buffer]);
+          decoder.postMessage({preview,end:processing.start+processing.length},[preview.buffer]);
         }
       }
       function collect(chunk){
         if(closed)return;
         if(!splitting&&!processing)watch();
+        let energy=0;
+        for(const x of chunk)energy+=x*x;
+        const audible=energy>chunk.length*1e-6;
+        silence=audible?0:silence+chunk.length;
+        // Do not waste the first speaker check on silence during a slow
+        // start. Keep all overlaps on the same clock once speech begins.
+        if(waitingForVoice){
+          if(!audible){lead.set(chunk);hasLead=true;return;}
+          waitingForVoice=false;
+          if(hasLead){frame.set(lead);n=total=lead.length;}
+        }
+        if(silence>=7168){peek=null;resetLive();}
         frame.set(chunk,n);n+=chunk.length;total+=chunk.length;
-        if(total>=nextPeek){
+        if(total>=nextPeek&&silence<5120){
           const length=Math.min(n,35840);
           peek={preview:true,samples:frame.slice(n-length,n),length,start:total-length};
-          nextPeek=total+3072;
+          nextPeek=total+(total<31744?2048:3072);
         }
-        if(total===28672||n===frame.length){
+        if(total===24576||n===frame.length){
           if(queue.length>=3){
             stopVoice('تعذّرت مجاراة التلاوة على الجهاز. بقيت آخر كلمة مؤكدة محفوظة.');return;
           }
@@ -8385,7 +8424,7 @@ const lastKey=scope+'.reading-position.v2';
       }
       // Compare entire acoustic paths separately. Use absolute sample positions
       // so a repeated word in the overlap cannot be credited twice.
-      function align(path,job,cursor,end,first){
+      function align(path,job,cursor,end,first,provisional=false){
         let longest=[];
         for(let i=0;i<path.length;i++){
           const candidate=[];
@@ -8393,9 +8432,19 @@ const lastKey=scope+'.reading-position.v2';
             const w=path[k],target=voiceWords[cursor+k-i];
             const a=job.start+Math.round(w.start*job.length);
             const b=job.start+Math.round(w.end*job.length);
-            if(!target||(end>=0&&(b<=end+1280||a<=first+960))||!L.equalWord(w.text,target.variants))break;
+            if(!target||(end>=0&&(b<=end+1280||a<=first+960)))break;
+            const partial=!L.equalWord(w.text,target.variants);
+            if(partial){
+              // Mark an unfinished last word only when the audible prefix
+              // distinguishes it from nearby words. Never advance on it.
+              if(!provisional||k!==path.length-1||w.end<.72)break;
+              const prefix=L.normalize(w.text);
+              const agrees=t=>t?.variants.some(v=>v.startsWith(prefix));
+              if(prefix.replace(/^ال/,'').length<2||!agrees(target)||
+                 agrees(voiceWords[cursor+k-i-1])||agrees(voiceWords[cursor+k-i+1]))break;
+            }
             if((voicePageHeld||prefs.voiceAutoTurn===false)&&target.page>voicePage)break;
-            candidate.push({text:w.text,start:a,end:b});
+            candidate.push({text:w.text,start:a,end:b,partial});
           }
           if(candidate.length>longest.length)longest=candidate;
         }
@@ -8404,25 +8453,27 @@ const lastKey=scope+'.reading-position.v2';
       function preview(path,job){
         // A provisional observation must never carry through a pause, load
         // spike or unrelated voice. It never enters the transcript or history.
-        if(total-job.start-job.length>9216)return;
-        const base=liveIndex>=voiceCursor?liveIndex+1:voiceCursor;
-        let words=align(path,job,base,base>voiceCursor?liveEnd:lastEnd,base>voiceCursor?liveStart:lastStart);
+        if(silence>=7168||total-job.start-job.length>9216||job.start+job.length<=lastPreviewEnd)return;
+        lastPreviewEnd=job.start+job.length;
+        const base=liveIndex>=voiceCursor&&!livePartial?liveIndex+1:voiceCursor;
+        let words=align(path,job,base,base>voiceCursor?liveEnd:lastEnd,base>voiceCursor?liveStart:lastStart,true);
         let index=base+words.length-1;
         if(!words.length&&base>voiceCursor){
-          words=align(path,job,voiceCursor,lastEnd,lastStart);
+          words=align(path,job,voiceCursor,lastEnd,lastStart,true);
           index=voiceCursor+words.length-1;
         }
         if(!words.length||index<liveIndex||index>=voiceCursor+6)return;
         const word=words.at(-1);
         if(job.start+job.length-word.end>12800)return;
-        liveIndex=index;liveEnd=word.end;liveStart=word.start;
+        if(index===liveIndex&&!livePartial&&word.partial)return;
+        livePartial=word.partial;liveIndex=index;liveEnd=word.end;liveStart=word.start;
         showWords();
         clearTimeout(previewTimer);
         previewTimer=setTimeout(()=>{if(!closed)resetLive();},850);
       }
       function commit(data,job){
         if(data.speaker!=='match'){
-          if(data.early)return;
+          if(data.early||job.start+job.length<liveStart)return;
           resetLive();
           status(data.speaker==='quiet'?'بانتظار التلاوة':data.speaker==='other'?'الصوت غير مطابق · موضعك محفوظ':'تداخل غير واضح · موضعك محفوظ');
           return;
@@ -8431,7 +8482,7 @@ const lastKey=scope+'.reading-position.v2';
         const context=align(data.context||[],job,voiceCursor,lastEnd,lastStart);
         const words=context.length>direct.length?context:direct;
         if(!words.length){
-          if(!data.early&&liveIndex<voiceCursor)status('أعِد من الكلمة المحدّدة');
+          if(!data.early&&liveIndex<voiceCursor&&job.start+job.length>lastEnd+15360)status('أعِد من الكلمة المحدّدة');
           return;
         }
         const before=voiceCursor;
@@ -8573,7 +8624,7 @@ const lastKey=scope+'.reading-position.v2';
     if(voicePageComplete()&&voiceWords[voiceCursor]?.page>voicePage){voicePage=voiceWords[voiceCursor].page;voicePageHeld=false;voiceRenderedKey='';}
     voiceCorrectionOpen=false;$('voiceCorrection').hidden=true;voiceBuffer='';voiceUncertain=false;renderVoice();
     const instance=new Recognition(),session=++voiceSession;speech=instance;speechActive=true;instance.lang='ar-SA';instance.continuous=true;instance.interimResults=true;instance.maxAlternatives=1;
-    const processed=new Set();let errorShown=false;
+    const processed=new Set();let errorShown=false;voiceLastScroll='';
     instance.onstart=()=>{if(speech!==instance||session!==voiceSession)return;document.body.classList.add('mic-active');$('voiceStatus').textContent=$('voiceOffline').checked?'الميكروفون يعمل محليًا · اقرأ من الكلمة المعلّمة، وانتظر بضع ثوانٍ لظهور المطابقة.':'الميكروفون يعمل · تابع من الكلمة المعلّمة. المطابقة اللفظية لا تقيّم التجويد.';document.querySelectorAll('[data-action="start-voice"]').forEach(b=>b.disabled=true);renderVoice();};
     instance.onresult=event=>{
       if(speech!==instance||!speechActive||session!==voiceSession)return;
@@ -13733,7 +13784,7 @@ SOFTWARE.
   function installLocalVoice(host,onResult,dialog){
     const embedded=location.origin==='https://appassets.androidplatform.net';
     if(!window.isSecureContext||!embedded&&(!('caches' in window)||!navigator.serviceWorker)||!window.Worker||!window.OfflineAudioContext||location.protocol==='file:')return;
-    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "52eee7d3762bfdbdee7b4601bf73b7495aaba6412f41f820baaa371a30cc658b"};
+    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "808216e8c36a23b85f77b2f09b26f98338ad740ec385add0964a6792ca9d699a"};
     const base=new URL('./',location.href).href, cacheName='noor-speech-v1:'+base;
     const note=el('p','pack-note'),actions=el('div','pack-actions');
     let installed=false,job=null,engine=null,stream=null,rec=null,timer=0,epoch=0;
@@ -15491,14 +15542,13 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
   })();
 (function updates(){
     const current={
-  "build": 7,
-  "version": "1.0.6",
+  "build": 8,
+  "version": "1.0.7",
   "notes": [
-    "افتتاحية بشعار طريق الدين المتحرّك وزخرفة عثمانية أوضح في الوضعين النهاري والليلي. حركة أخف عند تبديل الأقسام.",
-    "في «تمييز صوتي» يظهر خط منقّط للكلمة المتوقعة أثناء القراءة، ويتغيّر العدّاد عند تأكيدها.",
-    "يعمل فصل القارئين بالتوازي مع المعاينة على جهازك. تتوقف المتابعة عند الالتباس.",
-    "سهم الصفحة يتبع اتجاه التمرير فورًا. اضغطه للانتقال إلى الأعلى أو الأسفل، واضغط مجددًا لعكس الحركة.",
-    "على الويب، حدّث حزمة التمييز مرة واحدة عند الطلب."
+    "أصلحنا تشغيل الميكروفون في أندرويد. عند تعذّر تحميل صورة الصفحة يظهر نص المصحف المضمّن مباشرة في التسميع.",
+    "في «تمييز صوتي» يبدأ فحص الكلمات مع وصول الصوت. الخط المنقّط للمعاينة فقط، ويزيد العدّاد بعد مطابقة الصوت والكلمة.",
+    "إذا تداخل قارئان، يقارن التطبيق التلاوة بعيّنتك على الجهاز. قد تتوقّف المتابعة عند الالتباس. سجّل عيّنتك منفردًا قبل البدء.",
+    "حزمة التمييز مضمّنة في أندرويد. على الويب، جهّزها مرة واحدة ثم افتح التسميع بلا إنترنت."
   ]
 };
     const dlg=el('dialog'),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين'),body=el('div','dialog-body');

@@ -137,8 +137,8 @@ function continues(x){
   const a=x.subarray(0,25600);
   return rms(a)>.0015&&dot(a,overlap)>.85*Math.sqrt(dot(a,a)*dot(overlap,overlap));
 }
-async function focus(mix,data){
-  if(++age>4)anchor=null;
+async function focus(mix,data,early){
+  if(!early&&++age>4)anchor=null;
   const n=mix.length,energy=rms(mix);
   if(!Number.isFinite(energy)||energy<.0008)return {speaker:'quiet'};
   if(!(data instanceof Float32Array)||data.length!==2*n)throw Error('shape');
@@ -158,37 +158,67 @@ async function focus(mix,data){
   if(best.ratio>.965){
     // Near-unity correlation means there was very little to separate.
     const embedding=await vector(mix),clean=dot(reference,embedding);
-    const strong=clean>=.445&&best.score>=.455;
+    // A single familiar phrase from a stranger must not establish an
+    // anchor after mismatches. Require a stronger cold match, or several
+    // agreeing probes in the first short window. Weak matches cannot
+    // renew a trusted anchor.
+    const strong=clean>=.54&&best.score>=.50;
+    const initial=early&&onsetChecks>=2&&clean>=.445&&best.score>=.455;
     const known=anchor&&dot(anchor,embedding)>.31;
-    if(strong||(clean>=.34&&best.score>=.28&&(known||continues(mix))))return accept(mix,embedding,strong);
+    if(initial||strong||(clean>=.34&&best.score>=.28&&(known||continues(mix))))return accept(mix,embedding,strong);
     return {speaker:'other'};
   }
   const known=anchor&&dot(anchor,best.embedding)>.31;
   const strong=best.score>=.44;
-  if(!strong&&(!(known||continues(best.samples))||best.score<.32))return {speaker:'other'};
   if(other&&best.score-other.score<.07)return {speaker:'unclear'};
+  if(!strong&&(!(known||continues(best.samples))||best.score<.32)){
+    // Short phrases give less context to the separator. A dominant source
+    // must win by a clear margin AND match independently in the raw signal.
+    // Require matching CTC output from both signals below. This route
+    // cannot start an anchor, alter the profile or extend speaker history.
+    if(early&&onsetChecks>=2&&best.ratio>.80&&best.score>=.32&&other&&other.score<=.28&&
+       best.score-other.score>=.08&&dot(reference,await vector(mix))>=.40){
+      return {speaker:'match',samples:best.samples,corroborate:true};
+    }
+    return {speaker:'other'};
+  }
   return accept(best.samples,best.embedding,strong);
 }
 // Separation runs in its own worker. The speaker and CTC models are
 // singletons in the other worker, which serializes preview and confirmation.
 async function separate(samples){
-  if(!(samples instanceof Float32Array)||![28672,51200].includes(samples.length))throw Error('length');
+  if(!(samples instanceof Float32Array)||![24576,28672,51200].includes(samples.length))throw Error('length');
   if(rms(samples)<.0008)return new Float32Array();
   const mix=new ort.Tensor('float32',samples,[1,1,samples.length]);
   const result=await separator.run({mix});
   // Only transfer owned buffers, never a view into the inference heap.
   return result[separator.outputNames[0]].data.slice();
 }
-async function preview(pcm){
+let lastProbe,onsetChecks=0;
+async function preview(pcm,end){
   if(!(pcm instanceof Float32Array)||pcm.length<16384||pcm.length>35840)throw Error('preview');
-  if(rms(pcm.subarray(-5600))<.001)return postMessage({preview:[]});
+  if(rms(pcm.subarray(-5600))<.001){lastProbe=null;return postMessage({preview:[]});}
   const embedding=await vector(pcm);
   const score=dot(reference,embedding);
   // A fast observation is never a committed match. Do not let tentative
   // hits train the speaker gate or feed the continuous separation history.
   const recent=anchor&&age<=1&&dot(anchor,embedding)>.40;
-  if(score<(recent?.355:.405))return postMessage({preview:[]});
-  const words=await transcribe(pcm,true);
+  const stable=lastProbe&&end>lastProbe.end&&end-lastProbe.end<=4608&&
+      lastProbe.score>=.32&&dot(embedding,lastProbe.embedding)>.70;
+  if(end<=24576)onsetChecks=score>=.40?onsetChecks+1:0;
+  lastProbe={end,score,embedding};
+  const threshold=recent ? .355 : stable ? .38 : .405;
+  if(score<threshold)return postMessage({preview:[]});
+  // A small zero tail lets the CTC decoder finalize a boundary without
+  // waiting for the next block of live audio. Keep real sample coordinates.
+  const padded=new Float32Array(pcm.length+1920);
+  padded.set(pcm);
+  const words=await transcribe(padded,true);
+  const scale=padded.length/pcm.length;
+  for(const word of words){
+    word.start*=scale;word.end=Math.min(1,word.end*scale);
+  }
+  while(words.length&&words.at(-1).start>=1)words.pop();
   postMessage({preview:words});
 }
 
@@ -201,7 +231,7 @@ self.onmessage=async({data})=>{
       const samples=data.separate,channels=await separate(samples);
       postMessage({samples,channels},[samples.buffer,channels.buffer]);
     }else if(data.preview&&reference){
-      await preview(data.preview);
+      await preview(data.preview,data.end);
     }else if(data.enroll){
       const profile=await enroll(data.enroll);
       data.enroll.fill(0);
@@ -217,14 +247,24 @@ self.onmessage=async({data})=>{
       session=await model('model.int8.onnx');
       postMessage({ready:true,personal:!!reference,pipeline:!!data.pipeline});
     }else if(reference){
-      const early=data.samples?.length===28672;
+      const early=[24576,28672].includes(data.samples?.length);
       if(!(data.samples instanceof Float32Array)||(!early&&data.samples.length!==51200))throw Error('window');
-      const {speaker,samples}=await focus(data.samples,data.channels||await separate(data.samples));
+      const {speaker,samples,corroborate}=await focus(data.samples,data.channels||await separate(data.samples),early);
       let words=[],context=[];
       if(samples){
         // Re-decode clipped words with preceding audio only when the same
         // waveform continues through the overlap. Both paths are acoustic.
         words=await transcribe(samples,true);
+        if(corroborate){
+          const raw=await transcribe(data.samples,true);
+          // Only the contiguous common prefix is eligible for confirmation.
+          let n=0;
+          while(n<words.length&&words[n].text===raw[n]?.text&&
+                Math.abs(raw[n].start-words[n].start)<.18&&
+                Math.abs(raw[n].end-words[n].end)<.18)n++;
+          words.length=n;
+          return postMessage({speaker:n?'match':'unclear',early,words,context,transcript:words.map(w=>w.text).join(' ')});
+        }
         const previous=preceding&&continues(samples)?preceding:null;
         const lead=previous?.length||2400;
         const extended=new Float32Array(samples.length+lead+1600);
