@@ -137,12 +137,11 @@ function continues(x){
   const a=x.subarray(0,25600);
   return rms(a)>.0015&&dot(a,overlap)>.85*Math.sqrt(dot(a,a)*dot(overlap,overlap));
 }
-async function focus(mix){
+async function focus(mix,data){
   if(++age>4)anchor=null;
   const n=mix.length,energy=rms(mix);
   if(!Number.isFinite(energy)||energy<.0008)return {speaker:'quiet'};
-  const data=(await separator.run({mix:new ort.Tensor('float32',mix,[1,1,n])}))[separator.outputNames[0]].data;
-  if(data.length!==2*n)throw Error('shape');
+  if(!(data instanceof Float32Array)||data.length!==2*n)throw Error('shape');
   // The network estimates sources up to an arbitrary gain and sign. Recover
   // the scale by projection before computing identity, energy and ASR.
   const sources=[];
@@ -170,9 +169,40 @@ async function focus(mix){
   if(other&&best.score-other.score<.07)return {speaker:'unclear'};
   return accept(best.samples,best.embedding,strong);
 }
+// Separation runs in its own worker. The speaker and CTC models are
+// singletons in the other worker, which serializes preview and confirmation.
+async function separate(samples){
+  if(!(samples instanceof Float32Array)||![28672,51200].includes(samples.length))throw Error('length');
+  if(rms(samples)<.0008)return new Float32Array();
+  const mix=new ort.Tensor('float32',samples,[1,1,samples.length]);
+  const result=await separator.run({mix});
+  // Only transfer owned buffers, never a view into the inference heap.
+  return result[separator.outputNames[0]].data.slice();
+}
+async function preview(pcm){
+  if(!(pcm instanceof Float32Array)||pcm.length<16384||pcm.length>35840)throw Error('preview');
+  if(rms(pcm.subarray(-5600))<.001)return postMessage({preview:[]});
+  const embedding=await vector(pcm);
+  const score=dot(reference,embedding);
+  // A fast observation is never a committed match. Do not let tentative
+  // hits train the speaker gate or feed the continuous separation history.
+  const recent=anchor&&age<=1&&dot(anchor,embedding)>.40;
+  if(score<(recent?.355:.405))return postMessage({preview:[]});
+  const words=await transcribe(pcm,true);
+  postMessage({preview:words});
+}
+
 self.onmessage=async({data})=>{
   try{
-    if(data.enroll){
+    if(data.splitOnly){
+      separator=await model('split.onnx');
+      postMessage({splitReady:true});
+    }else if(data.separate){
+      const samples=data.separate,channels=await separate(samples);
+      postMessage({samples,channels},[samples.buffer,channels.buffer]);
+    }else if(data.preview&&reference){
+      await preview(data.preview);
+    }else if(data.enroll){
       const profile=await enroll(data.enroll);
       data.enroll.fill(0);
       if(profile)postMessage({profile},[profile.buffer]);
@@ -182,13 +212,14 @@ self.onmessage=async({data})=>{
         if(!(data.profile instanceof Float32Array)||data.profile.length!==512)throw Error('profile');
         reference=unit(data.profile);
         encoder=await model('cam.onnx');
-        separator=await model('split.onnx');
+        if(!data.pipeline)separator=await model('split.onnx');
       }
       session=await model('model.int8.onnx');
-      postMessage({ready:true,personal:!!reference});
+      postMessage({ready:true,personal:!!reference,pipeline:!!data.pipeline});
     }else if(reference){
-      if(!(data.samples instanceof Float32Array)||data.samples.length!==51200)throw Error('window');
-      const {speaker,samples}=await focus(data.samples);
+      const early=data.samples?.length===28672;
+      if(!(data.samples instanceof Float32Array)||(!early&&data.samples.length!==51200))throw Error('window');
+      const {speaker,samples}=await focus(data.samples,data.channels||await separate(data.samples));
       let words=[],context=[];
       if(samples){
         // Re-decode clipped words with preceding audio only when the same
@@ -205,9 +236,11 @@ self.onmessage=async({data})=>{
           w.end=(w.end*extended.length-lead)/samples.length;
         }
       }
-      overlap=samples?samples.slice(25600):null;
-      preceding=samples?samples.slice(0,25600):null;
-      postMessage({speaker,words,context,transcript:words.map(w=>w.text).join(' ')});
+      if(!early){
+        overlap=samples?samples.slice(25600):null;
+        preceding=samples?samples.slice(0,25600):null;
+      }
+      postMessage({speaker,early,words,context,transcript:words.map(w=>w.text).join(' ')});
     }else postMessage({transcript:await transcribe(data.samples)});
   }catch{postMessage({error:true});}
 };

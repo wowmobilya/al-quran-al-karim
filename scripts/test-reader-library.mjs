@@ -3,6 +3,31 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+async function verifyOpening(browser,url){
+  // Stop before the data and main bundle, as on a cold WebView load.
+  const markup=await readFile('quran.html','utf8');
+  const part=markup.indexOf('<script id="quran-data"');
+  assert(part>markup.indexOf('id="tariqLaunch"')&&part>0);
+  const page=await browser.newPage({viewport:{width:360,height:780},hasTouch:true});
+  await page.route('**/*',r=>r.request().url()===url+'/'
+    ? r.fulfill({contentType:'text/html; charset=utf-8',body:markup.slice(0,part)})
+    : r.abort());
+  for(const dark of [false,true]){
+    await page.emulateMedia({colorScheme:'dark',reducedMotion:dark?'reduce':'no-preference'});
+    await page.goto(url);
+    const result=await page.evaluate(()=>{
+      const launch=document.querySelector('#tariqLaunch');
+      const paint=getComputedStyle(launch);
+      const front=[[15,20],[180,165],[240,738]].every(([x,y])=>launch.contains(document.elementFromPoint(x,y)));
+      const turns=launch.getAnimations({subtree:true}).filter(a=>a.animationName==='dawn-open');
+      return {front,turns:turns.length,paper:paint.backgroundColor,tile:paint.backgroundImage.includes('data:image/svg+xml')};
+    });
+    assert.deepEqual(result,{front:true,turns:dark?0:7,paper:dark?'rgb(9, 35, 37)':'rgb(255, 253, 246)',tile:true});
+    await page.evaluate(()=>localStorage.setItem('mark-quran.v1',JSON.stringify({settings:{theme:'dark'}})));
+  }
+  await page.close();
+}
+
 async function verifyFolio(page) {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('#readTab').click();
@@ -122,7 +147,7 @@ async function verifyPrivatePractice(browser) {
     const start = ()=>document.querySelector('[data-action="start-voice"]').click();
     const button = id('ownSample'),value=()=>id('voiceProgress').value;
     const tracks=[],ctx=new AudioContext();
-    let requests=0,providers=0,worker,node;
+    let requests=0,providers=0,node,decoder,split;
     const settle = ()=>new Promise(r=>setTimeout(r,50));
     navigator.mediaDevices.getUserMedia=async()=>{
       requests++;
@@ -139,10 +164,12 @@ async function verifyPrivatePractice(browser) {
       async close(){}
     };
     window.Worker=class{
-      constructor(){worker=this;}
       postMessage(data){
         if(data.enroll)this.onmessage({data:{profile:new Float32Array(512).fill(.04)}});
-        else if(data.load)this.onmessage({data:{ready:true,personal:!!data.profile}});
+        else if(data.splitOnly){split=this;this.onmessage({data:{splitReady:true}});}
+        else if(data.load){decoder=this;this.onmessage({data:{ready:true,personal:!!data.profile,pipeline:true}});}
+        else if(data.separate)this.onmessage({data:{samples:data.separate,channels:new Float32Array()}});
+        else if(data.preview)this.onmessage({data:{preview:[]}});
       }
       terminate(){this.dead=true;}
     };
@@ -154,15 +181,20 @@ async function verifyPrivatePractice(browser) {
     }
     const enrolled=!id('ownLine').hidden&&tracks[0].readyState==='ended';
     start();await settle();
-    const emit=(speaker,word)=>worker.onmessage({data:{speaker,words:[{text:word,start:.1,end:.55}]}});
+    const feed=count=>{
+      const io={getChannelData:()=>new Float32Array(1024)};
+      for(let i=0;i<count;i++)node.onaudioprocess({inputBuffer:io,outputBuffer:io});
+    };
+    const emit=(speaker,word)=>decoder.onmessage({data:{speaker,words:[{text:word,start:.1,end:.55}]}});
     const progress=[value()];
     for(const event of [['other','بسم'],['unclear','بسم'],['match','بسم'],['match','الرحمن'],['match','الله']]){
+      feed(progress.length===1?28:progress.length===2?22:25);
       emit(...event);
       progress.push(value());
     }
     window.dispatchEvent(new Event('noor-native-pause'));
     emit('match','الرحمن');
-    const cleared=id('ownLine').hidden&&worker.dead&&tracks.every(t=>t.readyState==='ended');
+    const cleared=id('ownLine').hidden&&decoder.dead&&split.dead&&tracks.every(t=>t.readyState==='ended');
     await ctx.close();
     return {enrolled,progress,after:value(),cleared,requests,providers};
   });
@@ -253,10 +285,18 @@ async function verifySharedScroll(page) {
     await end();
     await page.locator('.tariq-scroll[data-up]').waitFor({state:'visible'});
     await arrow.click();
-    await arrow.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.getElementById('mainContent').scrollTop===0);
+    await page.locator('.tariq-scroll:not([data-up])').waitFor({state:'visible'});
     assert.equal(await page.locator('#mainContent').evaluate(element => element.scrollTop), 0, view);
   }
   await scroll('#mainContent', .74);
+  const shift = delta => page.locator('#mainContent').evaluate((n,d)=>n.scrollTop+=d,delta);
+  await shift(-1);
+  await page.locator('.tariq-scroll[data-up]').waitFor({state:'visible'});
+  await shift(1);
+  await page.locator('.tariq-scroll:not([data-up])').waitFor({state:'visible'});
+  await shift(-1);
+  await page.locator('.tariq-scroll[data-up]').waitFor({state:'visible'});
   const previous = await page.locator('#mainContent').evaluate(element => element.scrollTop);
   await page.locator('#referenceMenu').click();
   await page.locator('#referenceDrawer[open]').waitFor();
@@ -289,6 +329,7 @@ try {
     headless: true,
     executablePath: process.env.QURAN_TEST_CHROMIUM || undefined
   });
+  await verifyOpening(browser,url);
   for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({viewport: {width, height: 844}, hasTouch: width < 900});
     await page.route('**/*', route => /^(data:|blob:)/.test(route.request().url()) || route.request().url().startsWith(url)
@@ -296,7 +337,7 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
-    await page.waitForFunction(() => document.body.classList.contains('reference-interface') && !!window.QuranApp);
+    await page.waitForFunction(() => document.body.classList.contains('reference-interface') && !!window.QuranApp && !document.querySelector('#tariqLaunch'));
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
 
     await verifySharedScroll(page);
@@ -331,7 +372,8 @@ try {
 
     const arrow = page.locator('.tariq-scroll');
     const content = page.locator('#mainContent');
-    assert.equal(await arrow.isVisible(), false);
+    await arrow.waitFor({state:'visible'});
+    assert.equal(await arrow.getAttribute('data-up'), null);
     assert.equal(await page.locator('.noor-listenbar').isVisible(), false);
     await content.evaluate(node => node.scrollTo({top: 620, behavior: 'instant'}));
     await arrow.waitFor({state: 'visible'});
@@ -341,7 +383,7 @@ try {
     await page.locator('.tariq-scroll[data-up]').waitFor({state: 'visible'});
     assert(await content.evaluate(n => n.scrollHeight - n.clientHeight - n.scrollTop < 2));
     await arrow.click();
-    await arrow.waitFor({state: 'hidden'});
+    await page.locator('.tariq-scroll:not([data-up])').waitFor({state:'visible'});
     assert.equal(await content.evaluate(n => n.scrollTop), 0);
     await page.emulateMedia({reducedMotion: 'no-preference'});
 

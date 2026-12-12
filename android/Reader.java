@@ -29,11 +29,107 @@ public final class Reader extends Activity {
     private static final int MEDIA = 1, LOCATION = 2, PICK = 3;
     private WebView web;
     private boolean resumed;
+    private Opening opening;
+
+    private void revealReader() {
+        if (opening == null) return;
+        ((FrameLayout)opening.getParent()).removeView(opening);
+        opening = null;
+    }
     private int pending;
     private PermissionRequest media;
     private GeolocationPermissions.Callback location;
     private String locationOrigin;
     private ValueCallback<Uri[]> picker;
+
+    // Draw the real launcher icon before WebView can paint. The masks and
+    // pattern come from the packaged HTML, including the same hinge points.
+    private static final class Opening extends android.view.View {
+        private final android.graphics.Paint logo = new android.graphics.Paint(3);
+        private final android.graphics.Paint pattern = new android.graphics.Paint(1);
+        private final android.graphics.Paint title = new android.graphics.Paint(1);
+        private final float density;
+        private final boolean animate;
+        private final android.view.animation.PathInterpolator ease =
+                new android.view.animation.PathInterpolator(.45f, 0, .35f, 1);
+        private long first;
+
+        Opening(Context context, boolean night, boolean reduced) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setBackgroundColor(night ? 0xff092325 : 0xfffffdf6);
+            density = getResources().getDisplayMetrics().density;
+            animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled();
+            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+            options.inScaled = false;
+            android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeResource(
+                    getResources(), context.getApplicationInfo().icon, options);
+            android.graphics.BitmapShader ink = new android.graphics.BitmapShader(bitmap,
+                    android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+            android.graphics.Matrix size = new android.graphics.Matrix();
+            size.setScale(512f / bitmap.getWidth(), 512f / bitmap.getHeight());
+            ink.setLocalMatrix(size);
+            logo.setShader(ink);
+            pattern.setColor(night ? 0xff214145 : 0xffe3dfcf);
+            pattern.setStyle(android.graphics.Paint.Style.STROKE);
+            pattern.setStrokeWidth(7.8f);
+            title.setColor(night ? 0xffdbfff4 : 0xff045955);
+            title.setTextAlign(android.graphics.Paint.Align.CENTER);
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        }
+
+        private float phase(float t) {
+            return ease.getInterpolation(Math.max(0, Math.min(1, t)));
+        }
+        void begin() {
+            first = android.os.SystemClock.uptimeMillis();
+            invalidate();
+        }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            final float w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            final long now = android.os.SystemClock.uptimeMillis();
+            if (first == 0 && Build.VERSION.SDK_INT < 31) first = now;
+            final float t = animate && first != 0 ? (now - first) / 1100f : 1;
+            final float tile = Math.max(110*density, Math.min(w*.317664f, 184*density));
+            final float s = tile/387.55f;
+            c.save();
+            c.translate(w/2-5038.15f*s,h/2-tile/2);
+            c.scale(s,s);
+            int count = (int)Math.ceil(h/tile/2);
+            for (int row=-count; row<=count; row++) {
+                c.save();
+                c.translate(0,row*387.55f);
+                c.clipRect(0,0,10076.3f,387.55f);
+                c.drawPath(OpeningArt.STRIP,pattern);
+                c.restore();
+            }
+            c.restore();
+            float side = Math.min(Math.min(w*.46f,h*.33f),192*density);
+            float y = (h-side)/2 - Math.min(46*density,h*.063f);
+            title.setTextSize(Math.min(36*density,h*.066f));
+            c.drawText("طريق الدين",w/2,y+side+Math.min(48*density,h*.077f),title);
+            c.save();
+            c.translate((w-side)/2,y);
+            c.scale(side/512,side/512);
+            logo.setAlpha(255);
+            if (t<.89f) {
+                float move = phase((t-.08f)/.34f) - phase((t-.49f)/.39f);
+                for(int i=0;i<OpeningArt.PARTS.length;i++){
+                    float[] v = OpeningArt.MOTION[i];
+                    c.save();
+                    c.translate(v[0]*move,v[1]*move);
+                    c.rotate(v[2]*move,256,i==6?133:256);
+                    c.drawPath(OpeningArt.PARTS[i],logo);
+                    c.restore();
+                }
+                logo.setAlpha(Math.round(255*(1-phase((t-.07f)/.17f)+phase((t-.71f)/.18f))));
+                postInvalidateOnAnimation();
+            }
+            c.drawRoundRect(0,0,512,512,133,133,logo);
+            c.restore();
+        }
+    }
 
     private static String invite(Intent intent) {
         String url = intent.getDataString();
@@ -116,6 +212,9 @@ public final class Reader extends Activity {
         super.onCreate(state);
         Context app = getApplicationContext();
         FrameLayout root = new FrameLayout(this);
+        // Match the last app palette while WebView paints the bundled opening.
+        boolean night = getPreferences(MODE_PRIVATE).getBoolean("night", false);
+        int launchColor = night ? 0xff092325 : 0xfffffdf6;
         root.setBackgroundColor(0xff114b46);
         if (Build.VERSION.SDK_INT >= 30) {
             useEdgeToEdgeBeforeAndroid15();
@@ -127,8 +226,21 @@ public final class Reader extends Activity {
             });
         }
         web = new WebView(this);
+        web.setBackgroundColor(launchColor);
         root.addView(web);
+        opening = new Opening(this, night, getPreferences(MODE_PRIVATE).getBoolean("reduced", false));
+        root.addView(opening);
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Do not spend the opening animation behind the Android splash.
+            getSplashScreen().setOnExitAnimationListener(screen -> {
+                screen.remove();
+                if (opening != null) opening.begin();
+            });
+        }
         setContentView(root);
+        Runnable reveal = this::revealReader;
+        // A failed load must never strand the reader behind a decorative view.
+        opening.postDelayed(reveal, 6500);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -148,6 +260,11 @@ public final class Reader extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (opening == null || !document(Uri.parse(url))) return;
+                opening.removeCallbacks(reveal);
+                reveal.run();
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return asset(app, request);
             }
@@ -301,6 +418,16 @@ public final class Reader extends Activity {
         resumed = false;
         if (trusted() && pending == 0)
             web.evaluateJavascript("window.dispatchEvent(new Event('noor-native-pause'))", null);
+        if (trusted()) {
+            web.evaluateJavascript("document.body?.dataset.theme ? Number(!document.body.classList.contains('theme-light')) + 2*Number(document.body.classList.contains('reduce-motion')) : null",
+                    value -> {
+                        if (value != null && value.matches("[0-3]")) {
+                            int mode = Integer.parseInt(value);
+                            getPreferences(MODE_PRIVATE).edit().putBoolean("night", (mode & 1) != 0)
+                                    .putBoolean("reduced", (mode & 2) != 0).apply();
+                        }
+                    });
+        }
         web.onPause();
         super.onPause();
     }
@@ -314,6 +441,7 @@ public final class Reader extends Activity {
     @Override protected void onDestroy() {
         finishRequest(false);
         if (picker != null) picker.onReceiveValue(null);
+        revealReader();
         ((FrameLayout)web.getParent()).removeView(web);
         web.destroy();
         web = null;

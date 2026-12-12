@@ -1,13 +1,36 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='al-quran-karim:'+self.registration.scope+':';
-const version=prefix+'851eddacac3e308e';
+const version=prefix+'e7e98bd92e312f70';
+const speechFiles=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
+const voiceKey='noor-speech-v1:'+self.registration.scope;
+const folder=new URL('asr/',self.registration.scope).href;
+const script=folder+'recognize.js';
 const assets=['index.html','quran.html','app.webmanifest','icon-192.png','icon-512.png'].map(n=>new URL(n,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version);
   await cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})));
+  // Refresh only the small worker for an already installed speech pack.
+  // An incomplete deployment must leave the previous app and pack usable.
+  if(await caches.has(voiceKey)&&(await (await caches.open(voiceKey)).match(script))){
+    const req=new Request(script,{cache:'reload',integrity:'sha256-Uu7n03Yr/b3ue0YBv3O3SVqrpkEvQfgguqo3GjDMZYs=',redirect:'error'});
+    await cache.add(req);
+  }
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  const shell=await caches.open(version);
+  if(await caches.has(voiceKey)){
+    const pack=await caches.open(voiceKey),worker=await shell.match(script);
+    if(worker&&await pack.match(script))await pack.put(script,worker);
+    // Purge only obsolete copies of this app's own runtime assets.
+    for(const request of await pack.keys()){
+      const url=new URL(request.url);
+      if(!url.href.startsWith(folder))continue;
+      const name=url.href.slice(folder.length).split('?')[0];
+      if(speechFiles.includes(name)&&url.search&&await pack.match(folder+name))await pack.delete(request);
+    }
+  }
+  await shell.delete(script);
   for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==version)await caches.delete(key);
   await self.clients.claim();
 })()));
@@ -19,9 +42,8 @@ self.addEventListener('fetch',event=>{
   url.search='';url.hash='';
   const key=url.href===self.registration.scope?assets[0]:url.href;
 // The optional, versioned speech pack is installed explicitly. No audio is cached by this worker.
-  const folder=new URL('asr/',self.registration.scope).href;
-  if(key.startsWith(folder)&&!new URL(req.url).searchParams.has('voice')&&['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'].includes(key.slice(folder.length))){
-    event.respondWith(caches.open('noor-speech-v1:'+self.registration.scope).then(async pack=>(await pack.match(key))||fetch(req)));
+  if(key.startsWith(folder)&&!new URL(req.url).searchParams.has('voice')&&speechFiles.includes(key.slice(folder.length))){
+    event.respondWith(caches.open(voiceKey).then(async pack=>(await pack.match(key))||fetch(req)));
     return;
   }
   if(!assets.includes(key))return;
