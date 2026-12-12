@@ -24,16 +24,29 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import hashlib, json
+          import hashlib, json, shutil
           from pathlib import Path
-          raw = Path("quran.html").read_bytes()
-          expected = json.loads(Path("RELEASE-CHECKSUMS.json").read_text())["files"]["quran.html"]
-          assert len(raw) == expected["bytes"], "Release size mismatch"
-          assert hashlib.sha256(raw).hexdigest() == expected["sha256"], "Release checksum mismatch"
+          from zipfile import ZipFile
+          manifest = json.loads(Path("RELEASE-CHECKSUMS.json").read_text(encoding="utf-8"))
+          assert manifest["app_version"] == json.loads(Path("version.json").read_text(encoding="utf-8"))["version"]
+          apk = "downloads/Tariq-Al-Deen.apk"
+          with ZipFile(apk) as archive:
+              assert archive.read("assets/quran.html") == Path("quran.html").read_bytes()
+          public = Path("public")
+          for name in manifest["runtime_files"]:
+              src = Path(name)
+              assert not src.is_absolute() and ".." not in src.parts
+              raw = src.read_bytes()
+              expected = manifest["files"][name]
+              assert len(raw) == expected["bytes"], f"Release size mismatch for {name}"
+              assert hashlib.sha256(raw).hexdigest() == expected["sha256"], f"Checksum mismatch for {name}"
+              if name in ("quran.html","index.html","sw.js","app.webmanifest","icon-192.png","icon-512.png","version.json",apk) or src.parts[0] in ("asr", "licenses"):
+                  dest = public / src
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(src, dest)
+          for name in ("quran.html","index.html","version.json",apk,"asr/model.int8.onnx"):
+              assert (public/name).is_file(), f"Missing file {name}"
           PY
-          mkdir -p public
-          cp index.html quran.html sw.js app.webmanifest icon-192.png icon-512.png public/
-          if [ -d licenses ]; then cp -R licenses public/; fi
           touch public/.nojekyll
       - name: Install browser test runner
         run: |

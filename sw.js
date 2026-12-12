@@ -1,6 +1,6 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='al-quran-karim:'+self.registration.scope+':';
-const version=prefix+'8a36defaf5f40b8e';
+const version=prefix+'6adc06e955178ed3';
 const assets=['index.html','quran.html','app.webmanifest','icon-192.png','icon-512.png'].map(n=>new URL(n,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version);
@@ -18,6 +18,12 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==self.location.origin)return;
   url.search='';url.hash='';
   const key=url.href===self.registration.scope?assets[0]:url.href;
+// The optional, versioned speech pack is installed explicitly. No audio is cached by this worker.
+  const folder=new URL('asr/',self.registration.scope).href;
+  if(key.startsWith(folder)&&['recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'].includes(key.slice(folder.length))){
+    event.respondWith(caches.open('noor-speech-v1:'+self.registration.scope).then(async pack=>(await pack.match(key))||fetch(req)));
+    return;
+  }
   if(!assets.includes(key))return;
   event.respondWith((async()=>{
     const cache=await caches.open(version);

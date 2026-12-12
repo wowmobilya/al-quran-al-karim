@@ -43,6 +43,22 @@ try {
       return list.scrollHeight === list.clientHeight && list.scrollWidth <= list.clientWidth;
     }));
 
+    const arrow = page.locator('.tariq-scroll');
+    const content = page.locator('#mainContent');
+    assert.equal(await arrow.isVisible(), false);
+    assert.equal(await page.locator('.noor-listenbar').isVisible(), false);
+    await content.evaluate(node => node.scrollTo({top: 620, behavior: 'instant'}));
+    await arrow.waitFor({state: 'visible'});
+    assert.equal(await arrow.getAttribute('data-up'), null);
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await arrow.click();
+    await page.locator('.tariq-scroll[data-up]').waitFor({state: 'visible'});
+    assert(await content.evaluate(n => n.scrollHeight - n.clientHeight - n.scrollTop < 2));
+    await arrow.click();
+    await arrow.waitFor({state: 'hidden'});
+    assert.equal(await content.evaluate(n => n.scrollTop), 0);
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+
     await page.locator('#reciterSearch').fill(String(count));
     assert.equal(await readers.count(), 1);
     const reader = await readers.first().getAttribute('data-reciter');
@@ -55,6 +71,11 @@ try {
     await panel.locator('.reciter-surah-link').click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'surahIndexHeading');
     assert.equal(await page.locator('#surahIndexHeading').isVisible(), true);
+    await page.goBack();
+    await panel.waitFor({state: 'visible'});
+    assert.equal(await page.locator('#reciterSearch').inputValue(), String(count));
+    assert.equal(await readers.count(), 1);
+    await panel.locator('.reciter-surah-link').click();
     // Playback uses the selected recording even when the audio host is unavailable.
     const surah = page.locator('#surahGrid [data-surah]:enabled').first();
     await surah.click();

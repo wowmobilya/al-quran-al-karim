@@ -1,14 +1,14 @@
 {
-  "name": "القرآن الكريم",
-  "short_name": "القرآن الكريم",
+  "name": "طريق الدين",
+  "short_name": "طريق الدين",
   "lang": "ar",
   "dir": "rtl",
   "id": "./quran.html",
   "start_url": "./quran.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f8f7",
-  "theme_color": "#114b46",
+  "background_color": "#eff7f7",
+  "theme_color": "#006e6c",
   "icons": [
     {
       "src": "./icon-512.png",
