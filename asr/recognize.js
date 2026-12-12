@@ -50,7 +50,7 @@ function features(samples){
   }
   return out;
 }
-async function transcribe(samples){
+async function transcribe(samples,timed=false){
   if(!(samples instanceof Float32Array)||samples.length<16000||samples.length>320000)throw Error('length');
   const x=features(samples),n=x.length/bins;
   const feeds={x:new ort.Tensor('float32',x,[1,n,bins]),x_lens:new ort.Tensor('int64',BigInt64Array.of(BigInt(n)),[1])};
@@ -58,25 +58,156 @@ async function transcribe(samples){
   const width=log.dims[2],last=Number(len.data[0]);
   if(width!==letters.length||last>log.dims[1])throw Error([width,letters.length,last,log.dims]);
   let result='',prev=-1;
+  const words=[];
   for(let i=0;i<last;i++){
     let best=0;
     for(let j=1;j<width;j++)if(log.data[i*width+j]>log.data[i*width+best])best=j;
-    if(best&&best!==prev)result+=letters[best];
+    if(best&&best!==prev){
+      const c=letters[best];
+      if(timed&&c!==' '){
+        if(!result||result.endsWith(' '))words.push({text:'',start:i/last});
+        const word=words.at(-1);
+        word.text+=c;word.end=(i+1)/last;
+      }
+      result+=c;
+    }
     prev=best;
   }
-  return result.trim().replace(/ +/g,' ');
+  return timed?words:result.trim().replace(/ +/g,' ');
+}
+// Speaker selection is optional. Keep the reference and audio inside the
+// practice view and its worker. No templates are stored or sent to a server.
+const checksums={
+  'model.int8.onnx':'88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0',
+  'cam.onnx':'1068e4ac3a76bb9c769e6816ef30bf89363f6e966f1d938210cb8ed4038f8e93',
+  'split.onnx':'3dd8ec15dbfe53049bddcd2c5550ce0ed1fd0c41d21f17e0302890c9113d5239'
+};
+async function model(name){
+  const response=await fetch(new URL(name,self.location.href),{credentials:'omit',redirect:'error'});
+  if(!response.ok)throw Error('model');
+  const bytes=await response.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(digest!==checksums[name])throw Error('digest');
+  return ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
+}
+let encoder,separator,reference;
+function dot(a,b){
+  let total=0;
+  for(let i=0;i<a.length;i++)total+=a[i]*b[i];
+  return total;
+}
+const rms=x=>Math.sqrt(dot(x,x)/x.length);
+function unit(v){
+  const n=Math.sqrt(dot(v,v));
+  if(!Number.isFinite(n)||n<1e-8)throw Error('vector');
+  return v.map(x=>x/n);
+}
+async function vector(pcm){
+  // WeSpeaker uses scaled Kaldi filterbanks with utterance mean subtraction.
+  const f=features(pcm.map(x=>x*32768)),n=f.length/bins;
+  const means=new Float64Array(bins);
+  for(let i=0;i<f.length;i++)means[i%bins]+=f[i]/n;
+  for(let i=0;i<f.length;i++)f[i]-=means[i%bins];
+  const {embs}=await encoder.run({feats:new ort.Tensor('float32',f,[1,n,bins])});
+  return unit(embs.data);
+}
+async function enroll(samples){
+  if(!(samples instanceof Float32Array)||samples.length!==96000)return null;
+  const floor=Math.max(.001,rms(samples)*.12);
+  let active=0;
+  for(let i=0;i<samples.length;i+=1600)if(rms(samples.subarray(i,i+1600))>floor)active++;
+  if(active<26||!Number.isFinite(floor))return null;
+  encoder=await model('cam.onnx');
+  const a=await vector(samples.subarray(0,48000)),b=await vector(samples.subarray(48000));
+  if(dot(a,b)<.24)return null;
+  const full=await vector(samples);
+  return unit(full.map((x,i)=>x*2+a[i]+b[i]));
+}
+// A shared, energetic 1.6 s overlap can sustain a match but cannot start
+// one. Never adapt the reference itself to the bystander's voice.
+let overlap=null,anchor=null,age=0,preceding=null;
+function accept(samples,embedding,strong){
+  // An auxiliary anchor expires after 6.4 s. Weak matches can never
+  // refresh it or change the enrolled speaker.
+  if(strong){anchor=embedding;age=0;}
+  return {speaker:'match',samples};
+}
+function continues(x){
+  if(!overlap)return false;
+  const a=x.subarray(0,25600);
+  return rms(a)>.0015&&dot(a,overlap)>.85*Math.sqrt(dot(a,a)*dot(overlap,overlap));
+}
+async function focus(mix){
+  if(++age>4)anchor=null;
+  const n=mix.length,energy=rms(mix);
+  if(!Number.isFinite(energy)||energy<.0008)return {speaker:'quiet'};
+  const data=(await separator.run({mix:new ort.Tensor('float32',mix,[1,1,n])}))[separator.outputNames[0]].data;
+  if(data.length!==2*n)throw Error('shape');
+  // The network estimates sources up to an arbitrary gain and sign. Recover
+  // the scale by projection before computing identity, energy and ASR.
+  const sources=[];
+  for(const wave of [data.subarray(0,n),data.subarray(n)]){
+    const gain=dot(mix,wave)/Math.max(1e-10,dot(wave,wave));
+    const samples=wave.map(x=>x*gain),level=rms(samples);
+    if(level<energy*.1||!Number.isFinite(level))continue;
+    const embedding=await vector(samples);
+    sources.push({samples,embedding,ratio:level/energy,score:dot(reference,embedding)});
+  }
+  sources.sort((a,b)=>b.score-a.score);
+  const [best,other]=sources;
+  if(!best)return {speaker:'unclear'};
+  if(best.ratio>.965){
+    // Near-unity correlation means there was very little to separate.
+    const embedding=await vector(mix),clean=dot(reference,embedding);
+    const strong=clean>=.445&&best.score>=.455;
+    const known=anchor&&dot(anchor,embedding)>.31;
+    if(strong||(clean>=.34&&best.score>=.28&&(known||continues(mix))))return accept(mix,embedding,strong);
+    return {speaker:'other'};
+  }
+  const known=anchor&&dot(anchor,best.embedding)>.31;
+  const strong=best.score>=.44;
+  if(!strong&&(!(known||continues(best.samples))||best.score<.32))return {speaker:'other'};
+  if(other&&best.score-other.score<.07)return {speaker:'unclear'};
+  return accept(best.samples,best.embedding,strong);
 }
 self.onmessage=async({data})=>{
   try{
-    if(data.load){
-      const url=new URL('model.int8.onnx',self.location.href);
-      const response=await fetch(url,{credentials:'omit',redirect:'error'});
-      if(!response.ok)throw Error('model');
-      const bytes=await response.arrayBuffer();
-      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-      if(digest!=='88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0')throw Error('digest');
-      session=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
-      postMessage({ready:true});
+    if(data.enroll){
+      const profile=await enroll(data.enroll);
+      data.enroll.fill(0);
+      if(profile)postMessage({profile},[profile.buffer]);
+      else postMessage({retry:true});
+    }else if(data.load){
+      if(data.profile){
+        if(!(data.profile instanceof Float32Array)||data.profile.length!==512)throw Error('profile');
+        reference=unit(data.profile);
+        encoder=await model('cam.onnx');
+        separator=await model('split.onnx');
+      }
+      session=await model('model.int8.onnx');
+      postMessage({ready:true,personal:!!reference});
+    }else if(reference){
+      if(!(data.samples instanceof Float32Array)||data.samples.length!==51200)throw Error('window');
+      const {speaker,samples}=await focus(data.samples);
+      let words=[],context=[];
+      if(samples){
+        // Re-decode clipped words with preceding audio only when the same
+        // waveform continues through the overlap. Both paths are acoustic.
+        words=await transcribe(samples,true);
+        const previous=preceding&&continues(samples)?preceding:null;
+        const lead=previous?.length||2400;
+        const extended=new Float32Array(samples.length+lead+1600);
+        if(previous)extended.set(previous);
+        extended.set(samples,lead);
+        context=await transcribe(extended,true);
+        for(const w of context){
+          w.start=(w.start*extended.length-lead)/samples.length;
+          w.end=(w.end*extended.length-lead)/samples.length;
+        }
+      }
+      overlap=samples?samples.slice(25600):null;
+      preceding=samples?samples.slice(0,25600):null;
+      postMessage({speaker,words,context,transcript:words.map(w=>w.text).join(' ')});
     }else postMessage({transcript:await transcribe(data.samples)});
-  }catch(e){postMessage({error:true});}
+  }catch{postMessage({error:true});}
 };

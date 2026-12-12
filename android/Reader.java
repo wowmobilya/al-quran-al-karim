@@ -95,7 +95,7 @@ public final class Reader extends Activity {
             case "sw.js": case "asr/recognize.js": case "asr/ort.wasm.bundle.min.mjs":
                 mime = "text/javascript"; break;
             case "asr/ort-wasm-simd-threaded.wasm": mime = "application/wasm"; break;
-            case "asr/model.int8.onnx": mime = "application/octet-stream"; break;
+            case "asr/cam.onnx": case "asr/split.onnx": case "asr/model.int8.onnx": mime = "application/octet-stream"; break;
             default: return blocked();
         }
         try {

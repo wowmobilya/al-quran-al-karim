@@ -17,7 +17,7 @@ WEB = SOURCE.parent if IN_REPO else WORK / 'al-quran-al-karim'
 WEB_FILES = ['quran.html', 'index.html', 'icon-192.png', 'icon-512.png', 'app.webmanifest', 'sw.js',
              'asr/LICENSE', 'asr/ORT-LICENSE.txt', 'asr/ThirdPartyNotices.txt', 'asr/tokens.txt',
              'asr/recognize.js', 'asr/ort.wasm.bundle.min.mjs', 'asr/ort-wasm-simd-threaded.wasm',
-             'asr/model.int8.onnx']
+             'asr/model.int8.onnx', 'asr/cam.onnx', 'asr/split.onnx', 'asr/VOICE-LICENSE.txt']
 
 
 def run(*cmd):

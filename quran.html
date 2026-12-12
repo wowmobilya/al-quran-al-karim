@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nc1Jk73szDHSEF08M70r7STDJT+/wSQGfjDsRJwAhuA='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S/gPOZW1gxbDkSnTyzUEhfmvWBdKhI97ZfteTn+Aw2s='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f8f7">
@@ -5118,6 +5118,23 @@ body.reduce-motion #readingText .folio-leaf{display:none}
 #readingText .paper-verse[aria-pressed=true]{background:#d2ece6}
 .folio-line .folio-word{min-width:31px}
 
+#ownVoice{border:1px solid var(--edge);border-radius:15px;background:var(--tint);margin-block:12px;padding-inline:14px}
+#ownVoice summary{cursor:pointer;color:var(--tone);font:700 15px/1.6 var(--ui);padding-block:12px;min-height:46px}
+#ownVoice summary span{font-size:12px;float:inline-end;line-height:2}
+#ownVoice .helper{margin-top:0}
+#ownVoice .action-row{margin:8px 0 14px}
+#ownVoice :is(button,summary){min-height:46px}
+#ownVoice progress{display:block;width:100%;height:6px;accent-color:var(--tone)}
+#ownNote:empty{display:none}
+#ownVoice[hidden],#ownVoice [hidden],#ownLine[hidden]{display:none!important}
+#ownLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;border-block:1px solid var(--edge);margin-block:8px;padding:8px 0;background:var(--tint);border-radius:14px;line-height:1.9}
+#ownLine b{font:500 23px/1.9 var(--quran-font,var(--naskh));padding:0 7px;border-radius:9px;overflow-wrap:anywhere}
+#ownLine b[aria-current]{color:var(--text);background:var(--tint-strong);outline:2px solid var(--tone)}
+#ownLine small{width:100%;text-align:center;font:600 13px/1.6 var(--ui);color:var(--tone)}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduce-motion) #ownLine b[aria-current]{animation:own-confirm .17s ease-out}
+  @keyframes own-confirm{from{opacity:.68;transform:translateY(2px)}to{opacity:1;transform:none}}
+}
 #voicePane .focus-row{display:flex;gap:4px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:3px 12px;background:var(--tint);border-radius:14px;margin-top:10px}
 #voicePane .focus-row label{font:600 14px/1.6 var(--ui);min-height:44px;cursor:pointer;color:var(--tone)}
 #voicePane .focus-row label[hidden],#voicePane .consent-box[hidden],#voicePane #voiceDeviceInfo[hidden],#voicePane #voiceSupport[hidden]{display:none!important}
@@ -5393,7 +5410,18 @@ SOFTWARE.
           <label class="check-control" for="voiceOffline"><input id="voiceOffline" type="checkbox" aria-describedby="voiceDeviceInfo">على جهازي</label>
         </div>
         <p id="voiceFocusHelp" class="helper">اقترب من الميكروفون. يقلّل التركيز ضوضاء الخلفية على الأجهزة الداعمة ويتجاهل الكلام غير المطابق. قد تختلط الأصوات المتزامنة.</p>
-        <p id="voiceDeviceInfo" class="helper" hidden>تحليل محلي على دفعات قصيرة دون إرسال الصوت. على الويب نزّل الحزمة من «تعرّف على السورة» أولًا.</p>
+        <p id="voiceDeviceInfo" class="helper" hidden>تحليل محلي على دفعات قصيرة دون إرسال الصوت. على الويب جهّز التمييز أدناه أو نزّل الحزمة الأساسية من «تعرّف على السورة».</p>
+        <details id="ownVoice" hidden>
+          <summary>تمييز صوتي <span id="ownBadge">اختياري</span></summary>
+          <p class="helper" id="ownHelp">اقرأ وحدك ٦ ثوانٍ بنفس المسافة من الهاتف. نقارن التلاوة بعينة مؤقتة على الجهاز ونمسحها عند مغادرة التسميع. قد يتعذّر الفصل عند تداخل قارئين.</p>
+          <div class="action-row">
+            <button type="button" id="ownPack" class="secondary-button" hidden>تجهيز بلا إنترنت</button>
+            <button type="button" id="ownSample" class="secondary-button" aria-describedby="ownHelp">تسجيل عيّنتي</button>
+            <button type="button" id="ownClear" class="text-button" hidden>مسح العيّنة</button>
+          </div>
+          <progress id="ownProgress" value="0" max="96000" aria-label="مدة العيّنة" hidden></progress>
+          <p id="ownNote" class="small-status" role="status"></p>
+        </details>
         <span id="voiceInputState" class="small-status"></span>
 
         <p id="voiceSupport" class="helper" role="status"></p>
@@ -5402,7 +5430,7 @@ SOFTWARE.
         <p class="helper">عند البدء لأول مرة، قد يطلب المتصفح إذنك للميكروفون.</p><p id="voiceStatus" class="session-status" role="status"></p>
         <div class="tracking-summary voice-tracking"><div class="tracking-position"><span id="voicePosition">موضع التسميع</span><progress id="voiceProgress" max="100" value="0" aria-label="تقدّم التسميع"></progress></div><label class="field-group" for="voicePresentation"><span class="field-label">عرض التسميع</span><select id="voicePresentation" class="select-field"><option value="words">كلمات وآيات</option><option value="mushaf">مصحف مصوّر</option><option value="mushaf3d">مصحف مجسّم 3D</option></select></label><div class="follow-options"><label class="check-control" for="voiceAutoScroll"><input id="voiceAutoScroll" type="checkbox" checked>تمرير النص مع صوتي</label><label class="check-control" for="voiceAutoTurn"><input id="voiceAutoTurn" type="checkbox" checked>تقليب الصفحات تلقائيًا</label><button type="button" id="voiceFollowButton" class="chip-button" data-action="voice-follow-toggle" aria-pressed="false">تثبيت الصفحة</button></div></div>
         <ul class="voice-legend" aria-label="علامات متابعة التسميع"><li><span class="voice-symbol symbol-done" aria-hidden="true">✓</span>مطابق</li><li><span class="voice-symbol symbol-current" aria-hidden="true">◎</span>الكلمة الحالية</li><li><span class="voice-symbol symbol-review" aria-hidden="true">!</span>موضع للمراجعة</li><li><span class="voice-symbol symbol-unclear" aria-hidden="true">؟</span>صوت غير واضح</li></ul>
-        <div class="voice-page-controls"><span id="voicePageStatus" class="small-status" role="status"></span><button type="button" class="text-button" data-action="voice-page-back">الصفحة السابقة</button></div><div id="voiceMushaf"></div><div id="voiceReadingText" class="quran-text"></div><div class="transcript"><span class="transcript-label">الكلمات الملتقطة</span><p id="voiceTranscript" dir="auto"></p></div><p id="voiceFeedback" class="small-status" role="status"></p>
+        <div class="voice-page-controls"><span id="voicePageStatus" class="small-status" role="status"></span><button type="button" class="text-button" data-action="voice-page-back">الصفحة السابقة</button></div><div id="ownLine" dir="rtl" lang="ar" hidden></div><div id="voiceMushaf"></div><div id="voiceReadingText" class="quran-text"></div><div class="transcript"><span class="transcript-label">الكلمات الملتقطة</span><p id="voiceTranscript" dir="auto"></p></div><p id="voiceFeedback" class="small-status" role="status"></p>
         <div class="action-row"><button type="button" class="secondary-button" data-action="voice-correct" aria-controls="voiceCorrection">صحّح لي</button></div>
         <div id="voiceCorrection" class="voice-correction" role="status" tabindex="-1" hidden></div><div class="action-row voice-correction-actions"><button type="button" class="secondary-button" data-action="voice-correct-audio"><svg class="icon" aria-hidden="true"><use href="#i-headphones"/></svg>استمع للتصحيح</button><button type="button" class="primary-button" data-action="resume-voice">تابع من الموضع</button></div>
       </section><aside class="stack" aria-label="التسجيلات الصوتية">
@@ -8036,10 +8064,10 @@ const lastKey=scope+'.reading-position.v2';
       if(show)M?.highlightAyah?.(from.surah,from.ayah,{tone:voiceIssue?.confident?'difference':voiceIssue||voiceUncertain?'uncertain':'current'});
       else M?.clearHighlight?.();
     }
-    updateVoiceControls();
+    updateVoiceControls();recitationInput.showWords();
     if(speechActive&&prefs.voiceAutoScroll!==false&&!voicePageHeld){
       const scrollKey=voicePage+':'+from.surah+':'+from.ayah;
-      if(scrollKey!==voiceLastScroll){voiceLastScroll=scrollKey;const target=show?imageBox:$('voiceReadingText').querySelector('.voice-current');if(target){const rect=target.getBoundingClientRect();if(rect.top<100||rect.top>innerHeight-190)target.scrollIntoView({block:show?'start':'center',behavior:prefs.motionReduced||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}
+      if(scrollKey!==voiceLastScroll){voiceLastScroll=scrollKey;const target=!$('ownLine').hidden?$('ownLine'):show?imageBox:$('voiceReadingText').querySelector('.voice-current');if(target){const rect=target.getBoundingClientRect();if(rect.top<100||rect.top>innerHeight-190)target.scrollIntoView({block:show&&$('ownLine').hidden?'start':'center',behavior:prefs.motionReduced||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}
     }
   }
   function voicePageComplete(){return (voiceExpectedByPage.get(voicePage)||0)>0&&(voiceMatchedByPage.get(voicePage)||0)>=voiceExpectedByPage.get(voicePage);}
@@ -8053,8 +8081,7 @@ const lastKey=scope+'.reading-position.v2';
       $('voiceStatus').textContent='انتقلت إلى الصفحة '+num(voicePage)+' بعد مطابقة كلمات الصفحة السابقة.';maybeTurnVoicePage();
     },650);
   }
-  // Never compare identities or persist a voiceprint. Filter the microphone and verify
-  // the resulting words separately. A competing voice at the same level can still pass.
+  // Explicit, temporary speaker matching is available only in on-device mode.
   const recitationInput=(()=>{
     const embedded=location.origin==='https://appassets.androidplatform.net';
     const focus=$('voiceFocus'),local=$('voiceOffline'),consent=$('voiceConsent');
@@ -8069,6 +8096,174 @@ const lastKey=scope+'.reading-position.v2';
       const keys=await (await caches.open('noor-speech-v1:'+base)).keys();
       return files.every(file=>keys.some(req=>req.url===base+'asr/'+file));
     }
+    const sample=$('ownSample'),clear=$('ownClear'),packButton=$('ownPack'),note=$('ownNote');
+    const badge=$('ownBadge'),meter=$('ownProgress'),line=$('ownLine');
+    const base=new URL('./',location.href).href,cacheName='noor-speech-v1:'+base;
+    const hashes={
+      "model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0",
+      "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+      "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd",
+      "recognize.js": "aa1f6e1706b520eb5295cc9e48bd8fca80b24fe764999f6521293c64f348fc38",
+      "cam.onnx": "1068e4ac3a76bb9c769e6816ef30bf89363f6e966f1d938210cb8ed4038f8e93",
+      "split.onnx": "3dd8ec15dbfe53049bddcd2c5550ce0ed1fd0c41d21f17e0302890c9113d5239"
+    };
+    const supported=canUseDevice&&!!window.AudioContext&&!!crypto.subtle;
+    let profile=null,pending=null,wanted=false,downloading=null,inspection=0;
+    function status(text){
+      badge.textContent=text;
+      const label=line.querySelector('small');
+      if(label)label.textContent=text;
+    }
+    function showWords(){
+      line.hidden=!profile;
+      if(!profile){line.replaceChildren();return;}
+      const parts=[el('small','',badge.textContent)];
+      for(let i=Math.max(0,voiceCursor-1);i<Math.min(voiceCursor+2,voiceWords.length);i++){
+        const word=el('b','',voiceWords[i].text);
+        if(i===voiceCursor)word.setAttribute('aria-current','step');
+        else if(i<voiceCursor)word.className='voice-done';
+        parts.push(word);
+      }
+      line.replaceChildren(...parts);
+    }
+    async function valid(response,hash){
+      if(!response?.ok)return false;
+      const bytes=await response.arrayBuffer();
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')===hash;
+    }
+    async function ready(){
+      if(embedded)return true;
+      if(!navigator.serviceWorker?.controller||!window.caches)return false;
+      const cache=await caches.open(cacheName),keys=new Set((await cache.keys()).map(r=>r.url));
+      if(!Object.keys(hashes).every(k=>keys.has(base+'asr/'+k)))return false;
+      return valid(await cache.match(base+'asr/recognize.js'),hashes['recognize.js']);
+    }
+    async function inspect(){
+      const id=++inspection;
+      if(embedded||!supported||!local.checked||downloading)return;
+      sample.disabled=true;
+      const ok=await ready().catch(()=>false);
+      if(id!==inspection||downloading)return;
+      packButton.hidden=ok;sample.hidden=!ok;sample.disabled=false;
+      if(!ok)note.textContent='نزّل الحزمة مرة واحدة عبر الاتصال. حتى ١٠١ م.ب، أو نحو ٥٠ م.ب مع حزمة التعرّف.';
+    }
+    packButton.addEventListener('click',async()=>{
+      if(downloading){downloading.abort();return;}
+      if(!navigator.serviceWorker?.controller||!window.caches){note.textContent='أعد فتح التطبيق عبر الإنترنت لتجهيز الحزمة.';return;}
+      const job=downloading=new AbortController(),timer=setTimeout(()=>job.abort(),240000);
+      inspection++;sample.disabled=true;packButton.textContent='إلغاء التنزيل';
+      try{
+        const cache=await caches.open(cacheName);
+        let i=0;
+        for(const [name,hash] of Object.entries(hashes)){
+          job.signal.throwIfAborted();
+          note.textContent='تجهيز التمييز على جهازك · '+num(++i)+' / '+num(Object.keys(hashes).length);
+          const url=base+'asr/'+name;
+          if(await valid(await cache.match(url),hash))continue;
+          const response=await fetch(url+'?voice='+hash.slice(0,12),{signal:job.signal,credentials:'omit',redirect:'error',cache:'reload'});
+          if(!await valid(response.clone(),hash))throw Error('digest');
+          job.signal.throwIfAborted();
+          const type=name.endsWith('js')?'text/javascript':name.endsWith('wasm')?'application/wasm':'application/octet-stream';
+          await cache.put(url,new Response(response.body,{headers:{'Content-Type':type}}));
+        }
+        if(!await ready())throw Error('pack');
+        packButton.hidden=true;sample.hidden=false;
+        note.textContent='جاهز بلا إنترنت. اضغط تسجيل عيّنتي ثم اقرأ وحدك.';
+        document.dispatchEvent(new Event('quran:pack-ready'));
+      }catch{note.textContent=job.signal.aborted?'توقف التنزيل. يمكنك إكماله لاحقًا.':'تعذر التجهيز. افحص المساحة والاتصال ثم أعد المحاولة.';}
+      finally{clearTimeout(timer);downloading=null;sample.disabled=false;packButton.textContent='تجهيز بلا إنترنت';}
+    });
+    // A continuous mono stream avoids codec padding and the gaps between
+    // MediaRecorder restarts. Use a silent sink, never play mic audio.
+    function capturePCM(source,onBlock,onError){
+      const ctx=context=new AudioContext({sampleRate:16000});
+      if(ctx.sampleRate!==16000)throw Error('rate');
+      const node=ctx.createScriptProcessor(1024,1,1);
+      const input=ctx.createMediaStreamSource(source);
+      node.onaudioprocess=event=>{
+        if(context!==ctx)return;
+        const pcm=event.inputBuffer.getChannelData(0);
+        event.outputBuffer.getChannelData(0).fill(0);
+        onBlock(pcm);
+      };
+      input.connect(node);node.connect(ctx.destination);
+      ctx.resume().catch(()=>{if(context===ctx)onError();});
+    }
+    function cancelSample(){
+      if(!pending)return;
+      const p=pending;pending=null;
+      clearTimeout(p.timer);p.worker?.terminate();p.pcm?.fill(0);
+      meter.hidden=true;sample.textContent='تسجيل عيّنتي';
+      document.body.classList.remove('mic-active');
+      if(!profile){status('بانتظار العيّنة');note.textContent='سجّل عيّنة للمتابعة أو ألغِ التمييز.';}
+    }
+    function forget(){
+      inspection++;downloading?.abort();
+      profile?.fill(0);profile=null;wanted=false;
+      status('اختياري');note.textContent='';clear.hidden=true;sample.textContent='تسجيل عيّنتي';showWords();
+    }
+    clear.addEventListener('click',()=>{
+      stopVoice('توقّف التمييز. يمكنك بدء التسميع العادي.');forget();inspect();sample.focus();
+    });
+    sample.addEventListener('click',async()=>{
+      if(pending){stopVoice('أُلغي تسجيل العيّنة.');return;}
+      if(!supported||!local.checked||document.hidden||A.getState().view!=='voice'||downloading)return;
+      verseIntent++;stopCorrectionAudio();stopHifz();stopRecording();stopVoice();A.pausePlayback();pausePersonalAudio();
+      document.dispatchEvent(new CustomEvent('quran:microphone-before-start'));
+      forget();wanted=true;clear.hidden=false;clear.textContent='إلغاء التمييز';sample.textContent='إلغاء التسجيل';
+      const job=pending={pcm:new Float32Array(96000)};
+      const active=()=>pending===job&&local.checked&&!document.hidden&&A.getState().view==='voice';
+      const finish=(text,vector)=>{
+        if(pending!==job)return;
+        stopVoice('');$('voiceStatus').textContent='';
+        if(vector){profile=vector;status('عيّنتي جاهزة');sample.textContent='إعادة التسجيل';clear.textContent='مسح العيّنة';showWords();}
+        note.textContent=text;
+      };
+      const fail=()=>finish('تعذّر إعداد العيّنة. تحقّق من إذن الميكروفون وحزمة الصوت وأعد المحاولة.');
+      job.timer=setTimeout(fail,45000);
+      status('تجهيز');note.textContent='بانتظار إذن الميكروفون…';
+      try{
+        if(!await ready()){finish('جهّز حزمة التمييز أولًا.');inspect();return;}
+        if(!active())return;
+        const mic=await navigator.mediaDevices.getUserMedia({audio:constraints(focus.checked),video:false});
+        if(!active()){mic.getTracks().forEach(t=>t.stop());return;}
+        stream=mic;mic.getAudioTracks()[0].addEventListener('ended',fail,{once:true});
+        document.body.classList.add('mic-active');
+        let n=0;meter.hidden=false;meter.value=0;status('تسجيل');
+        note.textContent='اقرأ الآن وحدك بصوت طبيعي طوال الشريط.';
+        capturePCM(mic,chunk=>{
+          if(!active()||!job.pcm)return;
+          const part=chunk.subarray(0,96000-n);job.pcm.set(part,n);n+=part.length;meter.value=n;
+          if(n!==96000)return;
+          mic.getTracks().forEach(t=>t.stop());stream=null;
+          context.close().catch(()=>{});context=null;
+          document.body.classList.remove('mic-active');meter.hidden=true;
+          status('تحليل محلي');note.textContent='توقّف الميكروفون. نتحقّق من وضوح العيّنة…';
+          try{
+            const w=job.worker=new Worker('./asr/recognize.js',{type:'module'});
+            w.onerror=w.onmessageerror=fail;
+            w.onmessage=({data})=>{
+              if(!active())return;
+              if(data.profile instanceof Float32Array&&data.profile.length===512)finish('اضغط بدء التسميع. ستظهر الكلمات بعد فحص كل مقطع قصير.',data.profile);
+              else if(data.retry)finish('العيّنة غير واضحة. اقترب من الهاتف واقرأ وحدك ست ثوانٍ متواصلة.');
+              else fail();
+            };
+            w.postMessage({enroll:job.pcm},[job.pcm.buffer]);job.pcm=null;
+          }catch{fail();}
+        },fail);
+      }catch{fail();}
+    });
+    focus.addEventListener('change',()=>{if(pending||profile){stopVoice('تغيّرت إعدادات الصوت. سجّل عيّنة جديدة للتمييز.');forget();inspect();}});
+    function suspend(){
+      if(!wanted&&!downloading)return;
+      stopVoice('توقّف التمييز ومُسحت العيّنة.');forget();
+    }
+    window.addEventListener('pagehide',suspend);
+    window.addEventListener('noor-native-pause',suspend);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+    document.addEventListener('quran:view',e=>{if(e.detail!=='voice')suspend();else inspect();});
+    document.addEventListener('quran:pack-change',()=>{suspend();inspect();});
     function constraints(enabled=true){
       const audio={echoCancellation:true,noiseSuppression:true};
       if(enabled){
@@ -8080,6 +8275,7 @@ const lastKey=scope+'.reading-position.v2';
     }
     let stream=null,context=null,gateTimer=0,output=null;
     function dispose(){
+      cancelSample();if(profile)status('عيّنتي جاهزة');
       clearInterval(gateTimer);
       for(const source of [output,stream])source?.getTracks().forEach(track=>track.stop());
       if(context)context.close().catch(()=>{});
@@ -8143,15 +8339,108 @@ const lastKey=scope+'.reading-position.v2';
         if(!current()||document.hidden){source.getTracks().forEach(track=>track.stop());return;}
         stream=source;
         source.getAudioTracks()[0].addEventListener('ended',()=>{if(current())stopVoice('انقطع الميكروفون. موضعك محفوظ.');},{once:true});
-        instance.start(cleanInput(source).getAudioTracks()[0]);
+        instance.start((privateMode&&profile?source:cleanInput(source)).getAudioTracks()[0]);
       }catch(error){
         if(current())stopVoice(error.name==='NotAllowedError'?'لم يُسمح للميكروفون بالعمل. راجع إذن الجهاز.':'تعذّر فتح مسار الصوت. راجع الميكروفون أو جرّب إلغاء تركيز الصوت.');
       }
     }
     // Use the same verified speech worker as local verse search. Never switch a
     // private session to a browser transcription service, even after failure.
+    // 3.2 s of PCM with a half-window hop. Process in FIFO order. On slow
+    // devices stop with the last confirmed word instead of losing audio or
+    // allowing a queue to grow indefinitely.
+    function personalSession(owner,track){
+      const worker=new Worker('./asr/recognize.js',{type:'module'});
+      let closed=false,busy=false,deadline,wordTimer,frame=new Float32Array(51200);
+      let n=0,offset=0,lastEnd=-1,sequence=0;
+      const queue=[];
+      owner.abort=()=>{
+        closed=true;clearTimeout(deadline);clearTimeout(wordTimer);
+        worker.terminate();frame.fill(0);
+        queue.forEach(x=>x.fill(0));queue.length=0;
+      };
+      const fail=()=>{if(!closed)owner.onerror({error:'device'});};
+      const guard=()=>{clearTimeout(deadline);deadline=setTimeout(fail,45000);};
+      const pump=()=>{
+        if(closed||busy||!queue.length)return;
+        busy=true;guard();
+        const samples=queue.shift();
+        worker.postMessage({samples},[samples.buffer]);
+      };
+      const collect=chunk=>{
+        if(closed)return;
+        if(!busy)guard();
+        frame.set(chunk,n);n+=chunk.length;
+        if(n<frame.length)return;
+        if(queue.length>=4){stopVoice('الجهاز أبطأ من التلاوة. توقف الميكروفون عند آخر كلمة مؤكدة. أعد المحاولة بعد إغلاق التطبيقات الأخرى.');return;}
+        queue.push(frame.slice());frame.copyWithin(0,25600);n=25600;
+        pump();
+      };
+      worker.onerror=worker.onmessageerror=fail;
+      worker.onmessage=({data})=>{
+        if(closed)return;
+        clearTimeout(deadline);
+        if(data.error){fail();return;}
+        if(data.ready){
+          if(!data.personal){fail();return;}
+          try{capturePCM(new MediaStream([track]),collect,fail);guard();owner.onstart();status('أستمع إليك');}catch{fail();}
+          return;
+        }
+        const start=offset;offset+=25600;
+        const finish=()=>{busy=false;guard();pump();};
+        if(data.speaker!=='match'){
+          status(data.speaker==='quiet'?'بانتظار التلاوة':data.speaker==='other'?'الصوت غير مطابق · موضعك محفوظ':'تداخل غير واضح · موضعك محفوظ');
+          finish();return;
+        }
+        status('صوت مطابق');
+        // Choose an uninterrupted sequence, never fill a missing word
+        // from the reference or combine fragments from different decodes.
+        function align(path){
+          let longest=[];
+          for(let i=0;i<path.length;i++){
+            const candidate=[];
+            for(let k=i;k<path.length;k++){
+              const w=path[k],target=voiceWords[voiceCursor+k-i];
+              if(!target||start+w.end*51200<=lastEnd+1280||!L.equalWord(w.text,target.variants))break;
+              candidate.push(w);
+            }
+            if(candidate.length>longest.length)longest=candidate;
+          }
+          return longest;
+        }
+        const direct=align(data.words||[]),context=align(data.context||[]);
+        const words=context.length>direct.length?context:direct;
+        let index=0,advanced=false;
+        // Word ends derive from the actual CTC frames. Prevent double credit
+        // across overlapping windows, including adjacent repeated words.
+        const step=()=>{
+          while(!closed&&index<words.length){
+            const w=words[index++],end=start+Math.round(w.end*51200);
+            if(end<=lastEnd||!voiceWords[voiceCursor])continue;
+            const heard=w.text;
+            const before=voiceCursor;
+            const result=Object.assign([{transcript:heard}],{isFinal:true});
+            owner.onresult({results:[result],resultIndex:0,segment:sequence++,personal:true});
+            if(closed)return;
+            if(voiceCursor===before)break;
+            advanced=true;lastEnd=end;
+            if(index<words.length&&!prefs.motionReduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+              const gap=(words[index].end-w.end)*3200;
+              wordTimer=setTimeout(step,Math.min(175,Math.max(75,gap*.3)));return;
+            }
+          }
+          if(!closed){
+            if(!advanced)status('أعِد من الكلمة المحدّدة');
+            finish();
+          }
+        };
+        step();
+      };
+      guard();worker.postMessage({load:true,profile});
+    }
     class DeviceSession {
       start(track){
+        if(wanted){if(!profile)throw Error("sample");return personalSession(this,track);}
         const audio=new MediaStream([track]);
         let worker,clip,clipTimer,deadline,previous=null,busy=false,closed=false,sequence=0;
         this.abort=()=>{
@@ -8208,6 +8497,8 @@ const lastKey=scope+'.reading-position.v2';
     function configure(){
       consent.closest('label').hidden=local.checked;
       $('voiceDeviceInfo').hidden=!local.checked;
+      $('ownVoice').hidden=!local.checked||!supported;
+      if(local.checked)inspect();
       $('voiceSupport').hidden=local.checked;
     }
     local.closest('label').hidden=!canUseDevice;
@@ -8216,13 +8507,19 @@ const lastKey=scope+'.reading-position.v2';
     configure();
     local.addEventListener('change',()=>{
       stopVoice('تغيّر مسار الصوت. اضغط بدء التسميع للمتابعة.');
-      consent.checked=false;configure();
+      forget();consent.checked=false;configure();
     });
     focus.addEventListener('change',()=>{
       if(speechActive)stopVoice('تغيّر تركيز الصوت. ابدأ من الموضع المحفوظ.');
       prefs.voiceFocus=focus.checked;savePrefs();
     });
-    return {begin,dispose,constraints,DeviceSession};
+    function needsSample(){
+      if(!local.checked||!wanted||profile)return false;
+      $('ownVoice').open=true;
+      $('voiceStatus').textContent=pending?'انتظر اكتمال تسجيل العيّنة.':'سجّل عيّنة واضحة أو ألغِ التمييز أولًا.';
+      return true;
+    }
+    return {begin,dispose,constraints,DeviceSession,needsSample,showWords};
   })();
 
   function stopVoice(text){
@@ -8232,7 +8529,7 @@ const lastKey=scope+'.reading-position.v2';
     if(text)$('voiceStatus').textContent=text;
   }
   function startVoice(){
-    verseIntent++;if(speechActive)return;
+    verseIntent++;if(speechActive||recitationInput.needsSample())return;
     if(!$('voiceOffline').checked&&!$('voiceConsent').checked){$('voiceStatus').textContent='اقرأ بيان معالجة الصوت ثم فعّل الموافقة قبل تشغيل التعرّف.';$('voiceConsent').focus();return;}
     const Recognition=$('voiceOffline').checked?recitationInput.DeviceSession:window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Recognition){$('voiceStatus').textContent='هذا المتصفح لا يوفّر التعرّف على الكلام. استخدم التسجيل المحلي للمقارنة أو التدريب اليدوي.';return;}
@@ -8257,7 +8554,11 @@ const lastKey=scope+'.reading-position.v2';
         // contain a clipped first word. Only trim it for a unique exact prefix.
         const focused=$('voiceFocus').checked;
         const privateMode=instance instanceof recitationInput.DeviceSession;
-        let match=L.analyzeRecitation(voiceWords,before,combined,confidence,{isFinal:result.isFinal===true,pageEndExclusiveIndex});
+        let match;
+        if(privateMode&&event.personal){
+          if(!voiceWords[before]||!L.equalWord(heard,voiceWords[before].variants))continue;
+          match={fromCursor:before,next:before+1,matched:[before],status:'matched',tentative:[],issue:null};
+        }else match=L.analyzeRecitation(voiceWords,before,combined,confidence,{isFinal:result.isFinal===true,pageEndExclusiveIndex});
         if(privateMode&&!match.matched.length){
           const words=heard.trim().split(/\s+/);
           // Drop only the overlap already confirmed. Allow at most one clipped
@@ -13408,7 +13709,7 @@ SOFTWARE.
   function installLocalVoice(host,onResult,dialog){
     const embedded=location.origin==='https://appassets.androidplatform.net';
     if(!window.isSecureContext||!embedded&&(!('caches' in window)||!navigator.serviceWorker)||!window.Worker||!window.OfflineAudioContext||location.protocol==='file:')return;
-    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "4c607599d9b26631f0e6de7778d3e62bd80ad33ba80d62cc7a40eba8ce63f77d"};
+    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "aa1f6e1706b520eb5295cc9e48bd8fca80b24fe764999f6521293c64f348fc38"};
     const base=new URL('./',location.href).href, cacheName='noor-speech-v1:'+base;
     const note=el('p','pack-note'),actions=el('div','pack-actions');
     let installed=false,job=null,engine=null,stream=null,rec=null,timer=0,epoch=0;
@@ -13451,7 +13752,7 @@ SOFTWARE.
     const cancel=button('small-button','إلغاء','close',()=>{reset();set('أُلغي الطلب.');});
     const remove=button('text-button','حذف حزمة الصوت','',async()=>{
       if(!remove.dataset.confirm){remove.dataset.confirm='1';remove.lastChild.textContent='تأكيد الحذف';return;}
-      try{await caches.delete(cacheName);installed=false;reset();set('حُذفت حزمة التعرّف من الجهاز.');}catch{set('تعذّر حذف الحزمة.');}
+      try{await caches.delete(cacheName);document.dispatchEvent(new Event('quran:pack-change'));installed=false;reset();set('حُذفت حزمة التعرّف من الجهاز.');}catch{set('تعذّر حذف الحزمة.');}
     });
     actions.append(setup,record,select,file,cancel,remove);host.append(actions,note);
     function busy(active){
@@ -13528,6 +13829,7 @@ SOFTWARE.
     busy(false);
     dialog.addEventListener('close',reset);
     window.addEventListener('noor-native-pause',reset);
+    document.addEventListener('quran:pack-ready',inspect);
     new MutationObserver(()=>{if(dialog.open)inspect();else reset();}).observe(dialog,{attributes:true,attributeFilter:['open']});
     window.addEventListener('pagehide',reset);
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){reset();set('أوقفنا المعالجة عند مغادرة التطبيق.');}});
@@ -15165,12 +15467,12 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
   })();
 (function updates(){
     const current={
-  "build": 5,
-  "version": "1.0.4",
+  "build": 6,
+  "version": "1.0.5",
   "notes": [
-    "تحسين استجابة أول ضغطة بعد سحب صفحة المصحف على الهاتف، مع إبقاء التمرير العمودي والتكبير بإصبعين.",
-    "يمكنك لمس الكلمة الموقّتة لإعادة سماعها أو تصفّح صفحة أخرى والعودة إلى القارئ من «متابعة».",
-    "في التسميع، جرّب «تركيز الصوت» لتقليل الضوضاء أو «على جهازي» للتحليل المحلي بعد تجهيز حزمة الصوت."
+    "في «التسميع» اختر «على جهازي» ثم «تمييز صوتي». اقرأ وحدك ٦ ثوانٍ لتجهيز عيّنة مؤقتة.",
+    "تتبّع الكلمات محليًا مع محاولة فصل صوت قارئ آخر. قد تتأخر المطابقة أو تتوقف عند التداخل.",
+    "النماذج مضمّنة في أندرويد. على الويب يمكنك تنزيلها مرة واحدة من لوحة التمييز."
   ]
 };
     const dlg=el('dialog'),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين'),body=el('div','dialog-body');

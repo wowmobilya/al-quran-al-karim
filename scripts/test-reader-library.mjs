@@ -105,6 +105,71 @@ async function verifyFolio(page) {
   await page.locator('#homeTab').click();
 }
 
+// Exercise the private session state machine without recording a user or
+// including recitations in CI. This is not a speaker-accuracy benchmark.
+async function verifyPrivatePractice(browser) {
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',offline:true});
+  const url = 'https://appassets.androidplatform.net/assets/quran.html';
+  const html = await readFile('quran.html');
+  await page.route('**/*', r => r.request().url() === url
+    ? r.fulfill({body:html,contentType:'text/html; charset=utf-8'}) : r.abort());
+  await page.goto(url);
+  await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+  await page.locator('#voiceTab').click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const results = await page.evaluate(async()=>{
+    const id = s=>document.getElementById(s);
+    const start = ()=>document.querySelector('[data-action="start-voice"]').click();
+    const button = id('ownSample'),value=()=>id('voiceProgress').value;
+    const tracks=[],ctx=new AudioContext();
+    let requests=0,providers=0,worker,node;
+    const settle = ()=>new Promise(r=>setTimeout(r,50));
+    navigator.mediaDevices.getUserMedia=async()=>{
+      requests++;
+      const stream=ctx.createMediaStreamDestination().stream;
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+    window.SpeechRecognition=window.webkitSpeechRecognition=class{constructor(){providers++;}};
+    window.AudioContext=class {
+      sampleRate=16000;
+      createScriptProcessor(){return node={connect(){}};}
+      createMediaStreamSource(){return {connect(){}};}
+      async resume(){}
+      async close(){}
+    };
+    window.Worker=class{
+      constructor(){worker=this;}
+      postMessage(data){
+        if(data.enroll)this.onmessage({data:{profile:new Float32Array(512).fill(.04)}});
+        else if(data.load)this.onmessage({data:{ready:true,personal:!!data.profile}});
+      }
+      terminate(){this.dead=true;}
+    };
+    id('ownVoice').open=true;
+    button.click();await settle();
+    for(let i=0;i<94;i++){
+      const io={getChannelData:()=>new Float32Array(1024)};
+      node.onaudioprocess({inputBuffer:io,outputBuffer:io});
+    }
+    const enrolled=!id('ownLine').hidden&&tracks[0].readyState==='ended';
+    start();await settle();
+    const emit=(speaker,word)=>worker.onmessage({data:{speaker,words:[{text:word,start:.1,end:.55}]}});
+    const progress=[value()];
+    for(const event of [['other','بسم'],['unclear','بسم'],['match','بسم'],['match','الرحمن'],['match','الله']]){
+      emit(...event);
+      progress.push(value());
+    }
+    window.dispatchEvent(new Event('noor-native-pause'));
+    emit('match','الرحمن');
+    const cleared=id('ownLine').hidden&&worker.dead&&tracks.every(t=>t.readyState==='ended');
+    await ctx.close();
+    return {enrolled,progress,after:value(),cleared,requests,providers};
+  });
+  assert.deepEqual(results,{enrolled:true,progress:[0,0,0,1,1,2],after:2,cleared:true,requests:2,providers:0});
+  await page.close();
+}
+
 async function verifyMicGuard(page) {
   await page.locator('#voiceTab').click();
   const result = await page.evaluate(async () => {
@@ -248,7 +313,7 @@ try {
     await page.waitForFunction(() => document.body.dataset.view === 'home');
     await page.setViewportSize({width: Math.max(320, width - 70), height: 800});
     await page.setViewportSize({width, height: 844});
-    if (width === 390) { await verifyFolio(page); await verifyMicGuard(page); }
+    if (width === 390) { await verifyFolio(page); await verifyMicGuard(page); await verifyPrivatePractice(browser); }
     const count = await page.evaluate(() => window.QuranApp.readerCount());
     const panel = page.locator('#mainContent > #reciterPanel');
     const readers = panel.locator('.reciter-item');
