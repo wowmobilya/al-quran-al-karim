@@ -3,6 +3,64 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+async function verifySharedScroll(page) {
+  const arrow = page.locator('.tariq-scroll');
+  const end = () => page.waitForFunction(() => {
+    const node = document.getElementById(document.querySelector('.tariq-scroll').getAttribute('aria-controls'));
+    return Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop) < 2;
+  });
+  const scroll = async (selector, fraction) => {
+    const range = await page.locator(selector).evaluate((node, ratio) => {
+      const max = node.scrollHeight - node.clientHeight;
+      node.scrollTo({top: max * ratio, behavior: 'instant'});
+      return max;
+    }, fraction);
+    if (range < 5) return false;
+    await arrow.waitFor({state: 'visible', timeout: 4500});
+    assert.equal(await arrow.count(), 1);
+    assert(await arrow.evaluate((control, target) => {
+      const area = document.getElementById(control.getAttribute('aria-controls'));
+      const box = control.getBoundingClientRect();
+      return area.matches(target) && box.width >= 44 && box.height >= 44 &&
+        box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1;
+    }, selector), selector);
+    return true;
+  };
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  for (const view of ['home','read','memorize','voice','tools']) {
+    await page.locator('#'+view+'Tab').click();
+    await page.waitForFunction(v => document.body.dataset.view === v, view);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 &&
+      mainContent.scrollWidth <= mainContent.clientWidth + 1), view+' width');
+    if (!await scroll('#mainContent', .26)) {
+      assert.equal(await arrow.isVisible(), false, view);
+      continue;
+    }
+    if (view === 'read') assert.equal(await page.locator('#readerScrollTools > .tariq-scroll').count(), 1);
+    assert.equal(await arrow.getAttribute('data-up'), null, view);
+    await arrow.click();
+    await end();
+    await page.locator('.tariq-scroll[data-up]').waitFor({state:'visible'});
+    await arrow.click();
+    await arrow.waitFor({state:'hidden'});
+    assert.equal(await page.locator('#mainContent').evaluate(element => element.scrollTop), 0, view);
+  }
+  await scroll('#mainContent', .74);
+  const previous = await page.locator('#mainContent').evaluate(element => element.scrollTop);
+  await page.locator('#referenceMenu').click();
+  await page.locator('#referenceDrawer[open]').waitFor();
+  if (await scroll('#referenceDrawer', .25)) {
+    await arrow.click();
+    await end();
+    assert.equal(await page.locator('#mainContent').evaluate(element => element.scrollTop), previous);
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('#referenceDrawer[open]').waitFor({state:'detached'});
+  await page.locator('body > .tariq-scroll[data-up]').waitFor({state:'visible'});
+  assert.equal(await page.locator('#mainContent').evaluate(element => element.scrollTop), previous);
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+}
+
 const server = createServer(async (req, res) => {
   if (req.url === '/' || req.url.startsWith('/quran.html')) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -24,10 +82,26 @@ try {
     const page = await browser.newPage({viewport: {width, height: 844}, hasTouch: width < 900});
     await page.route('**/*', route => /^(data:|blob:)/.test(route.request().url()) || route.request().url().startsWith(url)
       ? route.continue() : route.abort());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
     await page.waitForFunction(() => document.body.classList.contains('reference-interface') && !!window.QuranApp);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
 
+    await verifySharedScroll(page);
+    if (width === 390) {
+      const tool = page.locator('#toolsGrid [data-tool="search"]');
+      await tool.scrollIntoViewIfNeeded();
+      const box = await tool.boundingBox();
+      await page.touchscreen.tap(box.x + box.width - 24, box.y + box.height - 20);
+      await page.locator('#toolDetail[open]').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#toolDetail[open]').waitFor({state:'detached'});
+    }
+    await page.locator('#homeTab').click();
+    await page.waitForFunction(() => document.body.dataset.view === 'home');
+    await page.setViewportSize({width: Math.max(320, width - 70), height: 800});
+    await page.setViewportSize({width, height: 844});
     const count = await page.evaluate(() => window.QuranApp.readerCount());
     const panel = page.locator('#mainContent > #reciterPanel');
     const readers = panel.locator('.reciter-item');
@@ -95,7 +169,8 @@ try {
     await page.locator('#listenTab').click();
     assert.equal(await readers.count(), count);
     assert.equal(await panel.isVisible(), true);
-    console.log('Inline reader library passed:', width, count);
+    assert.deepEqual(errors, []);
+    console.log('Pages, drawer and reader library passed', width, count);
     await page.close();
   }
 } finally {

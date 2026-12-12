@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rYgeAsLYGys1Efuyzl4i4/ppLu/PonkdiH5dVAaPSQI='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ddx8y0KN+ptdNiMoFXPLq0/X5o1YHPftuP5rN6ctV1s='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f8f7">
@@ -1380,8 +1380,6 @@ dialog{box-shadow:0 28px 90px #0006;scrollbar-width:thin;scrollbar-color:var(--s
 dialog .dialog-header{position:sticky;top:0;z-index:4;background:var(--surface);isolation:isolate}
 .dialog-scroll-meter{position:absolute;inset:0 0 auto;height:3px;background:var(--tone);transform:scaleX(var(--scroll-progress,0));transform-origin:right;pointer-events:none;transition:transform 90ms linear}
 html[dir=ltr] .dialog-scroll-meter{transform-origin:left}
-.dialog-scroll-top{flex:none;min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:14px;color:var(--tone);background:var(--field);font-size:22px}
-.dialog-scroll-top[hidden]{display:none}
 dialog::-webkit-scrollbar,.dialog-body::-webkit-scrollbar{width:9px;height:9px}dialog::-webkit-scrollbar-thumb,.dialog-body::-webkit-scrollbar-thumb{background:var(--subtle);border:2px solid var(--surface);border-radius:20px}
 .primary-button,.secondary-button,.small-button,.chip-button,.header-action,.text-button,.file-button,.option-button,.icon-button,.filter-button{border-radius:14px;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease}
 @media(hover:hover){.template-card:hover .template-art{transform:translateY(-2px)}.template-art{transition:transform 180ms ease}}
@@ -2209,7 +2207,7 @@ body[data-view="home"]:not(.is-playing) > .audio-footer:not([data-audio-active="
 .about-section-label { justify-content: center; }
 .about-section-label::before, .about-section-label::after { content: ''; flex: 1; height: 1px; background: var(--border-soft); }
 .dialog-header h2 { line-height: 1.6; }
-dialog .dialog-header .icon-button, .dialog-scroll-top { border-radius: var(--radius-control); }
+dialog .dialog-header .icon-button { border-radius: var(--radius-control); }
 /* Give the Arabic baseline and descenders real room inside truncating titles. */
 .brand h1 { line-height: 1.75; padding-block: .08em .16em; }
 #aboutLibraryTitle { line-height: 1.85; padding-block-end: .12em; overflow: visible; }
@@ -3918,16 +3916,12 @@ body.reference-interface .tool-card .tool-category{font-size:12px;color:var(--mu
 body.reference-interface .tool-card .small-button{min-height:42px;justify-content:center}
 .noor-ranges{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;margin-block:12px;color:var(--muted)}
 .noor-ranges>span{margin-inline-end:5px}
-.noor-size,.noor-top,.noor-audio-index,.noor-next-sound{
+.noor-size,.noor-audio-index,.noor-next-sound{
  display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--edge);border-radius:12px;min-width:42px;min-height:42px;color:var(--text);background:var(--surface);font-weight:550;line-height:1.55;padding:6px 10px}
 .noor-size[aria-pressed=true],.noor-next-sound{color:var(--reference-primary-foreground);background:var(--tone);border-color:var(--tone)}
 .noor-size:last-child{color:var(--tone);margin-inline-start:auto}
 .noor-size .icon{width:15px;height:15px}
 html[dir=ltr] :is(.noor-size,.noor-link,.noor-open,.shelf-heading) .icon:last-child,html[dir=ltr] .noor-size .icon{rotate:180deg}
-body.reference-interface .noor-top:not([hidden]){position:fixed;z-index:8;bottom:calc(26px + env(safe-area-inset-bottom,0px));inset-inline-end:max(16px,calc((100vw - 1260px)/2));width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--jade);box-shadow:0 4px 16px #00262022}
-body.reference-interface:is([data-view=read],[data-view=listen]) .noor-top{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
-body.reference-interface.reader-fullscreen-mode .noor-top{display:none}
-.noor-top .icon{rotate:90deg}
 .noor-offline{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:5px;line-height:1.3}
 .noor-offline .icon{width:14px;height:14px}
 body.reference-interface .command-result.noor-has-preview{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:2px 10px}
@@ -3982,8 +3976,6 @@ body.reference-interface .surah-card{border-radius:16px}
  .noor-spectrum{gap:2px}
 }
 @media(max-width:900px){
- body.reference-interface .noor-top:not([hidden]){bottom:calc(72px + env(safe-area-inset-bottom,0px))}
- body.reference-interface:is([data-view=read],[data-view=listen]) .noor-top:not([hidden]){bottom:calc(215px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:730px){
  body.reference-interface:not([data-view="home"],.reader-fullscreen-mode) .content-toolbar{flex-wrap:nowrap;gap:5px;margin-block-end:10px}
@@ -4046,17 +4038,17 @@ body.reference-interface .surah-card{border-radius:16px}
 @keyframes noor-beat{from{transform:scaleY(.38)}to{transform:scaleY(1.1)}}
 @keyframes noor-enter{from{opacity:.35;translate:0 8px}to{opacity:1;translate:none}}
 @media(prefers-reduced-motion:no-preference){
- body.reference-interface:not(.reduce-motion) :is(.noor-open,.noor-entry,.noor-link,.noor-segment,.noor-pin,.noor-play,.noor-size,.noor-audio-index,.noor-where,.reciter-entry,.tool-card,.surah-card,.header-action,.chip-button,.view-tab,.primary-button,.small-button,.secondary-button,.noor-alt,.noor-next-sound,.noor-top){
+ body.reference-interface:not(.reduce-motion) :is(.noor-open,.noor-entry,.noor-link,.noor-segment,.noor-pin,.noor-play,.noor-size,.noor-audio-index,.noor-where,.reciter-entry,.tool-card,.surah-card,.header-action,.chip-button,.view-tab,.primary-button,.small-button,.secondary-button,.noor-alt,.noor-next-sound){
  transition:box-shadow .23s var(--ease),border-color .23s,background-color .23s,color .2s,translate .23s var(--ease),scale .17s var(--ease)}
- body.reference-interface:not(.reduce-motion) :is(.noor-link,.noor-segment,.noor-size,.noor-open,.noor-play,.noor-pin,.noor-audio-index,.header-action,.view-tab,.primary-button,.secondary-button,.chip-button,.small-button,.noor-alt,.noor-top):active:enabled{scale:.96}
- body.reference-interface:not(.reduce-motion) :is(.noor-top:not([hidden]),.command-results .noor-has-preview,#mobileReadingOptions[open] .mobile-reading-options-body,.noor-next-sound:not([hidden])){animation:noor-enter .26s var(--ease) both}
+ body.reference-interface:not(.reduce-motion) :is(.noor-link,.noor-segment,.noor-size,.noor-open,.noor-play,.noor-pin,.noor-audio-index,.header-action,.view-tab,.primary-button,.secondary-button,.chip-button,.small-button,.noor-alt):active:enabled{scale:.96}
+ body.reference-interface:not(.reduce-motion) :is(.command-results .noor-has-preview,#mobileReadingOptions[open] .mobile-reading-options-body,.noor-next-sound:not([hidden])){animation:noor-enter .26s var(--ease) both}
  body.reference-interface:not(.reduce-motion) .noor-stars{animation:noor-glow 4.8s infinite ease-in-out}
  body.reference-interface:not(.reduce-motion) .noor-moon{animation:noor-light 6s infinite ease-in-out}
  body.reference-interface.noor-playing:not(.reduce-motion) .noor-spectrum i{animation-name:noor-beat;animation-iteration-count:infinite;animation-duration:.56s;animation-direction:alternate;animation-timing-function:ease-in-out}
 }
 @media(hover:hover){
  body.reference-interface :is(.noor-entry,.noor-link,.tool-card,.surah-card,.noor-audio-index,.noor-size,.noor-where,.noor-alt):hover{border-color:color-mix(in srgb,var(--tone) 40%,transparent);box-shadow:0 5px 16px #00231a0b}
- body.reference-interface :is(.noor-pin,.noor-play,.noor-top,.noor-segment,.header-action,.reciter-entry,.noor-audio-index):hover:enabled,body.reference-interface #readingText .verse-actions .small-button:hover{background:var(--tint);color:var(--tone)}
+ body.reference-interface :is(.noor-pin,.noor-play,.noor-segment,.header-action,.reciter-entry,.noor-audio-index):hover:enabled,body.reference-interface #readingText .verse-actions .small-button:hover{background:var(--tint);color:var(--tone)}
  body.reference-interface .hero .hero-actions button:hover{background:#ffffff30}
  @media(prefers-reduced-motion:no-preference){
  body.reference-interface:not(.reduce-motion) :is(.noor-link,.noor-entry,.tool-card,.surah-card):hover{translate:0 -2px}
@@ -4190,11 +4182,8 @@ body.reference-interface .tool-card:focus-within{border-color:var(--tone)}
 
 /* Use available header space for the return action, away from playback and pin buttons. */
 @media(max-width:1240px){
-  body.reference-interface:not([data-view=read]) .brand .noor-top:not([hidden]){position:static;flex:none;border:1px solid var(--edge);box-shadow:none;background:var(--surface-raised);width:40px;height:40px;min-width:40px;min-height:40px;border-radius:12px}
 }
 @media(max-width:500px){
-  body.reference-interface:not([data-view=read]) .brand:has(.noor-top:not([hidden])) #brandTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  body.reference-interface:not([data-view=read]) .brand:has(.noor-top:not([hidden])) .brand-copy:has(.noor-offline[hidden]){position:absolute}
   body.reference-interface .section-heading.listen-only{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0 18px}
   body.reference-interface #surahIndexHeading{font-size:19px}
   body.reference-interface .section-heading .surah-search{width:100%}
@@ -4502,28 +4491,17 @@ body.reference-interface :is(.reference-drawer-item,.daily-head button,.daily-ti
 </style>
 <style id="tariq-listening-effects">
 /* طريق الدين · مكتبة الاستماع */
-body.reference-interface[data-view="listen"] {
+body.reference-interface {
   --library-card:var(--surface);
   --library-line:var(--border-soft);
   --library-rail:var(--surface-raised);
   --library-star:#ffd884;
 }
 body.reference-interface.theme-light[data-view="listen"] {
-  --library-card:#fffefb;
-  --library-line:#e6e6dc;
   --library-rail:#fffffc;
   --library-star:#9c691a;
 }
-body.reference-interface.theme-light[data-view="listen"],
-body.reference-interface.theme-light[data-view="listen"] :is(.workspace,#mainContent){
-  background-color:#fcfcf9;
-}
-body.reference-interface.theme-light[data-view="listen"] #mainContent {
-  background-image:radial-gradient(ellipse 95% 58% at 6% 18%,#08877714,transparent 92%),url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTAwNzYuMyIgaGVpZ2h0PSIzODcuNTUiIHZpZXdCb3g9IjAgMCAxMDA3Ni4zIDM4Ny41NSI+CjxkZWZzPjxwYXRoIGlkPSJ0YXJpcS1zdGFyIiBkPSJNMTE0LjMzOSAtMjMxLjM4OUw4Ny4wMSAtMTkzLjc3NUwxNDAuNzg2IC0xMTkuNzZMNTMuNzc1IDBMMTQwLjc4NiAxMTkuNzZMMTEzLjQ1NyAxNTcuMzc0TTE4NC4yOTEgLTYwLjYzTDE4NC4yOTEgLTE0LjEzNkw0My41MDUgMzEuNjA4TDQzLjUwNSAxNzkuNjM5TC0wLjcxMyAxOTQuMDA3TTI1NS4zOTcgMzcuMjM5TDIxMS4xNzkgMjIuODcyTDE1Ny40MDMgOTYuODg3TDE2LjYxOCA1MS4xNDNMLTcwLjM5MyAxNzAuOTAzTC0xMTQuNjExIDE1Ni41MzZNMTg1LjAwNCAxMzMuNjYzTDcwLjM5MyAxNzAuOTAzTC0xNi42MTggNTEuMTQzTC0xNTcuNDAzIDk2Ljg4N0wtMTg0LjczMiA1OS4yNzNNMC43MTMgMTk0LjAwN0wtNDMuNTA1IDE3OS42MzlMLTQzLjUwNSAzMS42MDhMLTE4NC4yOTEgLTE0LjEzNkwtMTg0LjI5MSAtMTM0LjY0NU0tMTE0LjMzOSAyMzEuMzg5TC04Ny4wMSAxOTMuNzc1TC0xNDAuNzg2IDExOS43NkwtNTMuNzc1IDBMLTE0MC43ODYgLTExOS43NkwtMTEzLjQ1NyAtMTU3LjM3NE0tMTg0LjI5MSA2MC42M0wtMTg0LjI5MSAxNC4xMzZMLTQzLjUwNSAtMzEuNjA4TC00My41MDUgLTE3OS42MzlMMC43MTMgLTE5NC4wMDdNLTI1NS4zOTcgLTM3LjIzOUwtMjExLjE3OSAtMjIuODcyTC0xNTcuNDAzIC05Ni44ODdMLTE2LjYxOCAtNTEuMTQzTDcwLjM5MyAtMTcwLjkwM0wxMTQuNjExIC0xNTYuNTM2TS0xODUuMDA0IC0xMzMuNjYzTC03MC4zOTMgLTE3MC45MDNMMTYuNjE4IC01MS4xNDNMMTU3LjQwMyAtOTYuODg4TDE4NC43MzIgLTU5LjI3M00tMC43MTMgLTE5NC4wMDdMNDMuNTA1IC0xNzkuNjM5TDQzLjUwNSAtMzEuNjA4TDE4NC4yOTEgMTQuMTM2TDE4NC4yOTEgMTM0LjY0NSIvPjwvZGVmcz4KCjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y5ZjhmNCIgc3Ryb2tlLXdpZHRoPSI3LjgiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIHRyYW5zZm9ybT0ic2NhbGUoMSkiPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSItMTIxLjk5NyIgeT0iLTM1NS42NDYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iLTEyMS45OTciIHk9IjMxLjkwNCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSItMTIxLjk5NyIgeT0iNDE5LjQ1NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyNDYuNTg1IiB5PSItODcuODU2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0Ni41ODUiIHk9IjI5OS42OTQiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMjQ2LjU4NSIgeT0iNjg3LjI0NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTUuMTY3IiB5PSItMjA3LjYxNiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTUuMTY3IiB5PSIxNzkuOTM0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjYxNS4xNjciIHk9IjU2Ny40ODQiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTgzLjc0OSIgeT0iLTMyNy4zNzUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTgzLjc0OSIgeT0iNjAuMTc1Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk4My43NDkiIHk9IjQ0Ny43MjUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMTM1Mi4zMyIgeT0iLTU5LjU4NSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIxMzUyLjMzIiB5PSIzMjcuOTY1Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjEzNTIuMzMiIHk9IjcxNS41MTUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMTcyMC45MTIiIHk9Ii0xNzkuMzQ0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjE3MjAuOTEyIiB5PSIyMDguMjA2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjE3MjAuOTEyIiB5PSI1OTUuNzU2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjIwODkuNDk0IiB5PSItMjk5LjEwNCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyMDg5LjQ5NCIgeT0iODguNDQ2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjIwODkuNDk0IiB5PSI0NzUuOTk2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0NTguMDc2IiB5PSItMzEuMzEzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0NTguMDc2IiB5PSIzNTYuMjM3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0NTguMDc2IiB5PSI3NDMuNzg3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI4MjYuNjU4IiB5PSItMTUxLjA3MyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyODI2LjY1OCIgeT0iMjM2LjQ3NyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyODI2LjY1OCIgeT0iNjI0LjAyNyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzMTk1LjI0IiB5PSItMjcwLjgzMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzMTk1LjI0IiB5PSIxMTYuNzE4Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjMxOTUuMjQiIHk9IjUwNC4yNjgiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMzU2My44MjIiIHk9Ii0zLjA0MiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzNTYzLjgyMiIgeT0iMzg0LjUwOCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzNTYzLjgyMiIgeT0iNzcyLjA1OCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzOTMyLjQwNCIgeT0iLTEyMi44MDEiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMzkzMi40MDQiIHk9IjI2NC43NDkiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMzkzMi40MDQiIHk9IjY1Mi4yOTkiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNDMwMC45ODYiIHk9Ii0yNDIuNTYxIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQzMDAuOTg2IiB5PSIxNDQuOTg5Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQzMDAuOTg2IiB5PSI1MzIuNTM5Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQ2NjkuNTY4IiB5PSItMzYyLjMyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQ2NjkuNTY4IiB5PSIyNS4yMyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI0NjY5LjU2OCIgeT0iNDEyLjc4Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjUwMzguMTUiIHk9Ii05NC41MyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI1MDM4LjE1IiB5PSIyOTMuMDIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNTAzOC4xNSIgeT0iNjgwLjU3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjU0MDYuNzMyIiB5PSItMjE0LjI5Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjU0MDYuNzMyIiB5PSIxNzMuMjYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNTQwNi43MzIiIHk9IjU2MC44MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI1Nzc1LjMxNCIgeT0iLTMzNC4wNDkiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNTc3NS4zMTQiIHk9IjUzLjUwMSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI1Nzc1LjMxNCIgeT0iNDQxLjA1MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTQzLjg5NiIgeT0iLTY2LjI1OSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTQzLjg5NiIgeT0iMzIxLjI5MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTQzLjg5NiIgeT0iNzA4Ljg0MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2NTEyLjQ3OCIgeT0iLTE4Ni4wMTgiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjUxMi40NzgiIHk9IjIwMS41MzIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjUxMi40NzgiIHk9IjU4OS4wODIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjg4MS4wNiIgeT0iLTMwNS43NzgiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjg4MS4wNiIgeT0iODEuNzcyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjY4ODEuMDYiIHk9IjQ2OS4zMjIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzI0OS42NDIiIHk9Ii0zNy45ODciLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzI0OS42NDIiIHk9IjM0OS41NjMiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzI0OS42NDIiIHk9IjczNy4xMTMiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzYxOC4yMjQiIHk9Ii0xNTcuNzQ3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijc2MTguMjI0IiB5PSIyMjkuODAzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijc2MTguMjI0IiB5PSI2MTcuMzUzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijc5ODYuODA2IiB5PSItMjc3LjUwNiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI3OTg2LjgwNiIgeT0iMTEwLjA0NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI3OTg2LjgwNiIgeT0iNDk3LjU5NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI4MzU1LjM4OCIgeT0iLTkuNzE2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjgzNTUuMzg4IiB5PSIzNzcuODM0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjgzNTUuMzg4IiB5PSI3NjUuMzg0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijg3MjMuOTciIHk9Ii0xMjkuNDc1Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijg3MjMuOTciIHk9IjI1OC4wNzUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iODcyMy45NyIgeT0iNjQ1LjYyNSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI5MDkyLjU1MSIgeT0iLTI0OS4yMzUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTA5Mi41NTEiIHk9IjEzOC4zMTUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTA5Mi41NTEiIHk9IjUyNS44NjUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTQ2MS4xMzMiIHk9Ii0zNjguOTk0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk0NjEuMTMzIiB5PSIxOC41NTYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTQ2MS4xMzMiIHk9IjQwNi4xMDYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTgyOS43MTUiIHk9Ii0xMDEuMjA0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk4MjkuNzE1IiB5PSIyODYuMzQ2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk4MjkuNzE1IiB5PSI2NzMuODk2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjEwMTk4LjI5NyIgeT0iLTIyMC45NjQiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMTAxOTguMjk3IiB5PSIxNjYuNTg2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjEwMTk4LjI5NyIgeT0iNTU0LjEzNiIvPgo8L2c+Cjwvc3ZnPg==");
-  background-position:center top;
-  background-size:100% 100%,auto clamp(102px,31.7664vw,max(164px,4vw));
-  background-repeat:no-repeat,repeat-y;
-}
+
 body.reference-interface[data-view="listen"] #reciterPanel{
   background:transparent;box-shadow:none;border:0;padding:10px 0 4px;outline-offset:-2px;
   scroll-margin-block-start:70px;
@@ -4592,7 +4570,7 @@ body.reference-interface #reciterList .reciter-item[aria-current="true"] .recite
 body.reference-interface #reciterList .reader-library-row:focus-within {border-color:var(--tone)}
 body.reference-interface #reciterList .noor-next-sound:not([hidden]){grid-column:1/-1;color:var(--tone);background:var(--library-card);border:1px solid var(--tint-border);border-radius:22px;margin:0;justify-self:stretch}
 body.reference-interface[data-view="listen"] .noor-listenbar.listen-only{
-  isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px;align-items:stretch;
+  isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch;
   position:sticky;top:0;padding:5px;margin-block:6px 2px;border-radius:30px;
   border:1px solid var(--library-line);background:var(--library-rail);
   box-shadow:0 4px 14px #022e2810;
@@ -4610,17 +4588,7 @@ body.reference-interface .noor-listenbar .noor-audio-index:first-child{grid-colu
 body.reference-interface .noor-listenbar .noor-audio-index:nth-child(2){grid-column:2}
 body.reference-interface .noor-listenbar .noor-audio-index:nth-child(3){grid-column:3}
 body.reference-interface[data-view="listen"] .noor-listenbar .noor-audio-index[aria-current=location]{color:var(--reference-primary-foreground)}
-body.reference-interface .library-progress{
-  grid-row:1;grid-column:4;border-radius:50%;display:grid;place-items:center;position:relative;
-  width:44px;height:44px;align-self:center;background:transparent;border:0;color:var(--tone);padding:0
-}
-.library-progress .icon{width:20px;height:20px;transform:rotate(-90deg)}
-.library-progress[data-up] .icon{transform:rotate(90deg)}
-.library-progress .library-meter{position:absolute;inset:1px;pointer-events:none;width:42px;height:42px;fill:none;stroke-width:2.5;stroke-linecap:round;transform:rotate(-90deg)}
-.library-meter circle:first-child{stroke:var(--border-soft)}
-.library-meter circle:last-child{stroke:var(--tone)}
-body.reference-interface .library-progress:disabled{opacity:.45;cursor:default}
-body.reference-interface .library-progress:focus-visible{outline:2px solid var(--tone);outline-offset:1px}
+
 body.reference-interface[data-view="listen"] #surahGrid .surah-card{border-radius:21px;min-height:78px;transition-property:background-color,border-color,box-shadow}
 body.reference-interface[data-view="listen"] #surahGrid .surah-card[aria-pressed=false]{background:var(--library-card);border-color:var(--library-line)}
 body.reference-interface[data-view="listen"] #surahIndexHeading,
@@ -4645,7 +4613,6 @@ body.reference-interface[data-view="listen"] .selection-bar {scroll-margin-block
 }
 @media(prefers-reduced-motion:no-preference){
   body.reference-interface:not(.reduce-motion) .noor-listenbar[data-mark]::before,
-  body.reference-interface:not(.reduce-motion) .library-progress .icon{transition:transform .29s cubic-bezier(.2,.8,.2,1)}
   body.reference-interface:not(.reduce-motion) #reciterList :is(.reciter-medallion,.reader-star .icon){transition:scale .15s ease-out}
   body.reference-interface:not(.reduce-motion) #reciterList .reciter-item:active .reciter-medallion,
   body.reference-interface:not(.reduce-motion) #reciterList .reader-star:active .icon{scale:.92}
@@ -4653,7 +4620,6 @@ body.reference-interface[data-view="listen"] .selection-bar {scroll-margin-block
 }
 @media(forced-colors:active){
   .noor-audio-index[aria-current=location],.reciter-item[aria-current=true]{outline:2px solid Highlight}
-  .library-meter circle:last-child{stroke:Highlight}
 }
 
 </style>
@@ -4676,10 +4642,6 @@ body.reference-interface #reciterList .reciter-item[aria-current=true] .reciter-
 body.reference-interface #reciterList .reader-library-row:has([aria-current=true]) .reader-star{align-self:center}
 body.reference-interface #reciterList .reciter-source-credit{margin-bottom:5px}
 body.reference-interface #reciterPanel .reciter-quick-filters{align-items:center}
-body.reference-interface .noor-listenbar .library-progress .icon{rotate:none}
-body.reference-interface .library-progress .library-meter circle:last-child{stroke:#bc8a34}
-body.reference-interface .noor-listenbar .library-progress[data-up] .icon{transform:rotate(90deg)}
-body.reference-interface .noor-listenbar .library-progress:not([data-up]) .icon{transform:rotate(-90deg)}
 body.reference-interface #referenceDrawerClose {width:44px;height:44px}
 #referenceDrawer:not([open]),#commandDialog:not([open]){pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
@@ -4703,7 +4665,6 @@ body.reference-interface #referenceDrawerClose {width:44px;height:44px}
     scale:.90;transition:scale .105s ease-out;
   }
   body.reference-interface:not(.reduce-motion) :is(.audio-footer,.noor-listenbar,#referenceDrawer,#commandDialog,.view-tabs) button:not(#playerDragHandle) > .icon{transition:scale .17s ease-out}
-  body.reference-interface:not(.reduce-motion) .noor-listenbar .library-progress .icon{transition:scale .13s ease,transform .28s cubic-bezier(.22,1,.36,1)}
   body.reference-interface:not(.reduce-motion) dialog[open]::backdrop{animation:tariq-shade .2s ease-out both}
   @supports (transition-behavior:allow-discrete) {
     body.reference-interface:not(.reduce-motion) dialog#commandDialog:not(#welcomeDialog):not(#referenceDrawer):not(#aboutDialog){
@@ -4715,15 +4676,7 @@ body.reference-interface #referenceDrawerClose {width:44px;height:44px}
       body.reference-interface:not(.reduce-motion) dialog#commandDialog[open]:not(#welcomeDialog):not(#referenceDrawer):not(#aboutDialog){opacity:0;transform:translateY(18px) scale(.986)}
     }
   }
-  html.tariq-switch {view-transition-name:none}
-  html.tariq-switch #mainContent {view-transition-name:tariq-panel}
-  html.tariq-switch::view-transition {pointer-events:none}
-  html.tariq-switch::view-transition-group(tariq-panel){animation:none;isolation:isolate}
-  html.tariq-switch::view-transition-old(tariq-panel){animation:tariq-previous .145s cubic-bezier(.22,1,.36,1) both;mix-blend-mode:normal}
-  html.tariq-switch::view-transition-new(tariq-panel){animation:tariq-enter .4s .115s cubic-bezier(.22,1,.36,1) both;mix-blend-mode:normal}
 }
-@keyframes tariq-previous{to{opacity:0;transform:translateY(-10px)}}
-@keyframes tariq-enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes tariq-shade{from{opacity:0}to{opacity:1}}
 @keyframes tariq-modal-in{from{opacity:.1;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes tariq-menu-in{from{opacity:.14;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -4761,12 +4714,200 @@ body.reference-interface.reduce-motion dialog[open],body.reference-interface.red
 @media(forced-colors:active){.tariq-scroll{border:1px solid ButtonText}.tariq-scroll .tariq-fill{stroke:Highlight}}
 
 
-/* Quiet catalogue: one list at a time, with the playing audio always accessible. */
-body.reference-interface[data-view=listen][data-catalog]{
+/* Shared tab track, deck controls and reading shortcuts */
+body.reference-interface .view-tabs{isolation:isolate}
+body.reference-interface .view-tab{position:relative;z-index:1}
+body.reference-interface .reference-tab-marker{border-radius:24px}
+body.reference-interface .header-actions .chat-launch{border-radius:50%}
+body.reference-interface:not([data-catalog]) .header-actions :is(.icon-only,.mobile-reciters,#openCommandCenter){
+  width:44px;min-width:44px;height:44px;min-height:44px
+}
+body.reference-interface .header-actions button .icon{flex:none}
+@media(max-width:1023px){
+  body.reference-interface .view-tabs{box-shadow:0 -3px 20px #123c3409}
+  body.reference-interface .view-tabs .view-tab{min-height:60px;gap:7px;padding:8px 2px 6px;font-size:clamp(10px,2.7vw,12px)}
+  body.reference-interface .reference-tab-marker{top:4px;height:31px}
+  body.reference-interface .reference-tab-marker::after{
+    width:min(82%,56px);background:var(--tint);border-radius:20px;box-shadow:inset 0 0 0 1px var(--library-line)
+  }
+}
+@media(max-width:389px){
+  body.reference-interface .header-actions .chat-launch{display:none}
+}
+@media(max-width:349px){
+  body.reference-interface:not([data-catalog]) .header-actions :is(.icon-only,.mobile-reciters,#openCommandCenter){width:41px;min-width:41px}
+}
+body.reference-interface .daily-head .daily-controls{
+  display:flex;align-items:center;background:var(--library-card);border:1px solid var(--library-line);
+  border-radius:24px;overflow:hidden;flex:none
+}
+body.reference-interface .daily-head .daily-controls button{border-radius:50%;background:transparent;border:0;color:var(--tone)}
+body.reference-interface .daily-head .daily-controls button:nth-child(2){background:var(--tint);box-shadow:inset 0 0 0 3px var(--library-card)}
+body.reference-interface .daily-head .daily-controls button:focus-visible{outline-offset:-4px}
+body.reference-interface .daily-head :is(.daily-library,.lesson-launch){border-radius:24px}
+body.reference-interface .daily-head .lesson-launch{color:#f3ffff;background:linear-gradient(120deg,#007b76,#045855);border-color:transparent}
+body.reference-interface .daily-head .lesson-launch .icon{color:#c5fff5}
+body.reference-interface .daily-head .daily-library{margin-inline-end:auto}
+@media(min-width:681px){body.reference-interface .daily-head .daily-library{margin-inline-end:10px}}
+body.reference-interface .daily-tile{
+  text-align:start;border-radius:19px;grid-template-rows:auto 1fr auto 3px;gap:3px;
+  box-shadow:0 2px 4px #002a2710
+}
+body.reference-interface .daily-tile::before{
+  inset-inline-end:-22px;inset-block-start:-38px;width:126px;height:128px;
+  border:0;border-radius:0;background:var(--accent);transform:rotate(12deg);opacity:.135;
+  mask:var(--ottoman-lattice) center/80px 80px;-webkit-mask:var(--ottoman-lattice) center/80px 80px;
+}
+body.reference-interface .daily-tile::after{display:none}
+html[dir=rtl] body.reference-interface #dailyPrayer strong{text-align:right}
+body.reference-interface #dailyPrayer strong{font-variant-numeric:tabular-nums}
+body.reference-interface .daily-tile::before{background:radial-gradient(ellipse at 42% 39%,var(--accent),transparent 69%);opacity:.22}
+@media(max-width:530px){
+  body.reference-interface:not([data-catalog]) .header-actions{gap:2px}
+  body.reference-interface:not([data-catalog]) .header-actions :is(#themeCycle,#referenceMenu){background:transparent;border:0}
+  body.reference-interface:not([data-catalog]) .header-actions .chat-launch{box-shadow:inset 0 0 0 3px var(--surface)}
+}
+body.reference-interface .daily-tile strong{font-size:clamp(19px,1.65vw,24px);line-height:1.6;align-self:end;margin-block-start:5px}
+body.reference-interface .daily-tile .daily-label{font-weight:700}
+body.reference-interface .daily-tile .daily-label .icon{border-radius:50%;height:30px;width:30px}
+body.reference-interface .daily-tile .daily-note{font-size:12px;line-height:1.6}
+body.reference-interface .daily-tile .daily-line{margin-top:0}
+body.reference-interface .daily-tile .daily-line:not([data-progress]){visibility:hidden}
+@media(max-width:680px){
+  body.reference-interface .daily-tile{padding:10px 13px 8px}
+  body.reference-interface .daily-tile .daily-label .icon{height:26px;width:26px}
+}
+@media(max-width:359px){
+  body.reference-interface .daily-tile{padding-inline:9px}
+  body.reference-interface .daily-tile strong{font-size:17px}
+}
+body.reference-interface :is(.noor-index,.dialog-body) .noor-tabs{background:color-mix(in srgb,var(--tone) 7%,var(--surface));padding:4px;border-radius:18px}
+body.reference-interface :is(.noor-index,.dialog-body) .noor-segment{border-radius:14px;min-height:40px}
+body.reference-interface :is(.noor-index,.dialog-body) .noor-segment[aria-pressed=true]{
+  background:var(--tone);color:var(--reference-primary-foreground);box-shadow:0 2px 5px #004b4520
+}
+body.reference-interface .noor-index .noor-filter{border-radius:16px;background:var(--field)}
+body.reference-interface .noor-grid .noor-play{background:var(--tint);color:var(--tone);border-radius:50%}
+body.reference-interface .noor-grid .noor-meta strong{font-weight:700;font-size:16px}
+body.reference-interface .noor-grid .noor-meta small{font-size:12px}
+body.reference-interface .noor-grid .noor-entry{min-height:76px}
+body.reference-interface .noor-section-head .noor-total,
+body.reference-interface .noor-aside .reader-total{border-radius:18px;padding-inline:11px}
+/* Branded section covers leave controls in place. */
+body.reference-interface :is(#memorizePane,#voicePane,#toolsPane) .pane-header{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:0;color:#fff;background:radial-gradient(ellipse at 78% 0%,#13878090,transparent 56%),linear-gradient(115deg,#004746,#036866 60%,#005c58);
+  box-shadow:inset 0 1px 1px #a4eee854,0 4px 12px #00494713;
+}
+body.reference-interface :is(#memorizePane,#voicePane,#toolsPane) .pane-header::before{
+  content:"";position:absolute;inset:-30px -8px;z-index:-1;pointer-events:none;opacity:.1;
+  background:linear-gradient(90deg,#fff,transparent 66%);
+  mask:var(--ottoman-lattice) left center/104px 104px;-webkit-mask:var(--ottoman-lattice) left center/104px 104px
+}
+body.reference-interface .pane-header h2{color:#fff}
+body.reference-interface .pane-header p{color:#e4f6f2}
+body.reference-interface .pane-header .section-emblem{
+  background:#f0fffd1a;color:#f3ffff;border:1px solid #d2fff72e;border-radius:50%
+}
+body.reference-interface .pane-header .section-emblem .icon{color:inherit}
+body.reference-interface .pane-header .secondary-button{
+  color:#fff;background:#003e3b48;border:1px solid #c4fff455;min-height:44px;border-radius:15px
+}
+body.reference-interface .pane-header :is(.noor-from,.secondary-button:hover,.secondary-button:focus-visible){
+  background:#fffef9;color:#005855
+}
+body.reference-interface .pane-header .secondary-button .icon{color:inherit}
+body.reference-interface .pane-header .secondary-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+body.reference-interface #toolsPane .tools-toolbar{border-radius:20px;gap:9px}
+body.reference-interface #toolsPane .tools-toolbar .field-label{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+body.reference-interface #toolsPane .tool-card[data-status=ready]{
+  grid-template-columns:auto minmax(0,1fr) 44px;grid-template-rows:auto auto 1fr;
+  padding:14px 15px;gap:2px 12px;border-radius:20px;align-content:start
+}
+body.reference-interface #toolsPane .tool-card[data-status=ready] :is(.tool-title,.tool-category){grid-column:2}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .tool-category{font-size:12px;line-height:1.45;color:var(--tone)}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .tool-title{font-size:16px;line-height:1.75;margin:0}
+body.reference-interface #toolsPane .tool-card[data-status=ready] p{grid-row:3;margin:6px 0 0;line-height:1.78;color:var(--muted)}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .tool-status{
+  position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px
+}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .noor-tool-icon{
+  border-radius:16px;width:46px;height:46px;padding:11px;color:var(--tone);background:var(--tint)
+}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .small-button{
+  grid-area:1/3/3/4;position:static;width:44px;height:44px;min-width:44px;font-size:0;gap:0;
+  padding:0;border-radius:50%;background:var(--surface-raised);color:var(--tone);border-color:var(--library-line);
+  transform:none;scale:none;translate:none
+}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .small-button::after{content:"";position:absolute;inset:0;border-radius:20px}
+body.reference-interface #toolsPane .tool-card[data-status=ready] .small-button .icon{width:19px;height:19px}
+html[dir=ltr] #toolsPane .tool-card[data-status=ready] .small-button .icon{rotate:180deg}
+body.reference-interface #toolsPane .tool-card[data-status=ready]:is(:active,:focus-within){border-color:var(--tone);background:var(--tint)}
+@media(hover:hover){
+  body.reference-interface #toolsPane .tool-card[data-status=ready]:hover{border-color:var(--tone);box-shadow:0 4px 14px #0052520f}
+  body.reference-interface .daily-head .daily-controls button:hover{background:var(--tint)}
+}
+@media(prefers-reduced-motion:no-preference){
+  body.reference-interface:not(.reduce-motion) .daily-line::after{transition:transform .3s var(--ease)}
+  body.reference-interface:not(.reduce-motion) .daily-head button:active{scale:.96}
+}
+
+/* Scroll controls */
+body.reference-interface:not([data-catalog]):not([data-view=read]) #mainContent{
+  padding-block-end:76px;scroll-padding-block-end:74px
+}
+body.reference-interface.theme-light:not([data-catalog]){
+  --bg:#faf9f2;--surface:#fffef9;--surface-raised:#fff;--edge:#e7e4d9;--border-soft:#e7e4d9;
+}
+body.reference-interface:not([data-catalog]) .header-actions :is(#themeCycle,#referenceMenu){
+  color:var(--text);border-radius:50%;background:var(--library-card);border:1px solid var(--library-line);
+}
+body.reference-interface :is(.work-grid .card,.tools-toolbar,.tool-card,.pane-header,.noor-index){
+  border-color:var(--library-line);box-shadow:0 2px 7px #173e3106;
+}
+body.reference-interface.theme-light :is(.tools-toolbar,.tool-card,.work-grid .card,.noor-index){background-color:var(--library-card)}
+body.reference-interface #toolsCount{font-size:13px;color:var(--muted);padding:0 4px}
+body.reference-interface .tariq-scroll{box-sizing:border-box;isolation:isolate}
+body.reference-interface dialog > .tariq-scroll{position:absolute;left:10px;bottom:auto;right:auto;margin:0}
+body.reference-interface #referenceDrawer > .tariq-scroll{position:fixed;bottom:max(14px,env(safe-area-inset-bottom,0px));top:auto}
+html[dir=rtl] body.reference-interface #referenceDrawer > .tariq-scroll{left:calc(100% - min(20rem,86vw) + 10px)}
+body.reference-interface #readerScrollTools > .tariq-scroll{
+  position:static;order:2;flex:none;margin:0;width:44px;height:44px;min-width:44px;min-height:44px;box-shadow:none
+}
+body.reference-interface #readerScrollTools:has(> .tariq-scroll:not([hidden])) .paper-now{min-width:0}
+body:has(#quranSelectMenu:not([hidden]),.interface-language-menu:not([hidden])) .tariq-scroll{visibility:hidden}
+@media(max-width:500px){
+  body.reference-interface #readerScrollTools:has(> .tariq-scroll:not([hidden])) .paper-now span{white-space:nowrap;max-width:calc(100vw - 268px)}
+  body.reference-interface #readerScrollTools .reader-scroll-buttons{flex:none}
+}
+body.reference-interface .daily-head button.paper-key{width:44px;min-height:44px}
+body.reference-interface .daily-head :is(.lesson-launch,.daily-library){min-height:44px;min-width:0;flex-shrink:1}
+@media(max-width:370px){
+  .daily-head :is(.lesson-launch,.daily-library) .icon{display:none}
+  body.reference-interface .daily-head :is(.lesson-launch,.daily-library){padding-inline:5px}
+}
+body.reference-interface :is(#memorizePane,#voicePane,#toolsPane) .pane-header{border-radius:21px}
+body.reference-interface:not([data-catalog]) .content-toolbar > button{min-height:44px}
+@media(max-width:680px){
+  body.reference-interface:not([data-catalog]) .content-toolbar .chip-button{
+    border-radius:50%;width:44px;height:44px;flex:none;min-width:44px;gap:0;padding:0;font-size:0
+  }
+  body.reference-interface:not([data-catalog]) .content-toolbar .chip-button .icon{height:20px;width:20px}
+  body.reference-interface:not([data-catalog]) .content-toolbar .noor-where{flex:none;padding-inline:14px;font-size:13px;border-radius:24px}
+}
+body.reference-interface #aboutDialog[open] > .dialog-body,
+body.reference-interface #referenceDrawer[open]{padding-block-end:max(68px,env(safe-area-inset-bottom,0px))}
+@media(prefers-reduced-motion:no-preference){
+  body.reference-interface:not(.reduce-motion) .tariq-scroll svg{transition:scale .16s ease}
+}
+
+body.reference-interface{
   --scroll-ink:var(--tone);--scroll-paper:var(--library-card);--scroll-track:var(--library-line);
   --gallery-paper:var(--bg);--gallery-edge:var(--border-soft)
 }
-body.reference-interface.theme-light[data-view=listen][data-catalog]{
+body.reference-interface.theme-light{
   --gallery-paper:#faf9f2;--gallery-edge:#e7e4d9;--library-card:#fffef9;--library-line:#e5e3d8;--scroll-ring:#d1932a
 }
 body.reference-interface[data-view=listen][data-catalog] .workspace{
@@ -4775,15 +4916,16 @@ body.reference-interface[data-view=listen][data-catalog] .workspace{
 body.reference-interface[data-view=listen][data-catalog] #mainContent{
   padding:17px clamp(16px,4.15vw,42px) 22px;scroll-padding:0 0 66px;
 }
-body.reference-interface[data-view=listen][data-catalog].theme-light #mainContent{
+body.reference-interface.theme-light .workspace{
   background-color:#fbfaf4;
+  background-repeat:no-repeat,repeat-y;background-position:center top;
+  background-size:100% 100%,auto clamp(102px,31.7664vw,max(164px,4vw));
   background-image:radial-gradient(ellipse 100% 68% at -5% 14%,#377b5b29,transparent 93%),url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTAwNzYuMyIgaGVpZ2h0PSIzODcuNTUiIHZpZXdCb3g9IjAgMCAxMDA3Ni4zIDM4Ny41NSI+CjxkZWZzPjxwYXRoIGlkPSJ0YXJpcS1zdGFyIiBkPSJNMTE0LjMzOSAtMjMxLjM4OUw4Ny4wMSAtMTkzLjc3NUwxNDAuNzg2IC0xMTkuNzZMNTMuNzc1IDBMMTQwLjc4NiAxMTkuNzZMMTEzLjQ1NyAxNTcuMzc0TTE4NC4yOTEgLTYwLjYzTDE4NC4yOTEgLTE0LjEzNkw0My41MDUgMzEuNjA4TDQzLjUwNSAxNzkuNjM5TC0wLjcxMyAxOTQuMDA3TTI1NS4zOTcgMzcuMjM5TDIxMS4xNzkgMjIuODcyTDE1Ny40MDMgOTYuODg3TDE2LjYxOCA1MS4xNDNMLTcwLjM5MyAxNzAuOTAzTC0xMTQuNjExIDE1Ni41MzZNMTg1LjAwNCAxMzMuNjYzTDcwLjM5MyAxNzAuOTAzTC0xNi42MTggNTEuMTQzTC0xNTcuNDAzIDk2Ljg4N0wtMTg0LjczMiA1OS4yNzNNMC43MTMgMTk0LjAwN0wtNDMuNTA1IDE3OS42MzlMLTQzLjUwNSAzMS42MDhMLTE4NC4yOTEgLTE0LjEzNkwtMTg0LjI5MSAtMTM0LjY0NU0tMTE0LjMzOSAyMzEuMzg5TC04Ny4wMSAxOTMuNzc1TC0xNDAuNzg2IDExOS43NkwtNTMuNzc1IDBMLTE0MC43ODYgLTExOS43NkwtMTEzLjQ1NyAtMTU3LjM3NE0tMTg0LjI5MSA2MC42M0wtMTg0LjI5MSAxNC4xMzZMLTQzLjUwNSAtMzEuNjA4TC00My41MDUgLTE3OS42MzlMMC43MTMgLTE5NC4wMDdNLTI1NS4zOTcgLTM3LjIzOUwtMjExLjE3OSAtMjIuODcyTC0xNTcuNDAzIC05Ni44ODdMLTE2LjYxOCAtNTEuMTQzTDcwLjM5MyAtMTcwLjkwM0wxMTQuNjExIC0xNTYuNTM2TS0xODUuMDA0IC0xMzMuNjYzTC03MC4zOTMgLTE3MC45MDNMMTYuNjE4IC01MS4xNDNMMTU3LjQwMyAtOTYuODg4TDE4NC43MzIgLTU5LjI3M00tMC43MTMgLTE5NC4wMDdMNDMuNTA1IC0xNzkuNjM5TDQzLjUwNSAtMzEuNjA4TDE4NC4yOTEgMTQuMTM2TDE4NC4yOTEgMTM0LjY0NSIvPjwvZGVmcz4KCjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y5ZjhmNCIgc3Ryb2tlLXdpZHRoPSI3LjgiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIHRyYW5zZm9ybT0ic2NhbGUoMSkiPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSItMTIxLjk5NyIgeT0iLTM1NS42NDYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iLTEyMS45OTciIHk9IjMxLjkwNCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSItMTIxLjk5NyIgeT0iNDE5LjQ1NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyNDYuNTg1IiB5PSItODcuODU2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0Ni41ODUiIHk9IjI5OS42OTQiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMjQ2LjU4NSIgeT0iNjg3LjI0NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTUuMTY3IiB5PSItMjA3LjYxNiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTUuMTY3IiB5PSIxNzkuOTM0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjYxNS4xNjciIHk9IjU2Ny40ODQiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTgzLjc0OSIgeT0iLTMyNy4zNzUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTgzLjc0OSIgeT0iNjAuMTc1Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk4My43NDkiIHk9IjQ0Ny43MjUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMTM1Mi4zMyIgeT0iLTU5LjU4NSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIxMzUyLjMzIiB5PSIzMjcuOTY1Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjEzNTIuMzMiIHk9IjcxNS41MTUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMTcyMC45MTIiIHk9Ii0xNzkuMzQ0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjE3MjAuOTEyIiB5PSIyMDguMjA2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjE3MjAuOTEyIiB5PSI1OTUuNzU2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjIwODkuNDk0IiB5PSItMjk5LjEwNCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyMDg5LjQ5NCIgeT0iODguNDQ2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjIwODkuNDk0IiB5PSI0NzUuOTk2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0NTguMDc2IiB5PSItMzEuMzEzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0NTguMDc2IiB5PSIzNTYuMjM3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI0NTguMDc2IiB5PSI3NDMuNzg3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjI4MjYuNjU4IiB5PSItMTUxLjA3MyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyODI2LjY1OCIgeT0iMjM2LjQ3NyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIyODI2LjY1OCIgeT0iNjI0LjAyNyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzMTk1LjI0IiB5PSItMjcwLjgzMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzMTk1LjI0IiB5PSIxMTYuNzE4Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjMxOTUuMjQiIHk9IjUwNC4yNjgiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMzU2My44MjIiIHk9Ii0zLjA0MiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzNTYzLjgyMiIgeT0iMzg0LjUwOCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzNTYzLjgyMiIgeT0iNzcyLjA1OCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSIzOTMyLjQwNCIgeT0iLTEyMi44MDEiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMzkzMi40MDQiIHk9IjI2NC43NDkiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMzkzMi40MDQiIHk9IjY1Mi4yOTkiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNDMwMC45ODYiIHk9Ii0yNDIuNTYxIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQzMDAuOTg2IiB5PSIxNDQuOTg5Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQzMDAuOTg2IiB5PSI1MzIuNTM5Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQ2NjkuNTY4IiB5PSItMzYyLjMyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjQ2NjkuNTY4IiB5PSIyNS4yMyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI0NjY5LjU2OCIgeT0iNDEyLjc4Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjUwMzguMTUiIHk9Ii05NC41MyIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI1MDM4LjE1IiB5PSIyOTMuMDIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNTAzOC4xNSIgeT0iNjgwLjU3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjU0MDYuNzMyIiB5PSItMjE0LjI5Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjU0MDYuNzMyIiB5PSIxNzMuMjYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNTQwNi43MzIiIHk9IjU2MC44MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI1Nzc1LjMxNCIgeT0iLTMzNC4wNDkiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNTc3NS4zMTQiIHk9IjUzLjUwMSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI1Nzc1LjMxNCIgeT0iNDQxLjA1MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTQzLjg5NiIgeT0iLTY2LjI1OSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTQzLjg5NiIgeT0iMzIxLjI5MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2MTQzLjg5NiIgeT0iNzA4Ljg0MSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI2NTEyLjQ3OCIgeT0iLTE4Ni4wMTgiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjUxMi40NzgiIHk9IjIwMS41MzIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjUxMi40NzgiIHk9IjU4OS4wODIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjg4MS4wNiIgeT0iLTMwNS43NzgiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNjg4MS4wNiIgeT0iODEuNzcyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjY4ODEuMDYiIHk9IjQ2OS4zMjIiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzI0OS42NDIiIHk9Ii0zNy45ODciLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzI0OS42NDIiIHk9IjM0OS41NjMiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzI0OS42NDIiIHk9IjczNy4xMTMiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iNzYxOC4yMjQiIHk9Ii0xNTcuNzQ3Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijc2MTguMjI0IiB5PSIyMjkuODAzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijc2MTguMjI0IiB5PSI2MTcuMzUzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijc5ODYuODA2IiB5PSItMjc3LjUwNiIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI3OTg2LjgwNiIgeT0iMTEwLjA0NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI3OTg2LjgwNiIgeT0iNDk3LjU5NCIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI4MzU1LjM4OCIgeT0iLTkuNzE2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjgzNTUuMzg4IiB5PSIzNzcuODM0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjgzNTUuMzg4IiB5PSI3NjUuMzg0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijg3MjMuOTciIHk9Ii0xMjkuNDc1Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijg3MjMuOTciIHk9IjI1OC4wNzUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iODcyMy45NyIgeT0iNjQ1LjYyNSIvPgo8dXNlIHhsaW5rOmhyZWY9IiN0YXJpcS1zdGFyIiB4PSI5MDkyLjU1MSIgeT0iLTI0OS4yMzUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTA5Mi41NTEiIHk9IjEzOC4zMTUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTA5Mi41NTEiIHk9IjUyNS44NjUiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTQ2MS4xMzMiIHk9Ii0zNjguOTk0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk0NjEuMTMzIiB5PSIxOC41NTYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTQ2MS4xMzMiIHk9IjQwNi4xMDYiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iOTgyOS43MTUiIHk9Ii0xMDEuMjA0Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk4MjkuNzE1IiB5PSIyODYuMzQ2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9Ijk4MjkuNzE1IiB5PSI2NzMuODk2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjEwMTk4LjI5NyIgeT0iLTIyMC45NjQiLz4KPHVzZSB4bGluazpocmVmPSIjdGFyaXEtc3RhciIgeD0iMTAxOTguMjk3IiB5PSIxNjYuNTg2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3RhcmlxLXN0YXIiIHg9IjEwMTk4LjI5NyIgeT0iNTU0LjEzNiIvPgo8L2c+Cjwvc3ZnPg==");
 }
 body.reference-interface[data-view=listen][data-catalog] #mainContent > :is(.content-toolbar,.hero.listen-only,.listen-extras,.noor-listenbar,.catalog-line),
 body.reference-interface[data-view=listen][data-catalog=readers] #mainContent > :is(.section-heading.listen-only,#surahGrid,.selection-bar,.surah-index-context),
 body.reference-interface[data-view=listen][data-catalog=chapters] .selection-bar:not(.has-choices),
 body.reference-interface[data-view=listen][data-catalog=chapters] #mainContent > #reciterPanel,
-body.reference-interface[data-view=listen][data-catalog] .noor-top,
 body.reference-interface[data-view=listen][data-catalog] .header-actions > :is(.chat-launch,.mobile-reciters),
 body.reference-interface[data-view=listen][data-catalog].gallery-idle > .audio-footer{display:none!important}
 body.reference-interface[data-catalog] .app-header,
@@ -6600,58 +6742,11 @@ SOFTWARE.
       navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+QURAN.surahs[surahId-1].name,artist:displayReaderName(reciter),album:moshaf.name});
     }catch{}
   }
-  // Scope the outgoing and incoming snapshots to the reading surface only.
-  let pendingTab=null,lastTab=-Infinity;
-  const reducePage=matchMedia('(prefers-reduced-motion: reduce)');
-  function interruptTab(){
-    if(!pendingTab)return;
-    pendingTab.transition?.skipTransition();
-    pendingTab=null;
-    document.documentElement.classList.remove('tariq-switch');
-  }
+  // Commit navigation immediately. The active surface animates its visible cards in place.
   function navigateTab(name){
-    const commit=()=>{if(name==='listen')openReaderLibrary();else setView(name);};
-    // The reader library scrolls and takes keyboard focus synchronously. Its cards animate independently.
-    // Avoid overlapping snapshots while tabs are changing or a long library is being detached.
-    const now=performance.now();
-    const rapid=!!pendingTab||now-lastTab<500;
-    lastTab=now;
-    interruptTab();
-    if(name==='listen'||rapid||view===name||view==='voice'||view==='listen'||document.hidden||!document.startViewTransition||
-      reducePage.matches||document.body.classList.contains('reduce-motion')||document.querySelector('dialog[open]')){
-      commit();return;
-    }
-    const job=pendingTab={};
-    document.documentElement.classList.add('tariq-switch');
-    try{
-      job.transition=document.startViewTransition(()=>{
-        if(pendingTab!==job)return;
-        job.updating=true;
-        try{commit();}finally{job.updating=false;}
-      });
-      job.transition.ready.catch(()=>{});
-      job.transition.finished.catch(()=>{}).finally(()=>{
-        if(pendingTab===job){
-          pendingTab=null;
-          document.documentElement.classList.remove('tariq-switch');
-        }
-      });
-    }catch{interruptTab();commit();}
+    if(name==='listen')openReaderLibrary();else setView(name);
   }
-  const endMotion=()=>{
-    if(!pendingTab||!pendingTab.transition)return;
-    // Skipping the visual transition still commits the selected view.
-    pendingTab.transition.skipTransition();
-  };
-  reducePage.addEventListener?.('change',endMotion);
-  document.addEventListener('quran:presentation',endMotion);
-  document.addEventListener('pointerdown',endMotion,{capture:true,passive:true});
-  window.addEventListener('popstate',interruptTab);
-  document.addEventListener('keydown',endMotion,{capture:true});
-
-
   function setView(next,approved=false) {
-    if(pendingTab&&!pendingTab.updating)interruptTab();
     const previousView=view;
     if(!approved&&view==='voice'&&next!==view&&!document.dispatchEvent(new Event('quran:leaving-recording',{cancelable:true})))return false;
     if(previousView!==next)emit('before-view',previousView);
@@ -8127,7 +8222,7 @@ const lastKey=scope+'.reading-position.v2';
     ['lesson','ورقة درس شخصية','الحفظ','تجهيز مقطع مع تعليماتك ومواعيد مراجعته في ملف قابل للطباعة.']
   ].map(([id,title,category,benefit])=>({id:'ready-'+id,tool:id,title,category,benefit,status:'ready'}));
   const proposals=research.features.map(f=>({...f,status:'planned'})),all=[...ready,...proposals];
-  function btn(text,fn,cls='small-button'){const b=el('button',cls,text);b.type='button';const symbol={'افتح الأداة':'i-layers','اقرأ المتطلبات':'i-info','تجهيز':'i-check','اقرأ في المصحف':'i-book','احفظ':'i-bookmark','التفسير':'i-book','حفظ الملاحظة':'i-bookmark','حذف':'i-close'}[text];if(symbol)b.dataset.uiIcon=symbol;b.addEventListener('click',fn);return b;}
+  function btn(text,fn,cls='small-button'){const b=el('button',cls,text);b.type='button';const symbol={'افتح الأداة':'i-arrow-left','اقرأ المتطلبات':'i-info','تجهيز':'i-check','اقرأ في المصحف':'i-book','احفظ':'i-bookmark','التفسير':'i-book','حفظ الملاحظة':'i-bookmark','حذف':'i-close'}[text];if(symbol)b.dataset.uiIcon=symbol;b.addEventListener('click',fn);return b;}
   function link(text,url){const a=el('a','source-link',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
   function title(text){$('toolDetail').toggleAttribute('data-chat',text==='مساعد الحفظ والبحث');$('toolDetailTitle').textContent=text;$('toolDetailBody').replaceChildren();if(!$('toolDetail').open)$('toolDetail').showModal();return $('toolDetailBody');}
   function selectionForm(body,callback,{range=false}={}){
@@ -8146,7 +8241,7 @@ const lastKey=scope+'.reading-position.v2';
     const searchKey=text=>L.normalize(text).toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu,''),query=searchKey($('toolsSearch').value),category=$('toolsCategory').value,status=$('toolsStatus').value;
     const translated=text=>window.QuranI18n?.translate(text)||'';
     const matches=all.filter(x=>(!category||category==='all'||x.category===category)&&(status==='all'||x.status===status)&&(!query||searchKey(x.title+' '+x.benefit+' '+translated(x.title)+' '+translated(x.benefit)).includes(query)));
-    $('toolsCount').textContent=num(ready.length)+' أدوات متاحة · '+num(proposals.length)+' اقتراحًا للتطوير · '+num(matches.length)+' نتيجة';
+    $('toolsCount').textContent=num(matches.length)+' نتيجة';
     const frag=document.createDocumentFragment();
     for(const f of matches){const card=el('article','tool-card');card.dataset.status=f.status;if(f.tool)card.dataset.tool=f.tool;card.append(el('span','tool-category',f.category),el('h3','tool-title',f.title),el('p','',f.benefit),el('span','tool-status',f.status==='ready'?'متاحة الآن':'فكرة تطوير · '+(research.statusLabels[f.implementationStatus]||'مقترحة')),btn(f.status==='ready'?'افتح الأداة':'اقرأ المتطلبات',()=>f.status==='ready'?openTool(f.tool):showProposal(f)));frag.append(card);}
     if(!matches.length)frag.append(el('p','empty-state','لا توجد أدوات بهذه المطابقة.'));$('toolsGrid').replaceChildren(frag);
@@ -9447,19 +9542,7 @@ const lastKey=scope+'.reading-position.v2';
   readingLight.addEventListener('input',()=>document.documentElement.style.setProperty('--reading-light',String(Number(readingLight.value)/100)));readingLight.addEventListener('change',()=>H.applyPresentation({readingBrightness:Number(readingLight.value)}));wakeToggle.addEventListener('change',()=>H.applyPresentation({keepAwake:wakeToggle.checked}));
   document.addEventListener('quran:presentation',syncLighting);document.addEventListener('quran:view',updateWake);document.addEventListener('visibilitychange',updateWake);window.addEventListener('pagehide',releaseWake);syncLighting();
   const lightingButton=A.el('button','chip-button','الإضاءة');lightingButton.type='button';lightingButton.id='quickLighting';lightingButton.addEventListener('click',()=>{const dlg=$('settingsDialog');if(!dlg.open)dlg.showModal();section.scrollIntoView({block:'start',behavior:'instant'});readingLight.focus({preventScroll:true});});document.querySelector('.reading-tools')?.append(lightingButton);
-  const enhanced=new WeakSet();
-  function enhance(dialog){
-    if(enhanced.has(dialog))return;enhanced.add(dialog);
-    const header=dialog.querySelector('.dialog-header');if(!header)return;
-    const up=A.el('button','dialog-scroll-top','↑');up.type='button';up.title='العودة إلى أعلى النافذة';up.setAttribute('aria-label','العودة إلى أعلى النافذة');up.hidden=true;header.append(up);
-    let scroller=dialog,frame=0;
-    const update=()=>{frame=0;up.hidden=scroller.scrollTop<180;};
-    dialog.addEventListener('scroll',event=>{if(event.target instanceof Element){scroller=event.target;if(!frame)frame=requestAnimationFrame(update);}},{passive:true,capture:true});
-    up.addEventListener('click',()=>{scroller.scrollTo({top:0,behavior:document.body.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
-    new MutationObserver(()=>{if(dialog.open){scroller=dialog;update();}else if(frame){cancelAnimationFrame(frame);frame=0;}}).observe(dialog,{attributes:true,attributeFilter:['open']});
-  }
-  document.querySelectorAll('dialog').forEach(enhance);
-  new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1){if(n.matches('dialog'))enhance(n);n.querySelectorAll?.('dialog').forEach(enhance);}}).observe(document.body,{childList:true});
+
   window.QuranComfort={sync};
 })();
 
@@ -11641,6 +11724,7 @@ const lastKey=scope+'.reading-position.v2';
     let order=0;
     for(const b of drawer.querySelectorAll('.reference-drawer-item:not([hidden])'))b.style.setProperty('--item-delay',Math.min(order++*27,210)+'ms');
     drawer.showModal();
+    drawer.scrollTo({top:0,behavior:'instant'});
     menu.setAttribute('aria-expanded', 'true');
     closeButton.focus({preventScroll: true});
   });
@@ -11862,24 +11946,13 @@ const lastKey=scope+'.reading-position.v2';
     marker.style.setProperty('--marker-x', selected.left - track.left - tabs.clientLeft + 'px');
     marker.style.setProperty('--marker-width', selected.width + 'px');
   }
-  let running = [];
-  function animateView(view) {
-    for (const animation of running) animation.cancel();
-    running = [];
+  function syncView(view) {
     for (const item of mainEntries) {
       if (item.view === view) item.button.setAttribute('aria-current', 'page');
       else item.button.removeAttribute('aria-current');
     }
     if (view === 'home') { updateHome(); refreshShelf(); }
     positionMarker();
-    if (reduced() || document.documentElement.classList.contains('tariq-switch')) return;
-    const sections = view === 'home' ? [...pane.children].slice(0, 5)
-      : view === 'listen' ? [...document.querySelectorAll('.main-content > .listen-only:not(#reciterPanel,.noor-listenbar)')].slice(0, 3)
-      : [byId({read:'reading', memorize:'memorize', voice:'voice', tools:'tools'}[view] + 'Pane')].filter(Boolean);
-    running = sections.map((node, index) => node.animate(
-      [{opacity: 0, transform: 'translateY(18px)'}, {opacity: 1, transform: 'translateY(0)'}],
-      {duration: 400, delay: index * 34, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards'}
-    ));
   }
 
   // Tool-to-tool navigation reuses one native dialog. Animate its new content once per frame.
@@ -11896,7 +11969,7 @@ const lastKey=scope+'.reading-position.v2';
   }
   function respectMotion() {
     if (!reduced()) return;
-    for (const animation of [...motionAnimations, ...running]) animation.cancel();
+    for (const animation of motionAnimations) animation.cancel();
   }
   prefersReduced.addEventListener('change', respectMotion);
   document.addEventListener('quran:presentation', respectMotion);
@@ -11937,26 +12010,25 @@ const lastKey=scope+'.reading-position.v2';
   }
   const stateObserver = new MutationObserver(() => {
     if (reduced()) {
-      for (const animation of running) animation.cancel();
       tabs.classList.remove('reference-marker-ready');
     }
     updateTheme();
   });
   stateObserver.observe(body, {attributeFilter:['data-theme','class']});
   new ResizeObserver(() => positionMarker(false)).observe(tabs);
-  document.addEventListener('quran:view', event => animateView(event.detail));
+  document.addEventListener('quran:view', event => syncView(event.detail));
   document.addEventListener('quran:language', localizedLabels);
   document.addEventListener('quran:reader-library', refreshShelf);
   byId('journeyDialog').addEventListener('close', updateHome);
   byId('welcomeDialog').addEventListener('close', () => {
-    if (app.getState().view === 'home') animateView('home');
+    if (app.getState().view === 'home') syncView('home');
   });
   const journeyKey = learning.scope + '.reading-journey.v1';
   window.addEventListener('storage', event => { if (event.key === journeyKey) updateHome(); });
   body.classList.add('reference-interface');
   updateTheme();
   localizedLabels();
-  animateView(app.getState().view);
+  syncView(app.getState().view);
 })();
 
 /*! adhan 4.4.6 | https://registry.npmjs.org/adhan/-/adhan-4.4.6.tgz | MIT
@@ -12041,7 +12113,7 @@ SOFTWARE.
   filter.setAttribute('aria-label',filter.placeholder);filter.id='indexSearch';
   find.append(icon('search'),filter);navTitle.append(title,counter);
   const grid=el('div','noor-grid');grid.id='noorList';
-  const more=button('secondary-button noor-expand','المزيد','layers',()=>{limit+=18;draw(false,true)});
+  const more=button('secondary-button noor-expand','المزيد','layers',()=>{limit+=18;draw(true)});
   const parts=JSON.parse($('pages-data').textContent).juzs;
   window.QuranIndex={parts};
   const pinKey=H.scope+'.pinned-surahs';
@@ -12051,7 +12123,7 @@ SOFTWARE.
   }
   let pins=stored(),mode='chapters',limit=12;
   for(const [id,label] of [['chapters','السور'],['parts','الأجزاء'],['saved','المثبّتة']]){
-    const b=button('noor-segment',label,null,()=>{mode=id;limit=12;filter.value='';draw(true);});
+    const b=button('noor-segment',label,null,()=>{mode=id;limit=12;filter.value='';draw();});
     b.dataset.mode=id;b.setAttribute('aria-controls',grid.id);seg.append(b);
   }
   tools.append(seg,find);index.append(navTitle,tools,grid,more);
@@ -12060,7 +12132,7 @@ SOFTWARE.
   function pinLabel(b,s){
     b.setAttribute('aria-pressed',String(pins.has(s.id)));titled(b,t('تثبيت السورة')+' · '+s.name);
   }
-  function draw(animate=false,advance=false){
+  function draw(advance=false){
     for(const b of seg.children)b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
     const query=fold(filter.value).replace(/^(?:سوره|الجزء|جزء)\s+/,'');
     const data=mode==='parts'?parts:mode==='saved'?Q.filter(s=>pins.has(s.id)):Q;
@@ -12096,7 +12168,6 @@ SOFTWARE.
     if(!rows.length)frag.append(el('p','noor-empty',mode==='saved'&&!pins.size?'ثبّت سورة من الفهرس لتظهر هنا.':'لا توجد نتائج'));
     grid.replaceChildren(frag);more.hidden=rows.length<=max;
     if(advance)grid.children[limit-18]?.querySelector('button')?.focus({preventScroll:true});
-    if(animate)motion(grid);
   }
   draw();
   filter.addEventListener('input',()=>{limit=12;draw()});
@@ -12106,10 +12177,7 @@ SOFTWARE.
   $('referenceDrawerMain').append(button('reference-drawer-item','فهرس المصحف','library',()=>{$('referenceDrawer').close();toIndex();}));
   const sectionBar=one('.content-toolbar');
   const where=button('noor-where','فهرس المصحف','library',toIndex);sectionBar.prepend(where);
-  const jump=button('noor-top',null,'go',()=>{main.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});main.focus({preventScroll:true});});
-  jump.setAttribute('aria-label','العودة للأعلى');jump.hidden=true;main.append(jump);
-  function onScroll(){jump.hidden=!!document.body.dataset.catalog||main.scrollTop<Math.max(440,main.clientHeight*.95);}
-  main.addEventListener('scroll',onScroll,{passive:true});
+
   // Reciters and chapters are adjacent destinations, even on a small screen.
   const chapterLink=one('.reciter-surah-link'),reciters=$('reciterPanel');
   const chooser=el('div','noor-listenbar listen-only');
@@ -12181,7 +12249,6 @@ SOFTWARE.
     where.hidden=view==='home';audioJump.hidden=true;
     if(view==='home'){today();draw();}
     if(view==='read')toggleTrack();
-    onScroll();
   }
   document.addEventListener('quran:view',e=>refresh(e.detail));
   document.addEventListener('quran:language',()=>{today();draw();});
@@ -12206,18 +12273,16 @@ SOFTWARE.
   }
 /* زر الصعود والنزول مع حلقة تقدّم. لا يحتاج أي مكتبة. */
 function smartScroll(scroller, {enabled = () => true, reduced = () => false,
-  watch = [], labels = () => ['إلى نهاية القائمة','إلى بداية القائمة']} = {}) {
+  watch = [], obstacle = null, labels = () => ['إلى نهاية القائمة','إلى بداية القائمة']} = {}) {
   const button = document.createElement('button');
   button.className = 'tariq-scroll';
   button.type = 'button';
   button.hidden = true;
-  if (scroller.id) button.setAttribute('aria-controls', scroller.id);
   button.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">'+
     '<circle cx="24" cy="24" r="21.5"/>'+
     '<circle class="tariq-fill" cx="24" cy="24" r="21.5" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/>'+
     '<path d="M24 15V33M16 25L24 33L32 25"/></svg>';
   const ring = button.querySelector('.tariq-fill');
-  document.body.append(button);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const off = [];
   function on(obj, name, listener, options) {
@@ -12254,10 +12319,22 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
       button.title = label;
       button.setAttribute('aria-label', label);
     }
-    const left = Math.max(8, Math.round(box.left + 10));
-    const bottom = Math.max(8, Math.round(innerHeight - box.bottom + 18));
-    if (button.style.left !== left+'px') button.style.left = left+'px';
-    if (button.style.bottom !== bottom+'px') button.style.bottom = bottom+'px';
+    const position = (prop, value) => {
+      const px = Math.round(value)+'px';
+      if (button.style[prop] !== px) button.style[prop] = px;
+    };
+    if (mount === document.body) {
+      const left = Math.max(8, box.left + 10);
+      let edge = Math.min(box.bottom, window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight);
+      const player = obstacle?.getBoundingClientRect();
+      if (player && player.width && player.left < left+52 && player.right > left && player.top < edge && player.bottom > edge-70)
+        edge = player.top;
+      position('left', left);
+      position('bottom', Math.max(8,innerHeight-edge+16));
+    } else if (mount.localName === 'dialog' && mount.id !== 'referenceDrawer') {
+      const offset = mount === scroller ? 0 : scroller.offsetTop;
+      position('top', mount.scrollTop + offset + scroller.clientHeight - 60);
+    }
     const hidden = end <= 4 || box.height < 118 ||
       (scroller.scrollTop < Math.min(85, end * .15) && running === null);
     if (hidden && document.activeElement === button) scroller.focus({preventScroll:true});
@@ -12293,8 +12370,16 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
     }
     spin = requestAnimationFrame(tick);
   }
-  on(button, 'click', () => jump());
-  on(scroller, 'scroll', refresh, {passive:true});
+  on(button, 'click', () => {
+    if (scroller === main) window.QuranReaderScroll?.stop();
+    if (running === null) {
+      cancelAnimationFrame(frame);
+      paint();
+    }
+    jump(running === null ? up : !running);
+  });
+  on(document, 'scroll', event => {if (event.target === scroller) refresh();}, {capture:true,passive:true});
+  on(window, 'pagehide', interrupt);
   for (const key of ['wheel','touchstart','pointerdown','keydown']) {
     on(document, key, e => {
       const activating = key === 'keydown' && (e.key === 'Enter' || e.key === ' ');
@@ -12308,15 +12393,40 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
   if (window.visualViewport) on(visualViewport,'resize',refresh,{passive:true});
   if (motion.addEventListener) on(motion,'change',refresh);
   const resize = window.ResizeObserver ? new ResizeObserver(refresh) : null;
-  for (const node of [scroller, ...watch]) if (node) resize?.observe(node);
-  refresh();
-  return {button, refresh, jump, stop:interrupt, destroy() {
-    stop(); cancelAnimationFrame(frame);resize?.disconnect();
+  const content = new MutationObserver(records => {
+    if (records.some(r => r.target !== button)) refresh();
+  });
+  let mount = null;
+  function bind(area, parent, observed = []) {
+    if (area !== scroller || mount !== parent || button.parentNode !== parent) {
+      stop();
+      resize?.disconnect();
+      content.disconnect();
+      button.hidden = true;
+      up = false;
+      previous = -1;
+      scroller = area;
+      mount = parent;
+      if (!area.id) area.id = parent.id + '-scroll-area';
+      button.setAttribute('aria-controls', area.id);
+      button.removeAttribute('style');
+      if (parent !== button.parentNode) parent.append(button);
+      for (const node of [area, ...observed]) if (node) resize?.observe(node);
+      if (parent.localName === 'dialog') {
+        resize?.observe(parent);
+        for (const item of area.children) if (item !== button) resize?.observe(item);
+        content.observe(area, {childList:true,subtree:true,attributeFilter:['hidden']});
+      }
+    }
+    refresh();
+  }
+  bind(scroller, document.body, watch);
+  return {button, refresh, jump, bind, get area(){return scroller;}, stop:interrupt, destroy() {
+    stop(); cancelAnimationFrame(frame);resize?.disconnect();content.disconnect();
     for (const remove of off) remove();
     button.remove();
   }};
 }
-
   // Compact reader and surah screens reuse the actual search, audio and data controls.
   const catalogScreen=(()=>{
     const head=one('.app-header'),actions=one('.header-actions'),searchRow=one('.reference-search');
@@ -12347,10 +12457,49 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
     let mode='';
     const clean=()=>!!mode&&document.body.dataset.view==='listen';
     const arrowLabels={ar:['إلى نهاية القائمة','إلى بداية القائمة'],en:['End of list','Start of list'],tr:['Listenin sonu','Listenin başı'],fr:['Fin de la liste','Début de la liste'],ru:['В конец списка','В начало списка']};
+    const pageLabels={
+      ar:['إلى أسفل الصفحة','إلى أعلى الصفحة'],en:['End of page','Start of page'],
+      tr:['Sayfa sonu','Sayfa başı'],fr:['Fin de page','Début de page'],ru:['В конец страницы','В начало страницы']
+    };
+    const dock=$('readerScrollTools'),footer=one('.audio-footer');
     const scroller=smartScroll(main,{
-      enabled:clean,reduced,watch:[list,grid,panel,head,one('.audio-footer')],
-      labels:()=>arrowLabels[window.QuranI18n.getLanguage()]||arrowLabels.en
+      reduced,obstacle:footer,
+      labels:()=>{
+        const dict=clean()&&scroller.area===main?arrowLabels:pageLabels;
+        return dict[window.QuranI18n.getLanguage()]||dict.en;
+      }
     });
+    // Native dialogs are in the top layer. Only the last open one owns the control.
+    const stack=[...document.querySelectorAll('dialog[open]')];
+    const watched=[list,grid,panel,head,footer,dock,...main.children];
+    let lastView='',owner=null;
+    function bindActive(){
+      const dialog=stack[stack.length-1];
+      const view=document.body.dataset.view;
+      const area=dialog?(dialog.querySelector(':scope > .dialog-body, :scope > .template-grid, :scope > .portrait-figure, :scope > .page-zoom-viewport')||dialog):main;
+      const parent=dialog||(view==='read'&&!dock?.hidden&&dock)||document.body;
+      const key=view+'/'+mode;
+      const changed=owner!==area||key!==lastView;
+      if(changed)scroller.stop();
+      scroller.bind(area,parent,area===main?watched:[]);
+      if(!changed)return;
+      owner=area;lastView=key;
+      document.dispatchEvent(new CustomEvent('tariq:surface'));
+    }
+    new MutationObserver(records=>{
+      for(const {target} of records){
+        if(target.localName!=='dialog')continue;
+        const i=stack.indexOf(target);
+        if(i!==-1)stack.splice(i,1);
+        if(target.open)stack.push(target);
+      }
+      bindActive();
+    }).observe(document.body,{subtree:true,attributeFilter:['open']});
+    if(dock)new MutationObserver(bindActive).observe(dock,{attributeFilter:['hidden']});
+    for(const event of ['quran:view','quran:presentation'])document.addEventListener(event,bindActive);
+    for(const event of ['quran:selection','quran:catalog-step','quran:before-change'])document.addEventListener(event,scroller.stop);
+    window.addEventListener('popstate',scroller.stop);
+    bindActive();
     function syncPlayer(){
       document.body.classList.toggle('gallery-idle',clean()&&!audio.getAttribute('src')&&audio.paused&&document.body.dataset.playerMode==='docked');
       scroller.refresh();
@@ -12406,7 +12555,7 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
         if(searchRow.previousSibling!==place)place.after(searchRow);
       }
       options(false,false);
-      localize();syncPlayer();onScroll();
+      localize();syncPlayer();bindActive();
     }
     function change(to){
       if(!clean()||mode===to)return;
@@ -12480,7 +12629,7 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
     chapterLink.addEventListener('click',chapterAction,true);
     audioJump.addEventListener('click',chapterAction,true);
     localize();
-    return {apply,revealChoice,rememberChoice,restoreChoice,get mode(){return mode;}};
+    return {apply,revealChoice,rememberChoice,restoreChoice,get mode(){return mode;},get surface(){return scroller.area;}};
   })();
 
 // Keep related destinations together in keyboard and reading order.
@@ -12490,13 +12639,7 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
     desk.append(index,extras);
     extras.append(featured,bookPanel);
 
-    const brand=one('.app-header .brand');
-    function placeTop(){
-      const target=document.body.dataset.view==='read'?main:brand;
-      if(jump.parentElement!==target)target.append(jump);
-    }
-    document.addEventListener('quran:view',placeTop);
-    placeTop();
+
     const local=$('voicePane').querySelector('aside.stack');
     local.tabIndex=-1;
     const shortcut=button('secondary-button noor-recordings','التسجيل المحلي','record',()=>showAt(local));
@@ -12557,7 +12700,7 @@ function smartScroll(scroller, {enabled = () => true, reduced = () => false,
         const edge=chooser.getBoundingClientRect().bottom+28;
         const next=chapters.getBoundingClientRect().top<=edge?chooseAudio:
           selection.getBoundingClientRect().top<=edge?recording:chooseReciter;
-        updateMeter(next,edge-28,main.getBoundingClientRect().bottom);
+        updateMeter(next);
         if(next===selectedLink)return;
         selectedLink?.removeAttribute('aria-current');
         next.setAttribute('aria-current','location');selectedLink=next;
@@ -12663,12 +12806,11 @@ SOFTWARE.
  */
     var TariqMotion=(()=>{var G=Object.defineProperty;var Oe=Object.getOwnPropertyDescriptor;var we=Object.getOwnPropertyNames;var Fe=Object.prototype.hasOwnProperty;var Ne=(t,e)=>{for(var o in e)G(t,o,{get:e[o],enumerable:!0})},Re=(t,e,o,r)=>{if(e&&typeof e=="object"||typeof e=="function")for(let i of we(e))!Fe.call(t,i)&&i!==o&&G(t,i,{get:()=>e[i],enumerable:!(r=Oe(e,i))||r.enumerable});return t};var ke=t=>Re(G({},"__esModule",{value:!0}),t);var je={};Ne(je,{animate:()=>te,stagger:()=>ee});var D=class{constructor(e){this.stop=()=>{for(let r of this.animations)r.stop()};let o=new Set;for(let r of e)r&&o.add(r.grouped||r);this.animations=[...o]}get finished(){return Promise.all(this.animations.map(e=>e.finished))}getAll(e){return this.animations[0][e]}attachTimeline(e){let o=this.animations.map(r=>r.attachTimeline(e));return()=>{o.forEach((r,i)=>{r&&r(),this.animations[i].stop()})}}get time(){return this.getAll("time")}set time(e){for(let o of this.animations)o.time=e}get speed(){return this.getAll("speed")}set speed(e){for(let o of this.animations)o.speed=e}get state(){return this.getAll("state")}get startTime(){return this.getAll("startTime")}get duration(){return ae(this.animations,"duration")}get iterationDuration(){return ae(this.animations,"iterationDuration")}play(){for(let e of this.animations)e.play()}pause(){for(let e of this.animations)e.pause()}cancel(){for(let e of this.animations)e.cancel()}complete(){for(let e of this.animations)e.complete()}};function ae(t,e){let o=0;for(let r=0;r<t.length;r++){let i=t[r][e];i!==null&&i>o&&(o=i)}return o}var b=class extends D{then(e,o){return this.finished.finally(e).then(()=>{})}};var W={};function _(t){let e;return()=>(e===void 0&&(e=t()),e)}var x=t=>t;var T=t=>t*1e3,E=t=>t/1e3;var z=(t,e,o)=>t*(3*(1-t)*((1-t)*e+t*o)+t*t);function d(t,e,o,r){return t===e&&o===r?x:i=>{let a=0,m=1,n=i;for(let p=0;;p++){n>=a&&n<=m||(n=(a+m)/2);let s=z(n,t,o)-i;if(s*s<1e-28||p===40)break;s>0?m=n:a=n,n-=s*1e-7/(z(n+1e-7,t,o)-i-s)}return z(n,e,r)}}var P=t=>e=>e<=.5?t(2*e)/2:(2-t(2*(1-e)))/2;var I=t=>e=>1-t(1-e);var K=d(.33,1.53,.69,.99),v=I(K),se=P(v);var me=t=>t>=1?1:(t*=2)<1?.5*v(t):.5*(2-Math.pow(2,-10*(t-1)));var B=t=>1-Math.sin(Math.acos(t)),pe=I(B),fe=P(B);var le=d(.42,0,1,1),ce=d(0,0,.58,1),ue=d(.42,0,.58,1);var A=t=>Array.isArray(t)&&typeof t[0]=="number";var Ce={linear:x,easeIn:le,easeInOut:ue,easeOut:ce,circIn:B,circInOut:fe,circOut:pe,backIn:v,backInOut:se,backOut:K,anticipate:me},Le=t=>typeof t=="string",j=t=>{if(A(t)){typeof process<"u";let[e,o,r,i]=t;return d(e,o,r,i)}else if(Le(t))return typeof process<"u",Ce[t];return t};var S={delta:0,timestamp:0,isProcessing:!1};var O;function Ge(){O=void 0}var q={now:()=>(O===void 0&&q.set(S.isProcessing||W.useManualTiming?S.timestamp:performance.now()),O),set:t=>{O=t,queueMicrotask(Ge)}};var w=t=>t.startsWith("--");function de(t,e,o){w(e)?t.style.setProperty(e,o):t.style[e]=o}var xe=(t,e,o)=>t.animate(e,o);function he(t,{repeat:e,repeatType:o="loop"},r,i=1){let a,m,n=0;for(let l=0;l<t.length;l++){let f=t[l];f!==null&&(n++||(a=f),m=f)}let s=i<0||e&&o!=="loop"&&e%2===1?0:n-1;return!s||r===void 0?s?m:a:r}var ge=(t,e,o=10)=>{let r="",i=Math.max(Math.round(e/o),2);for(let a=0;a<i;a++)r+=Math.round(t(a/(i-1))*1e4)/1e4+", ";return`linear(${r.substring(0,r.length-2)})`};function We(t,e){return{kind:t,animation:e,timestamp:q.now(),frameTimestamp:S.timestamp,frameIsProcessing:S.isProcessing}}function ye(t,e,o){let r=globalThis.__MOTION_INSPECT__;if(r)try{r({...We("animation-start",t),options:o?{...e,...o}:e})}catch{}}var F=class{constructor(){this.isResolved=!1}get finished(){return this._finished||(this._finished=this.isResolved?Promise.resolve():new Promise(e=>{this._resolve=e}))}updateFinished(){this._finished=this._resolve=void 0,this.isResolved=!1}notifyFinished(){this.isResolved=!0,this._resolve?.()}then(e,o){return this.finished.then(e,o)}};var h=([t,e,o,r])=>`cubic-bezier(${t}, ${e}, ${o}, ${r})`;var $={linear:"linear",ease:"ease",easeIn:"ease-in",easeOut:"ease-out",easeInOut:"ease-in-out",circIn:h([0,.65,.55,1]),circOut:h([.55,0,1,.45]),backIn:h([.31,.01,.66,-.59]),backOut:h([.33,1.53,.69,.99])};var Te={};function N(t,e){let o=_(t);return()=>Te[e]??o()}var R=N(()=>{try{document.createElement("div").animate({opacity:0},{easing:"linear(0, 1)"})}catch{return!1}return!0},"linearEasing");var Se=N(()=>window.ScrollTimeline!==void 0,"scrollTimeline");function H(t){for(let e=1;e<t.length;e++)t[e]??(t[e]=t[e-1])}function U(t,e){if(t)return typeof t=="function"?R()?ge(t,e):"ease-out":A(t)?h(t):Array.isArray(t)?t.map(o=>U(o,e)||$.easeOut):$[t]}function Ve(t,e,o,{delay:r=0,duration:i=300,repeat:a=0,repeatType:m,ease:n="easeOut",times:p}={},s){let l={[e]:o};p&&(l.offset=p);let f=U(n,i);Array.isArray(f)&&(l.easing=f);let c={delay:r,duration:i,easing:Array.isArray(f)?"linear":f,fill:"both",iterations:a+1,direction:m==="reverse"?"alternate":"normal"};return s&&(c.pseudoElement=s),xe(t,l,c)}function be(t){return typeof t=="function"&&"applyToOptions"in t}function Ee({type:t,...e}){return be(t)&&R()?t.applyToOptions(e):(e.duration??(e.duration=300),e.ease??(e.ease="easeOut"),e)}var M=class extends F{constructor(e){if(super(),this.finishedTime=null,this.isStopped=!1,this.manualStartTime=null,!e)return;let{element:o,name:r,keyframes:i,pseudoElement:a,allowFlatten:m=!1,finalKeyframe:n,onComplete:p}=e;this.isPseudoElement=!!a,this.allowFlatten=m,this.options=e,typeof process<"u";let s=Ee(e);this.animation=Ve(o,r,i,s,a),s.autoplay===!1&&this.animation.pause(),this.animation.onfinish=this.onFinish=()=>{if(this.animation.onfinish=null,this.finishedTime=this.time,!a){let l=he(i,this.options,n,this.speed);this.updateMotionValue?.(l),de(o,r,l),this.animation.cancel()}p?.(),this.notifyFinished()},ye(this,e,s)}play(){this.isStopped||(this.manualStartTime=null,this.animation.onfinish=this.onFinish,this.animation.play(),this.state==="finished"&&this.updateFinished())}pause(){this.animation.pause()}complete(){this.isStopped||(this.animation.onfinish=this.onFinish),this.animation.finish?.()}cancel(){this.animation.onfinish=null;try{this.animation.cancel()}catch{}}stop(){this.isStopped||(this.isStopped=!0,!(this.state==="idle"||this.finishedTime!==null)&&(this.updateMotionValue?this.updateMotionValue():this.commitStyles(),this.isPseudoElement||this.cancel()))}commitStyles(){let e=this.options?.element;!this.isPseudoElement&&e?.isConnected&&this.animation.commitStyles?.()}get duration(){let e=this.animation.effect?.getComputedTiming?.().duration||0;return E(Number(e))}get iterationDuration(){let{delay:e=0}=this.options||{};return this.duration+E(e)}get time(){return E(Number(this.animation.currentTime)||0)}set time(e){let o=this.finishedTime!==null;this.manualStartTime=null,this.finishedTime=null,this.animation.currentTime=T(e),o&&(this.animation.pause(),this.updateFinished())}get speed(){return this.animation.playbackRate}set speed(e){e<0&&(this.finishedTime=null),this.animation.playbackRate=e}get state(){return this.finishedTime!==null?"finished":this.animation.playState}get startTime(){return this.manualStartTime??Number(this.animation.startTime)}set startTime(e){this.manualStartTime=this.animation.startTime=e}attachTimeline({timeline:e,onAttach:o,observe:r}){return this.allowFlatten&&this.animation.effect?.updateTiming({easing:"linear"}),this.animation.onfinish=this.onFinish=null,e&&Se()?(this.animation.timeline=e,o?.(this.animation),x):r(this)}};var ve=new WeakMap,Y=(t,e="")=>`${t}:${e}`;function Z(t){let e=ve.get(t);return e||(e=new Map,ve.set(t,e)),e}function Ae(t,e){if(t?.inherit&&e){let{inherit:o,...r}=t;return{...e,...r}}return t}function J(t,e){let o=t?.[e]??t?.default??t;return o!==t?Ae(o,t):o}var Me=new Set(["borderWidth","borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","borderRadius","borderTopLeftRadius","borderTopRightRadius","borderBottomRightRadius","borderBottomLeftRadius","width","maxWidth","height","maxHeight","top","right","bottom","left","inset","insetBlock","insetBlockStart","insetBlockEnd","insetInline","insetInlineStart","insetInlineEnd","padding","paddingTop","paddingRight","paddingBottom","paddingLeft","paddingBlock","paddingBlockStart","paddingBlockEnd","paddingInline","paddingInlineStart","paddingInlineEnd","margin","marginTop","marginRight","marginBottom","marginLeft","marginBlock","marginBlockStart","marginBlockEnd","marginInline","marginInlineStart","marginInlineEnd","fontSize","backgroundPositionX","backgroundPositionY"]);function Q(t,e){for(let o=0;o<t.length;o++)typeof t[o]=="number"&&Me.has(e)&&(t[o]=t[o]+"px")}var De={};function X(t,e,o){if(t==null)return[];if(t instanceof EventTarget)return[t];if(typeof t=="string"){let r=e?e.current:De.current?.root||document,i=o?.[t]??r.querySelectorAll(t);return i?Array.from(i):[]}return Array.from(t).filter(r=>r!=null)}function k(t,e){let o=window.getComputedStyle(t);return w(e)?o.getPropertyValue(e):o[e]}function ee(t=.1,{startDelay:e=0,from:o=0,ease:r,grid:i}={}){let a={};return(m,n)=>{let p=a[n];if(!p){let[f,c]=i||[1/0,1],g=Math.min(f,n)-1,y=Math.max(c,Math.ceil(n/f))-1,V=typeof o=="number",oe=o==="first"?0:o==="last"?1:.5,Ie=V?o%f:g*oe,Be=V?Math.floor(o/f):y*oe;p=a[n]=[];for(let u=0;u<n;u++){let C=u%f,L=Math.floor(u/f),re=Math.min(C,g-C),ie=Math.min(L,y-L);if(o==="random"){let ne=Math.random()*(u+1)|0;p[u]=p[ne],p[ne]=u}else p[u]=o==="edges"?Math.min(g?re:ie,y?ie:re):Math.hypot(C-Ie,L-Be)}p.push(i?Math.max(...p):n)}let s=t*p[m],l=t*p[n];return r&&l&&(s=j(r)(s/l)*l),e+s}}function Pe(t,e,o,r){let i=[];return _e(i,t,e,o,r),ze(i)}function _e(t,e,o,r,i){if(e==null)return;let a=X(e,i),m=a.length;typeof process<"u";for(let n=0;n<m;n++){let p=a[n],s={...r};typeof s.delay=="function"&&(s.delay=s.delay(n,m));for(let l in o){let f=o[l];Array.isArray(f)||(f=[f]);let c={...J(s,l)};c.duration&&(c.duration=T(c.duration)),c.delay&&(c.delay=T(c.delay));let g=Z(p),y=Y(l,c.pseudoElement||""),V=g.get(y);V&&V.stop(),t.push({map:g,key:y,unresolvedKeyframes:f,options:{...c,element:p,name:l,allowFlatten:!s.type&&!s.ease}})}}}function ze(t){for(let o=0;o<t.length;o++){let{unresolvedKeyframes:r,options:i}=t[o],{element:a,name:m,pseudoElement:n}=i;!n&&r[0]===null&&(r[0]=k(a,m)),H(r),Q(r,m),!n&&r.length<2&&r.unshift(k(a,m)),i.keyframes=r}let e=[];for(let o=0;o<t.length;o++){let{map:r,key:i,options:a}=t[o],m=new M(a);r.set(i,m),m.finished.finally(()=>r.delete(i)),e.push(m)}return e}var Ke=t=>{function e(o,r,i){return new b(Pe(o,r,i,t))}return e},te=Ke();return ke(je);})();
 
-// The listening page uses the existing main scroll surface. All controls work without animation.
-(function listeningEffects(){
-  const list=$('reciterList'),grid=$('surahGrid'),title=$('surahIndexHeading');
+// The active page or dialog owns one observer. Controls work independently of animation.
+(function surfaceEffects(){
+  const list=$('reciterList'),title=$('surahIndexHeading');
   const media=matchMedia('(prefers-reduced-motion: reduce)');
-  const isOn=()=>document.body.dataset.view==='listen';
-  const allowed=()=>isOn()&&!document.hidden&&!reduced()&&typeof Element.prototype.animate==='function';
+  const allowed=()=>!document.hidden&&!reduced()&&typeof Element.prototype.animate==='function';
   const batches=new Set();
   const ease=[.2,.74,.22,1];
   function clear(batch){
@@ -12693,113 +12835,90 @@ SOFTWARE.
   }
   const pulse=part=>reveal([part],{transform:['scale(1)','scale(1.14)','scale(1)']},.26);
   const enter=parts=>reveal(parts,{opacity:[.27,1],transform:['translateY(10px)','translateY(0px)']},.28,TariqMotion.stagger(.034));
-  let fastUntil=0,lastY=main.scrollTop,lastTime=performance.now();
-  let seen=new WeakSet(),openedAt=0;
-  function watch(container,selector){
-    let observer;
-    function reset(){
-      if(observer)observer.disconnect();
-      for(const batch of batches)if(batch.nodes.some(n=>!n.isConnected))clear(batch);
-      if(!allowed()||!window.IntersectionObserver)return;
-      const current=observer=new IntersectionObserver(entries=>{
-        if(current!==observer||!allowed())return;
-        const visible=[];
-        for(const entry of entries){
-          const node=entry.target;
-          if(!entry.isIntersecting||!node.isConnected)continue;
-          current.unobserve(node);
-          if(seen.has(node)||node.contains(document.activeElement))continue;
-          seen.add(node);
-          visible.push(node);
-        }
-        if(!visible.length)return;
-        // Never build an animation queue as the user moves quickly past the list.
-        const fast=performance.now()<fastUntil;
-        const listNodes=visible.slice(0,18);
-        if(fast&&listNodes.length<3)return;
-        const stagger=TariqMotion.stagger(fast ? .012 : .042);
-        reveal(listNodes,{opacity:[fast ? .68 : .24,1],transform:[fast?'translateY(6px)':'translateY(16px)','translateY(0px)']},
-          fast ? .18 : .33,(i,count)=>Math.min(fast ? .05 : .17,stagger(i,count)));
-      },{root:main,rootMargin:'-54px 0px 0px 0px'});
-      for(const row of container.querySelectorAll(selector))if(!seen.has(row))current.observe(row);
+  const groups={
+    home:'.home-intro,.daily-deck,.noor-index-tools,.noor-entry,.shelf-reader,.reference-verse,.reference-plan,.reference-featured,.noor-book',
+    listen:'.reader-library-row,.surah-card,.hero.listen-only,.listen-extras,.selection-bar,.section-heading.listen-only,#reciterPanel .panel-heading,#reciterPanel .panel-search,.reciter-quick-filters',
+    read:'.reading-header,.reading-controls,.paper-bar,.reader-scroll-end',
+    memorize:'#memorizePane .pane-header,#memorizePane .card',
+    voice:'#voicePane .pane-header,#voicePane .card',
+    tools:'.tools-toolbar,.tool-card,#toolsPane .pane-header'
+  };
+  const modalRows='.shelf-row,.template-card,.setting-field,.reader-assistant-actions > button,.prayer-row,.lesson-lobby > *, .about-content > section';
+  let root,observer,seen=new WeakSet(),lastTime=0,lastY=0,fastUntil=0;
+  const updates=new MutationObserver(records=>{
+    if(!observer)return;
+    for(const change of records){
+      for(const item of change.removedNodes)observeTree(item,false);
+      for(const item of change.addedNodes)observeTree(item,true);
     }
-    new MutationObserver(changes=>{
-      if(changes.some(c=>[...c.addedNodes,...c.removedNodes].some(n=>n.matches?.(selector))))reset();
-    }).observe(container,{childList:true});
-    return reset;
+  });
+  let selector='';
+  function observeTree(node,add){
+    if(node.nodeType!==1)return;
+    function watch(item){
+      if(!add)observer.unobserve(item);
+      else if(!seen.has(item))observer.observe(item);
+    }
+    if(node.matches(selector))watch(node);
+    else for(const item of node.querySelectorAll(selector))watch(item);
   }
-  const readers=watch(list,'.reader-library-row'),chapters=watch(grid,'.surah-card');
+  function track(){
+    const now=performance.now(),y=root.scrollTop;
+    if(Math.abs(y-lastY)>Math.max(65,(now-lastTime)*2.1)&&now-lastTime<120)fastUntil=now+110;
+    lastY=y;lastTime=now;
+  }
   function sync(){
     stopAll();
-    fastUntil=0;lastY=main.scrollTop;lastTime=performance.now();
-    readers();chapters();
+    updates.disconnect();
+    observer?.disconnect();
+    observer=null;
+    root?.removeEventListener('scroll',track);
+    root=catalogScreen.surface;
+    selector=root===main?groups[document.body.dataset.view]:modalRows;
+    if(!allowed()||!selector||!window.IntersectionObserver)return;
+    fastUntil=0;lastY=root.scrollTop;lastTime=performance.now();
+    root.addEventListener('scroll',track,{passive:true});
+    const current=observer=new IntersectionObserver(entries=>{
+      if(current!==observer||!allowed())return;
+      const visible=[];
+      for(const {target,isIntersecting} of entries){
+        if(!isIntersecting||!target.isConnected)continue;
+        current.unobserve(target);
+        if(seen.has(target))continue;
+        seen.add(target);
+        if(target.contains(document.activeElement)||target.matches(':active'))continue;
+        visible.push(target);
+      }
+      // Cap the delay independently of list length. Never queue rows while flinging.
+      if(!visible.length)return;
+      const fast=performance.now()<fastUntil;
+      if(fast&&visible.length<3)return;
+      const stagger=TariqMotion.stagger(fast ? .012:.042);
+      reveal(visible.slice(0,18),{opacity:[fast ? .72:.32,1],transform:[fast?'translateY(5px)':'translateY(16px)','translateY(0px)']},
+        fast ? .17:.33,(i,count)=>Math.min(fast ? .05:.17,stagger(i,count)));
+    },{root});
+    observeTree(root,true);
+    updates.observe(root,{childList:true,subtree:true});
   }
-  function listenStart(){
-    openedAt=performance.now();seen=new WeakSet();sync();
-    if(!allowed())return;
-    enter([reciters.querySelector('.panel-heading'),reciters.querySelector('.panel-search'),reciters.querySelector('.reciter-quick-filters')]);
-  }
+  let pageSeen=seen;
+  document.addEventListener('quran:before-view',()=>{pageSeen=new WeakSet();stopAll();});
+  document.addEventListener('quran:catalog-step',()=>{pageSeen=new WeakSet();});
+  document.addEventListener('tariq:surface',()=>{
+    seen=catalogScreen.surface===main?pageSeen:new WeakSet();
+    sync();
+  });
   function settle(target){
     for(const batch of batches)if(batch.nodes.some(n=>n.contains(target)))clear(batch);
   }
-  main.addEventListener('pointerdown',event=>settle(event.target),{passive:true});
-  main.addEventListener('focusin',event=>settle(event.target));
+  document.addEventListener('pointerdown',event=>settle(event.target),{passive:true});
+  document.addEventListener('focusin',event=>settle(event.target));
   list.addEventListener('click',event=>{
     const star=event.target.closest('.reader-star');
     if(star&&star.isConnected)pulse(star.querySelector('.icon'));
     const card=event.target.closest('.reciter-item');
     if(card)pulse(card.querySelector('.reciter-medallion'));
   });
-  // Arrow and progress share the same sticky row so they never cover a favourite button.
-  let section=list,up=false,previousValue=-1;
-  const jumpButton=button('library-progress',null,'go',()=>{
-    if(up){
-      goTo(section===grid?title:reciters);
-    }else{
-      const last=section.querySelector(section===grid?'.surah-card:last-of-type':'.reader-library-row:last-of-type');
-      if(!last)return;
-      const target=section===grid?last:last.querySelector('.reciter-item');
-      last.scrollIntoView({block:'end',behavior:'instant'});
-      if(target&&!target.disabled)target.focus({preventScroll:true});
-    }
-  });
-  const ring=document.createElementNS(ns,'svg');
-  ring.setAttribute('viewBox','0 0 44 44');ring.setAttribute('aria-hidden','true');ring.classList.add('library-meter');
-  for(let i=0;i<2;i++){
-    const c=document.createElementNS(ns,'circle');
-    for(const [k,v] of Object.entries({cx:22,cy:22,r:19}))c.setAttribute(k,v);
-    ring.append(c);
-  }
-  const arc=ring.lastElementChild,circumference=2*Math.PI*19;
-  arc.setAttribute('stroke-dasharray',circumference);
-  jumpButton.append(ring);chooser.append(jumpButton);
-  const names={
-    ar:['إلى نهاية القائمة','إلى بداية القائمة'],en:['End of list','Start of list'],
-    tr:['Listenin sonu','Listenin başı'],fr:['Fin de la liste','Début de la liste'],ru:['В конец списка','В начало списка']
-  };
-  function label(){
-    const locale=window.QuranI18n.getLanguage();
-    titled(jumpButton,(names[locale]||names.ar)[up?1:0]);
-  }
-  function meter(next,edge,bottom){
-    if(!isOn())return;
-    const active=next===chooseAudio?grid:list;
-    const box=active.getBoundingClientRect();
-    const available=bottom-edge;
-    const span=box.height-available;
-    const value=span>2?Math.max(0,Math.min(1,(edge-box.top)/span)):0;
-    const quantized=Math.round(value*500);
-    if(previousValue!==quantized){
-      arc.setAttribute('stroke-dashoffset',String(circumference*(1-quantized/500)));
-      previousValue=quantized;
-    }
-    const goUp=value>=.5;
-    if(section!==active||up!==goUp||!jumpButton.hasAttribute('aria-label')){
-      section=active;up=goUp;jumpButton.toggleAttribute('data-up',up);
-      jumpButton.setAttribute('aria-controls',section.id);label();
-    }
-    const disabled=span<=2||next===recording||box.top>bottom;
-    if(jumpButton.disabled!==disabled)jumpButton.disabled=disabled;
+  function meter(next){
     const x=next.offsetLeft-chooseAudio.offsetLeft;
     const key=x+'px';
     if(chooser.style.getPropertyValue('--rail-x')!==key)chooser.style.setProperty('--rail-x',key);
@@ -12815,15 +12934,7 @@ SOFTWARE.
       else enter([node]);
     }
   }
-  main.addEventListener('scroll',()=>{
-    if(!isOn())return;
-    const now=performance.now(),y=main.scrollTop;
-    if(now-openedAt>130&&Math.abs(y-lastY)>Math.max(65,(now-lastTime)*2.1)&&now-lastTime<120)fastUntil=now+110;
-    lastY=y;lastTime=now;
-  },{passive:true});
-  main.addEventListener('pointerdown',()=>{fastUntil=0;},{passive:true});
-  document.addEventListener('quran:view',()=>isOn()?listenStart():sync());
-  document.addEventListener('quran:language',()=>{label();updateSection()});
+  document.addEventListener('quran:language',updateSection);
   document.addEventListener('quran:presentation',sync);
   document.addEventListener('visibilitychange',sync);
   media.addEventListener?.('change',sync);
@@ -13880,7 +13991,9 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
     const back=titled(button('paper-key',null,'arrow-right',()=>move(-1)),'البطاقات السابقة');
     const forward=titled(button('paper-key',null,'arrow-left',()=>move(1)),'البطاقات التالية');
     const pause=titled(button('paper-key',null,'pause',()=>auto(!rotating)),'إيقاف تقليب البطاقات');
-    bar.append(title,launch,direct,back,pause,forward);
+    const deckControls=el('div','daily-controls');
+    deckControls.append(back,pause,forward);
+    bar.append(title,launch,direct,deckControls);
     shortcuts.append(bar,rail);
     function card(id,glyph,text,fn){
       const node=ignore(button('daily-tile',null,null,fn||(()=>{})));
@@ -13888,7 +14001,11 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
       const row=el('span','daily-label'),label=el('span','',text),value=el('strong'),note=el('span','daily-note'),line=el('span','daily-line');
       row.append(icon(glyph),label);node.append(row,value,note,line);
       rail.append(node);
-      return {button:node,label,value,note,paint:f=>line.style.setProperty('--read',Math.max(0,Math.min(1,f)))};
+      return {button:node,label,value,note,paint:f=>{
+        const value=Math.max(0,Math.min(1,f));
+        line.toggleAttribute('data-progress',value>0);
+        line.style.setProperty('--read',value);
+      }};
     }
     const time=card('dailyPrayer','clock','الصلاة');
     const plan=card('dailyPlan','guide','وردي اليوم',()=>J.open());
@@ -14490,13 +14607,13 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
   })();
 (function updates(){
     const current={
-  "build": 2,
-  "version": "1.0.1",
+  "build": 3,
+  "version": "1.0.2",
   "notes": [
-    "صفحة مبسّطة للقرّاء تتيح البحث بالاسم والرقم وفتح فهرس السور والعودة إلى موضعك.",
-    "زر عائم بحلقة تقدّم للصعود والنزول يتوقف عند لمس القائمة، مع دعم تقليل الحركة.",
-    "التبديل بين الروايات عند توفّر أكثر من تسجيل، وتصفية السور المتاحة للقارئ.",
-    "تحسين القائمة الجانبية والنوافذ والانتقالات، واختصار «تسجيلاتي» مع تنبيه قبل مغادرة تسجيل لم يُحفظ."
+    "زر صعود ونزول واحد مع حلقة تقدّم تتبع الصفحة أو النافذة المفتوحة. اضغطه ثانيةً لعكس الاتجاه أو المس الصفحة لإيقاف الحركة.",
+    "داخل المصحف يظهر الزر في شريط القراءة عند الحاجة كي تبقى الآيات واضحة.",
+    "تظهر البطاقات تدريجيًا في صفحات التطبيق، وتخفّ الحركة عند التمرير السريع وتتوقف عند تفعيل تقليل الحركة.",
+    "تصميم جديد لبطاقات اليوم وشريط التنقل وصفحات الحفظ والتسميع والأدوات. افتح الأداة بلمس بطاقتها."
   ]
 };
     const dlg=el('dialog'),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين'),body=el('div','dialog-body');
