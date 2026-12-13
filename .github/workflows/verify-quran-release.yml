@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Apply reader library fix
         run: python3 scripts/fix-reader-library.py
       - name: Check release integrity and entry point

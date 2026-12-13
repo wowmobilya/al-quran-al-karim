@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -12,12 +12,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Apply reader library fix
         run: python3 scripts/fix-reader-library.py
       - name: Verify and prepare public application
@@ -33,14 +36,41 @@ jobs:
           with ZipFile(apk) as archive:
               assert archive.read("assets/quran.html") == Path("quran.html").read_bytes()
           public = Path("public")
+          assert not public.exists() and not public.is_symlink()
+          approved = {
+              "app.webmanifest",
+              "asr/LICENSE",
+              "asr/ORT-LICENSE.txt",
+              "asr/ThirdPartyNotices.txt",
+              "asr/VOICE-LICENSE.txt",
+              "asr/cam.onnx",
+              "asr/model.int8.onnx",
+              "asr/ort-wasm-simd-threaded.wasm",
+              "asr/ort.wasm.bundle.min.mjs",
+              "asr/recognize.js",
+              "asr/split.onnx",
+              "asr/tokens.txt",
+              "downloads/Tariq-Al-Deen.apk",
+              "icon-192.png",
+              "icon-512.png",
+              "index.html",
+              "licenses/adhan-LICENSE.txt",
+              "licenses/athan-source.md",
+              "licenses/motion-LICENSE.txt",
+              "licenses/peer-LICENSE",
+              "quran.html",
+              "sw.js",
+              "version.json",
+          }
           for name in manifest["runtime_files"]:
               src = Path(name)
               assert not src.is_absolute() and ".." not in src.parts
+              assert not src.is_symlink() and src.resolve() == Path.cwd() / src
               raw = src.read_bytes()
               expected = manifest["files"][name]
               assert len(raw) == expected["bytes"], f"Release size mismatch for {name}"
               assert hashlib.sha256(raw).hexdigest() == expected["sha256"], f"Checksum mismatch for {name}"
-              if name in ("quran.html","index.html","sw.js","app.webmanifest","icon-192.png","icon-512.png","version.json",apk) or src.parts[0] in ("asr", "licenses"):
+              if name in approved:
                   dest = public / src
                   dest.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copyfile(src, dest)
@@ -54,15 +84,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify reader library on phone and desktop
         run: node scripts/test-reader-library.mjs
-      - name: Save verified generated source
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add quran.html RELEASE-CHECKSUMS.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'Apply verified reader library update'
-            git push origin HEAD:main
-          fi
+      - name: Check that the reviewed reader was unchanged
+        run: git diff --exit-code --stat -- quran.html RELEASE-CHECKSUMS.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

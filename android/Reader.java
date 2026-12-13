@@ -2,6 +2,10 @@ package com.wowmobilya.tariqaldeen;
 
 import android.Manifest.permission;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -26,7 +30,10 @@ public final class Reader extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String READER = ORIGIN + "/assets/quran.html";
     private static final String PUBLIC = "https://wowmobilya.github.io/al-quran-al-karim/quran.html";
-    private static final int MEDIA = 1, LOCATION = 2, PICK = 3;
+    private static final int MEDIA = 1, LOCATION = 2, PICK = 3, LIVE_ALERT = 4;
+    private static final String LIVE_CHANNEL = "live_lesson";
+    private final int noticeId = System.identityHashCode(this);
+    private boolean liveEnabled, waitingLiveGrant, liveRationale, posted;
     private WebView web;
     private boolean resumed;
     private Opening opening;
@@ -135,7 +142,7 @@ public final class Reader extends Activity {
         String url = intent.getDataString();
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && url != null && url.startsWith(PUBLIC)) {
             String fragment = url.substring(PUBLIC.length());
-            if (fragment.matches("#room=[0-9a-f]{32}")) return fragment;
+            if (fragment.matches("#(?:room=[0-9a-f]{32}|host|live)")) return fragment;
         }
         return "";
     }
@@ -260,6 +267,10 @@ public final class Reader extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                // An opt-in belongs only to the current document and lesson.
+                cancelLiveAlert(true);
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 if (opening == null || !document(Uri.parse(url))) return;
                 opening.removeCallbacks(reveal);
@@ -298,7 +309,106 @@ public final class Reader extends Activity {
         return checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean liveDocument() {
+        return trusted() && (READER + "#live").equals(web.getUrl());
+    }
+
+    private void cancelLiveAlert(boolean disable) {
+        if (disable) liveEnabled = waitingLiveGrant = liveRationale = false;
+        if (posted) {
+            getSystemService(NotificationManager.class).cancel(noticeId);
+            posted = false;
+        }
+    }
+
+    private boolean liveAlertsAvailable() {
+        if (Build.VERSION.SDK_INT >= 33 && !allowed(permission.POST_NOTIFICATIONS)) return false;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (!manager.areNotificationsEnabled()) return false;
+        NotificationChannel channel = manager.getNotificationChannel(LIVE_CHANNEL);
+        if (channel == null) {
+            channel = new NotificationChannel(LIVE_CHANNEL, "بداية بث الحلقة", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("تنبيه عند بدء بث وارد في الحلقة المفتوحة فقط");
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+            manager.createNotificationChannel(channel);
+        }
+        return channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
+    }
+
+    private String enableLiveAlert(boolean confirmed) {
+        if (!resumed || pending != 0 || picker != null) return "busy";
+        if (Build.VERSION.SDK_INT >= 33 && !allowed(permission.POST_NOTIFICATIONS)) {
+            if (shouldShowRequestPermissionRationale(permission.POST_NOTIFICATIONS) && !(confirmed && liveRationale)) {
+                liveRationale = true;
+                return "rationale";
+            }
+            liveRationale = false;
+            waitingLiveGrant = true;
+            pending = LIVE_ALERT;
+            try {
+                requestPermissions(new String[] { permission.POST_NOTIFICATIONS }, LIVE_ALERT);
+                return "pending";
+            } catch (SecurityException | IllegalStateException unavailable) {
+                waitingLiveGrant = false;
+                pending = 0;
+                return "denied";
+            }
+        }
+        liveEnabled = liveAlertsAvailable();
+        return liveEnabled ? "ok" : "denied";
+    }
+
+    private String postLiveAlert() {
+        if (!liveEnabled || !liveAlertsAvailable()) return "denied";
+        if (posted) return "ok";
+        // A tap brings the reader forward. Never store the invitation, a name
+        // or a room identifier in a notification or an Android intent.
+        Intent reader = new Intent(this, Reader.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT |
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent open = PendingIntent.getActivity(this, noticeId, reader, PendingIntent.FLAG_IMMUTABLE);
+        Notification notice = new Notification.Builder(this, LIVE_CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("بدأ البث")
+                .setContentText("ارجع إلى حلقة التلاوة للاستماع")
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
+                .setTimeoutAfter(60000L).build();
+        getSystemService(NotificationManager.class).notify(noticeId, notice);
+        posted = true;
+        return "ok";
+    }
+
     private final class BrowserPermissions extends WebChromeClient {
+        @Override public boolean onJsPrompt(WebView view, String url, String message,
+                String defaultValue, JsPromptResult result) {
+            if (message == null || !message.startsWith("tariq-live-")) return false;
+            String answer = "denied";
+            // Match both the current top document and WebView's reported
+            // source (some WebViews supply only its origin). No Java object
+            // or caller-provided notification content is exposed to JS.
+            if (view == web && trusted() && url != null &&
+                    (url.equals(web.getUrl()) || url.equals(READER) || url.equals(ORIGIN) || url.equals(ORIGIN + "/"))) {
+                try {
+                    if ("tariq-live-disable".equals(message) || "tariq-live-cancel".equals(message)) {
+                        cancelLiveAlert("tariq-live-disable".equals(message));
+                        answer = "ok";
+                    } else if (liveDocument()) {
+                        switch (message) {
+                            case "tariq-live-enable": answer = enableLiveAlert(false); break;
+                            case "tariq-live-continue": answer = enableLiveAlert(true); break;
+                            case "tariq-live-notify": answer = postLiveAlert(); break;
+                            default: break;
+                        }
+                    }
+                } catch (SecurityException unavailable) {
+                    answer = "denied";
+                }
+            }
+            result.confirm(answer);
+            return true;
+        }
+
         @Override public void onPermissionRequest(PermissionRequest request) {
             if (!resumed || pending != 0 || !trusted() || !local(request.getOrigin())) {
                 request.deny();
@@ -382,8 +492,19 @@ public final class Reader extends Activity {
     private boolean permissionReady;
     private void finishRequest(boolean grant) {
         grant = grant && resumed && trusted();
+        int code = pending;
         pending = 0;
         permissionReady = false;
+        if (code == LIVE_ALERT) {
+            if (waitingLiveGrant && liveDocument()) {
+                liveEnabled = grant && liveAlertsAvailable();
+                String answer = liveEnabled ? "ok" : "denied";
+                web.evaluateJavascript("window.dispatchEvent(new CustomEvent('tariq-live-permission',{detail:'" +
+                        answer + "'}))", null);
+            }
+            waitingLiveGrant = false;
+            return;
+        }
         PermissionRequest request = media;
         GeolocationPermissions.Callback geo = location;
         media = null;
@@ -408,12 +529,12 @@ public final class Reader extends Activity {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
-    private boolean waitingForMicDialog;
+    private boolean waitingForSystemPrompt;
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        if (!waitingForMicDialog) web.onResume();
-        waitingForMicDialog = false;
+        if (!waitingForSystemPrompt) web.onResume();
+        waitingForSystemPrompt = false;
         if (permissionReady) finishRequest(true);
     }
     @Override protected void onPause() {
@@ -430,18 +551,15 @@ public final class Reader extends Activity {
                         }
                     });
         }
-        // WebView.onPause hides the document, cancelling a pending sample
-        // before Android can deliver the user's choice. The microphone
-        // cannot be granted until onResume, and onStop still cancels it.
-        waitingForMicDialog = pending == MEDIA && media != null && trusted() &&
-                media.getResources().length == 1 &&
-                PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(media.getResources()[0]);
-        if (!waitingForMicDialog) web.onPause();
+        // Keep the document visible while a system permission sheet covers
+        // it. Grant only after resume and still cancel on stop.
+        waitingForSystemPrompt = (pending == MEDIA && media != null || pending == LIVE_ALERT) && trusted();
+        if (!waitingForSystemPrompt) web.onPause();
         super.onPause();
     }
     @Override protected void onStop() {
-        if (waitingForMicDialog) {
-            waitingForMicDialog = false;
+        if (waitingForSystemPrompt) {
+            waitingForSystemPrompt = false;
             web.onPause();
         }
         if (trusted() && pending != 0) {
@@ -451,6 +569,7 @@ public final class Reader extends Activity {
         super.onStop();
     }
     @Override protected void onDestroy() {
+        cancelLiveAlert(true);
         finishRequest(false);
         if (picker != null) picker.onReceiveValue(null);
         revealReader();

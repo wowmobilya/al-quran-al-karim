@@ -14,6 +14,129 @@ async function waitForPage(page, predicate, argument, {timeout=10000}={}) {
   assert.fail('Timed out waiting for '+predicate.toString());
 }
 
+// Two isolated browser clients. Signalling is local. No external peers, ICE
+// servers, physical camera or microphone are used in this smoke test.
+async function verifyLiveRooms(browser,url){
+  const sockets=new Map(),pages=[],errors=[];
+  async function client(fragment,width){
+    const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width,height:780},reducedMotion:'reduce'});
+    pages.push(p);
+    p.setDefaultTimeout(10000);
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/*',r=>r.request().url().startsWith(url+'/')?r.continue():r.abort());
+    await p.routeWebSocket('wss://0.peerjs.com/**',ws=>{
+      const id=new URL(ws.url()).searchParams.get('id');
+      sockets.set(id,ws);
+      ws.onMessage(raw=>{
+        const m=JSON.parse(raw);
+        if(m.type!=='HEARTBEAT')sockets.get(m.dst)?.send(JSON.stringify({...m,src:id}));
+      });
+      ws.send(JSON.stringify({type:'OPEN'}));
+    });
+    await p.addInitScript(()=>{
+      window.RTCPeerConnection=new Proxy(RTCPeerConnection,{
+        construct(PC,[config]){return new PC({...config,iceServers:[]})}
+      });
+      // Exercise the in-app alert without asking the test machine for permission.
+      Object.defineProperty(window,'Notification',{value:undefined});
+      window.demoTracks=[];
+      Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,writable:true,value:async({video})=>{
+        const context=new AudioContext();
+        const dest=context.createMediaStreamDestination(),osc=context.createOscillator();
+        osc.connect(dest);osc.start();
+        const stream=dest.stream;
+        if(video){
+          const canvas=document.createElement('canvas');
+          canvas.width=240;canvas.height=320;
+          const ctx=canvas.getContext('2d');
+          const track=canvas.captureStream(12).getVideoTracks()[0];
+          const timer=setInterval(()=>{
+            if(track.readyState==='ended'){clearInterval(timer);return;}
+            ctx.fillStyle='#076e69';ctx.fillRect(0,0,240,320);
+            ctx.fillStyle='white';ctx.fillRect(80,100,80,80);
+          },75);
+          stream.addTrack(track);
+        }
+        window.demoTracks.push(...stream.getTracks());
+        return stream;
+      }});
+    });
+    await p.goto(url+'/quran.html'+fragment);
+    await waitForPage(p,()=>!!document.getElementById('lessonWorkspace'));
+    await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+    await p.locator('#livePane').waitFor();
+    assert.equal(await p.evaluate(()=>location.hash),'#live');
+    assert.equal(await p.locator('#lessonDialog').count(),0);
+    assert.equal(await p.evaluate(()=>window.demoTracks.length),0);
+    return p;
+  }
+  try{
+    const h=await client('#host',390);
+    await h.fill('#lessonName','المعلّم');
+    await h.tap('#lessonStart');
+    await h.locator('#lessonCopy').waitFor();
+    const invitation=await h.inputValue('#lessonInvite');
+    assert.match(invitation,/#room=[a-f0-9]{32}$/);
+    const g=await client(invitation.slice(-38),360);
+    assert(await g.locator('.live-ready').isVisible());
+    await g.fill('#lessonName','طالب');
+    await g.tap('#lessonJoin');await g.locator('#lessonRaise').waitFor();
+    assert.equal(await g.evaluate(()=>window.demoTracks.length),0);
+    await g.tap('#lessonAlerts');
+    await h.tap('#lessonMembers');await h.tap('#lessonLock');
+    await waitForPage(g,()=>document.querySelector('.lesson-badge').textContent==='مقفلة');
+    await h.tap('#lessonLock');await h.tap('#lessonBack');
+    await h.tap('#lessonFocus');await g.tap('.ls-peer.is-reader');
+    await waitForPage(g,()=>!!document.querySelector('.ls-paper .ls-current'));
+    await h.tap('#lessonPicker');
+    await h.selectOption('#lessonSurah','2',{force:true});await h.fill('#lessonAyah','255');
+    await h.tap('#lessonPoint');
+    await waitForPage(g,()=>document.querySelector('.lesson-verse .ayah').textContent===window.QuranApp.quran.surahs[1].ayahs[254]);
+    await h.tap('#lessonNext');
+    await waitForPage(g,()=>document.querySelector('.lesson-verse .ayah').textContent===window.QuranApp.quran.surahs[1].ayahs[255]);
+    await waitForPage(g,()=>document.querySelector('.ls-paper .ls-current')?.textContent.includes(window.QuranApp.quran.surahs[1].ayahs[255]));
+    await g.tap('#lessonFocus');await h.tap('#lessonFocus');
+    await g.fill('#lessonMessage','السلام عليكم');await g.press('#lessonMessage','Enter');
+    await h.locator('.lesson-chat p').waitFor();
+    await h.tap('#lessonChat');await h.tap('#lessonChatLock');
+    await waitForPage(g,()=>document.getElementById('lessonMessage').disabled);
+    await h.tap('#lessonChatLock');await h.tap('#lessonBack');
+    await h.tap('#lessonCamera');
+    await waitForPage(g,()=>!!document.getElementById('lessonVideo').srcObject?.getVideoTracks().length);
+    await g.locator('.ls-announcement').waitFor();
+    await h.tap('#lessonRecord');await h.tap('#lessonRecord');
+    await waitForPage(g,()=>document.querySelector('.lesson-badge').textContent==='يسجّل');
+    await h.tap('#lessonMute');await h.tap('#lessonHide');
+    assert(await h.evaluate(()=>window.demoTracks.length===2&&window.demoTracks.every(t=>!t.enabled)));
+    await waitForPage(g,()=>document.getElementById('lessonVideo').hidden);
+    await h.tap('#lessonMembers');await g.tap('#lessonRaise');
+    await h.locator('.lesson-person small').filter({hasText:'طلب التلاوة'}).waitFor();
+    await g.tap('#lessonRaise');
+    await h.locator('.lesson-person small').filter({hasText:'طلب التلاوة'}).waitFor({state:'hidden'});
+    await g.tap('#lessonRaise');
+    await h.locator('.lesson-person small').filter({hasText:'طلب التلاوة'}).waitFor();
+    await h.getByText('منح الدور',{exact:true}).click();
+    await g.locator('#lessonMic').waitFor();
+    assert(await h.evaluate(()=>window.demoTracks.every(t=>t.readyState==='ended')));
+    await g.tap('#lessonMic');
+    await waitForPage(h,()=>!!document.getElementById('lessonVideo').srcObject?.getAudioTracks().length);
+    await h.goBack();
+    await h.locator('#lessonTake').waitFor();assert(await h.locator('.lesson-members').isHidden());
+    await h.tap('#lessonTake');
+    await waitForPage(g,()=>window.demoTracks.length===1&&window.demoTracks[0].readyState==='ended');
+    await g.goBack();await g.locator('#lessonJoin').waitFor();
+    assert(await g.locator('.live-pick').isVisible());
+    await g.goBack();await g.locator('#homePane').waitFor();
+    assert.equal(await g.inputValue('#lessonCode'),'');
+    await h.tap('#lessonExit');await h.locator('#lessonStart').waitFor();
+    await h.locator('#liveArchive summary').waitFor();
+    await h.tap('#liveArchive summary');
+    assert(await h.locator('#liveArchive .clip-list').isVisible());
+    assert.deepEqual(errors,[]);
+    console.log('Live section, two peers, ayah sync, chat, role transfer, media cleanup and Back passed');
+  }finally{await Promise.all(pages.map(p=>p.close()));}
+}
+
 async function verifyOpening(browser,url){
   // Stop before the data and main bundle, as on a cold WebView load.
   const markup=await readFile('quran.html','utf8');
@@ -414,6 +537,7 @@ try {
     executablePath: process.env.QURAN_TEST_CHROMIUM || undefined
   });
   await verifyOpening(browser,url);
+  await verifyLiveRooms(browser,url);
   for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({viewport: {width, height: 844}, hasTouch: width < 900});
     await page.route('**/*', route => /^(data:|blob:)/.test(route.request().url()) || route.request().url().startsWith(url)

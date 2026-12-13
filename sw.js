@@ -1,6 +1,6 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='al-quran-karim:'+self.registration.scope+':';
-const version=prefix+'be6c30c865278a2c';
+const version=prefix+'cb51cd3b81c596be';
 const speechFiles=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
 const voiceKey='noor-speech-v1:'+self.registration.scope;
 const folder=new URL('asr/',self.registration.scope).href;
@@ -56,5 +56,17 @@ self.addEventListener('fetch',event=>{
       if(response.ok&&!response.redirected)return response;
       return local||response;
     }catch{return local||Response.error();}
+  })());
+});
+// Only return to an open session. Never include a private invitation in a notification.
+self.addEventListener('notificationclick',event=>{
+  if(!event.notification.data?.live)return;
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const url=new URL('quran.html',self.registration.scope);
+    const own=clients.filter(c=>{const u=new URL(c.url);return u.origin===url.origin&&u.pathname===url.pathname;});
+    const room=own.find(c=>new URL(c.url).hash==='#live')||own[0];
+    if(room)await room.focus();
   })());
 });

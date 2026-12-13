@@ -1,0 +1,22 @@
+# Private signing, test captures, device data and credentials
+.env
+.env.*
+*.key
+*.p12
+*.pem
+*.pass
+*.jks
+*.keystore
+*.mobileprovision
+*.m4a
+*.webm
+*.wav
+*.mp4
+*.log
+*.map
+*.sqlite*
+/private/
+/recordings/
+/public/
+/node_modules/
+__pycache__/

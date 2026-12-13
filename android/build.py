@@ -58,7 +58,13 @@ def launch_geometry(output):
     layers = re.findall(r'<g clip-path="url\(#([\w-]+)\)" style="--x:(-?\d+)px;--y:(-?\d+)px;--r:(-?\d+)deg">', html)
     if len(layers) != 7:
         raise ValueError('Unexpected launch layer count')
-    tile = ET.fromstring(base64.b64decode(re.search(r'--dawn-day:url\("data:image/svg\+xml;base64,([^"]+)', html)[1]))
+    encoded = re.search(r'--dawn-day:url\("data:image/svg\+xml;base64,([^"]+)', html)
+    if not encoded or len(encoded[1]) > 524288:
+        raise ValueError('Unexpected SVG payload')
+    svg = base64.b64decode(encoded[1], validate=True).decode('utf-8')
+    if '<!' in svg or '\0' in svg:
+        raise ValueError('Unexpected SVG declarations')
+    tile = ET.fromstring(svg)
     def path(d):
         if not re.fullmatch(r'(?:[MLQCZ]|-?\d+(?:\.\d+)?|\s)+', d):
             raise ValueError('Unsupported launch path')
