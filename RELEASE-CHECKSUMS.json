@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 12782646,
-      "sha256": "cb51cd3b81c596be030d69b256a24823b8e98cbf9c46d39ac398151284a99300"
+      "bytes": 12801722,
+      "sha256": "1f584193df5a99c1bff3a8d28eaaa211d44131b7816c0975714591cf8a78cd71"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,7 +103,7 @@
     },
     "sw.js": {
       "bytes": 3756,
-      "sha256": "e2c83b25be9f1b8d7f84f57df2838957fc43871a3cea180cbe700c76a5a292dd"
+      "sha256": "0c04138354aa0c759892815361fd1e297df52f86aab6d203df08a56852ab4024"
     },
     "app.webmanifest": {
       "bytes": 735,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 1135,
-      "sha256": "dedb0a5dedf9214345bc4ec1f68aad8462aaa64fac10ac1f236e0560d0419682"
+      "bytes": 742,
+      "sha256": "c7ae986c4c423ef7d9e0053f2795cebc244720bc6e35ebd36e53df587e4d6a38"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -158,36 +158,36 @@
       "sha256": "75b53814499cee84a07c7b7a318524d30bcaf84273c0f8b28a04176023e8c74f"
     },
     "android/AndroidManifest.xml": {
-      "bytes": 2504,
-      "sha256": "8b835b542fdb33b4c710d84d26c43eeaf5876a0b776d27e47308797b602d1eb7"
+      "bytes": 2990,
+      "sha256": "9b63823653579c2b642576cf229ce0d05ab1c64009c5d83a96e52efdc70fdd0c"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
       "sha256": "5a5518772fac9728a6be6eb67578a9cb31de41090ce4decb3588b5385117dc47"
     },
     "android/Reader.java": {
-      "bytes": 28501,
-      "sha256": "8968256a89079b417d30769929b53aaf4e22efdaecab3481b8e9914fe6b3182a"
+      "bytes": 32532,
+      "sha256": "3b66b5284749da5a3c8f666a35fa8b2f6c63afa57c0d96bddcb11b03869f93a6"
     },
     "android/build.py": {
-      "bytes": 8359,
-      "sha256": "1f0e1a12e24c7209c1f258d76db1f1084b80691dc03fc58e90f66f4ad85d9bb4"
+      "bytes": 8427,
+      "sha256": "e04cc28b0a676e20dc4c9ea1551e8fc713a2460ba59654fca36f8696f85e47a2"
     },
     "android/README.md": {
-      "bytes": 4308,
-      "sha256": "17c227faccac2325c32c91dd391424d42c8f410964e8d2142782fe39f5d47d8d"
+      "bytes": 5567,
+      "sha256": "78b11fd54a9137d34bbffe11ab9aef1370ffce7d5cf24cff042e417a31ca02a3"
     },
     "downloads/Tariq-Al-Deen.apk": {
-      "bytes": 85186161,
-      "sha256": "3ecf4fd04ccd21505b8afa592c9082e844458c2af1a46174c1168ad436aa6394"
+      "bytes": 85202545,
+      "sha256": "e0affb4e1ee1ff958fa1d3cc24124cea8079956a2fde4fcb32855f2c63645365"
     },
     "README.md": {
-      "bytes": 15293,
-      "sha256": "35650eadd364fcaa20ba7d867dc4b3b9115393283a343e9fda678ca1483c212b"
+      "bytes": 16460,
+      "sha256": "8436456303a686ef0e2ffcbb2bd5b9b9c75a4930c4a9304a84a550eceb516d4a"
     },
     "scripts/test-reader-library.mjs": {
-      "bytes": 35274,
-      "sha256": "06887b9ccf185cfe6718fa7eaec577b805b11569624fca718535113182933f92"
+      "bytes": 39488,
+      "sha256": "d6e0eff60f79d67ef4cf28672c5dc5c2cb60b8b6cd12a975dbc0031a1c971bd0"
     },
     "licenses/adhan-LICENSE.txt": {
       "bytes": 1078,
@@ -212,16 +212,26 @@
     "asr/VOICE-LICENSE.txt": {
       "bytes": 12722,
       "sha256": "45fc99112f7e99edf295f77c380e0e0cd3ca3398b643a325d406120b975ef48e"
+    },
+    "android/Updates.java": {
+      "bytes": 18505,
+      "sha256": "6f2e33ecc3ee9043dbdefc45a73b82bc4e426be36232b96749a1ab4191da4ba0"
+    },
+    "android/UpdatePackage.java": {
+      "bytes": 6810,
+      "sha256": "54ee956db2326c2694db4978f9fe7b21297ee828c0502b231ff73e0a74dea12d"
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-live-1.0.11",
-  "app_version": "1.0.11",
+  "interface_revision": "tariq-updates-1.0.12",
+  "app_version": "1.0.12",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",
     "android/README.md",
     "android/Reader.java",
+    "android/UpdatePackage.java",
+    "android/Updates.java",
     "android/build.py",
     "app.webmanifest",
     "asr/LICENSE",

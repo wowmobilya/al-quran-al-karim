@@ -33,6 +33,14 @@ jobs:
           manifest = json.loads(Path("RELEASE-CHECKSUMS.json").read_text(encoding="utf-8"))
           assert manifest["app_version"] == json.loads(Path("version.json").read_text(encoding="utf-8"))["version"]
           apk = "downloads/Tariq-Al-Deen.apk"
+          from xml.etree import ElementTree
+          release = json.loads(Path("version.json").read_text(encoding="utf-8"))
+          android = ElementTree.parse("android/AndroidManifest.xml").getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          assert android.get(ns + "versionName") == release["version"]
+          assert int(android.get(ns + "versionCode")) == release["build"]
+          assert release["bytes"] == Path(apk).stat().st_size
+          assert release["sha256"] == hashlib.sha256(Path(apk).read_bytes()).hexdigest()
           with ZipFile(apk) as archive:
               assert archive.read("assets/quran.html") == Path("quran.html").read_bytes()
           public = Path("public")

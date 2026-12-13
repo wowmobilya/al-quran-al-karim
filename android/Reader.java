@@ -30,7 +30,7 @@ public final class Reader extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String READER = ORIGIN + "/assets/quran.html";
     private static final String PUBLIC = "https://wowmobilya.github.io/al-quran-al-karim/quran.html";
-    private static final int MEDIA = 1, LOCATION = 2, PICK = 3, LIVE_ALERT = 4;
+    private static final int MEDIA = 1, LOCATION = 2, PICK = 3, LIVE_ALERT = 4, UPDATE_ALERT = 5;
     private static final String LIVE_CHANNEL = "live_lesson";
     private final int noticeId = System.identityHashCode(this);
     private boolean liveEnabled, waitingLiveGrant, liveRationale, posted;
@@ -215,8 +215,29 @@ public final class Reader extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
     }
 
+    private static final String OPEN_UPDATE = "com.wowmobilya.tariqaldeen.OPEN_UPDATE";
+    private boolean pendingUpdate, pageReady;
+    private long lastBack;
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (OPEN_UPDATE.equals(intent.getAction())) {
+            pendingUpdate = true;
+            openUpdatesIfReady();
+        }
+    }
+
+    private void openUpdatesIfReady() {
+        // A notification can only show the sheet. No extras, file or URL are accepted.
+        if (pendingUpdate && pageReady && resumed && trusted()) {
+            pendingUpdate = false;
+            web.evaluateJavascript("window.dispatchEvent(new Event('tariq-open-updates'))", null);
+        }
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        pendingUpdate = state == null && OPEN_UPDATE.equals(getIntent().getAction());
         Context app = getApplicationContext();
         FrameLayout root = new FrameLayout(this);
         // Match the last app palette while WebView paints the bundled opening.
@@ -268,11 +289,15 @@ public final class Reader extends Activity {
         });
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                pageReady = false;
                 // An opt-in belongs only to the current document and lesson.
                 cancelLiveAlert(true);
             }
             @Override public void onPageFinished(WebView view, String url) {
-                if (opening == null || !document(Uri.parse(url))) return;
+                if (!document(Uri.parse(url))) return;
+                pageReady = true;
+                openUpdatesIfReady();
+                if (opening == null) return;
                 opening.removeCallbacks(reveal);
                 reveal.run();
             }
@@ -296,11 +321,7 @@ public final class Reader extends Activity {
         web.setWebChromeClient(new BrowserPermissions());
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {
-                        if (web.canGoBack()) web.goBack();
-                        else if (isTaskRoot()) moveTaskToBack(true);
-                        else finish();
-                    });
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         web.loadUrl(READER + invite(getIntent()));
     }
@@ -379,10 +400,26 @@ public final class Reader extends Activity {
         return "ok";
     }
 
+    private String askUpdateAlerts() {
+        if (!resumed || pending != 0 || picker != null) return "busy";
+        if (Build.VERSION.SDK_INT >= 33 && !allowed(permission.POST_NOTIFICATIONS)) {
+            pending = UPDATE_ALERT;
+            try {
+                requestPermissions(new String[] { permission.POST_NOTIFICATIONS }, UPDATE_ALERT);
+                return "pending";
+            } catch (SecurityException | IllegalStateException unavailable) {
+                pending = 0;
+                return "denied";
+            }
+        }
+        return Updates.canNotify(this) ? "ok" : "denied";
+    }
+
     private final class BrowserPermissions extends WebChromeClient {
         @Override public boolean onJsPrompt(WebView view, String url, String message,
                 String defaultValue, JsPromptResult result) {
-            if (message == null || !message.startsWith("tariq-live-")) return false;
+            if (message == null || !(message.startsWith("tariq-live-") ||
+                    message.startsWith("tariq-update-") || message.startsWith("tariq-app-"))) return false;
             String answer = "denied";
             // Match both the current top document and WebView's reported
             // source (some WebViews supply only its origin). No Java object
@@ -390,7 +427,25 @@ public final class Reader extends Activity {
             if (view == web && trusted() && url != null &&
                     (url.equals(web.getUrl()) || url.equals(READER) || url.equals(ORIGIN) || url.equals(ORIGIN + "/"))) {
                 try {
-                    if ("tariq-live-disable".equals(message) || "tariq-live-cancel".equals(message)) {
+                    if ("tariq-app-update-alert".equals(message)) {
+                        answer = askUpdateAlerts();
+                    } else if (message.startsWith("tariq-update-")) {
+                        String command = message.substring("tariq-update-".length());
+                        if (resumed && defaultValue != null && defaultValue.length() <= 512 &&
+                                ("status".equals(command) || "download".equals(command) ||
+                                "cancel".equals(command) || "install".equals(command)))
+                            answer = Updates.command(Reader.this, command, defaultValue);
+                    } else if ("tariq-app-background".equals(message) || "tariq-app-exit".equals(message)) {
+                        if (resumed && pending == 0 && pageReady) {
+                            answer = "ok";
+                            web.post(() -> {
+                                if (!resumed || isFinishing() || !trusted()) return;
+                                if ("tariq-app-background".equals(message)) moveTaskToBack(true);
+                                else if (isTaskRoot()) finishAndRemoveTask();
+                                else finish();
+                            });
+                        }
+                    } else if ("tariq-live-disable".equals(message) || "tariq-live-cancel".equals(message)) {
                         cancelLiveAlert("tariq-live-disable".equals(message));
                         answer = "ok";
                     } else if (liveDocument()) {
@@ -495,6 +550,14 @@ public final class Reader extends Activity {
         int code = pending;
         pending = 0;
         permissionReady = false;
+        if (code == UPDATE_ALERT) {
+            if (trusted()) {
+                boolean enabled = grant && Updates.canNotify(this);
+                web.evaluateJavascript("window.dispatchEvent(new CustomEvent('tariq-update-permission',{detail:" +
+                        enabled + "}))", null);
+            }
+            return;
+        }
         if (code == LIVE_ALERT) {
             if (waitingLiveGrant && liveDocument()) {
                 liveEnabled = grant && liveAlertsAvailable();
@@ -524,11 +587,26 @@ public final class Reader extends Activity {
         if (geo != null) geo.invoke(locationOrigin, grant && allowed(permission.ACCESS_COARSE_LOCATION), false);
     }
 
-    @SuppressWarnings("deprecation") // Devices before API 33.
-    @Override public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+    private void handleBack() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!resumed || pending != 0 || isFinishing() || now - lastBack < 180) return;
+        lastBack = now;
+        if (!pageReady || !trusted()) {
+            if (isTaskRoot()) moveTaskToBack(true);
+            else finish();
+            return;
+        }
+        // The reader knows which history entries represent transient UI.
+        web.evaluateJavascript("window.dispatchEvent(new Event('tariq-back',{cancelable:true}))", value -> {
+            if (!resumed || !trusted() || isFinishing() || "false".equals(value)) return;
+            if (web.canGoBack()) web.goBack();
+            else if (isTaskRoot()) moveTaskToBack(true);
+            else finish();
+        });
     }
+
+    @SuppressWarnings("deprecation") // Devices before API 33.
+    @Override public void onBackPressed() { handleBack(); }
     private boolean waitingForSystemPrompt;
     @Override protected void onResume() {
         super.onResume();
@@ -536,6 +614,10 @@ public final class Reader extends Activity {
         if (!waitingForSystemPrompt) web.onResume();
         waitingForSystemPrompt = false;
         if (permissionReady) finishRequest(true);
+        if (pageReady && trusted()) {
+            web.evaluateJavascript("window.dispatchEvent(new Event('tariq-resume'))", null);
+            openUpdatesIfReady();
+        }
     }
     @Override protected void onPause() {
         resumed = false;
@@ -553,7 +635,7 @@ public final class Reader extends Activity {
         }
         // Keep the document visible while a system permission sheet covers
         // it. Grant only after resume and still cancel on stop.
-        waitingForSystemPrompt = (pending == MEDIA && media != null || pending == LIVE_ALERT) && trusted();
+        waitingForSystemPrompt = (pending == MEDIA && media != null || pending == LIVE_ALERT || pending == UPDATE_ALERT) && trusted();
         if (!waitingForSystemPrompt) web.onPause();
         super.onPause();
     }

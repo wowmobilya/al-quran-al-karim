@@ -519,6 +519,83 @@ async function verifySharedScroll(page) {
   await page.emulateMedia({reducedMotion: 'no-preference'});
 }
 
+// Run the bundled page with a deterministic substitute for JsPromptResult.
+// The Android installer and DownloadManager are tested separately on device.
+async function verifyBundledUpdate(browser){
+  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:320,height:568},reducedMotion:'reduce',serviceWorkers:'block'});
+  const errors=[],local='https://appassets.androidplatform.net/assets/quran.html';
+  const release=JSON.parse(await readFile('version.json','utf8'));
+  const next={...release,version:'2.0.0',build:release.build+1,notes:['<b>نص عادي</b>']};
+  page.setDefaultTimeout(12000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>{
+    const url=r.request().url();
+    if(url===local)return r.fulfill({path:'quran.html',contentType:'text/html; charset=utf-8'});
+    if(url.startsWith('https://wowmobilya.github.io/al-quran-al-karim/version.json?'))return r.fulfill({
+      json:next,headers:{'Access-Control-Allow-Origin':'*'}
+    });
+    return r.abort();
+  });
+  await page.addInitScript(()=>{
+    window.testCalls=[];
+    window.testJob={state:'idle'};
+    window.prompt=(cmd,data)=>{
+      if(cmd.startsWith('tariq-app-')){window.testCalls.push(cmd);return 'ok';}
+      if(cmd==='tariq-update-download'){
+        const job=JSON.parse(data);window.testCalls.push(job);
+        window.testJob={...job,state:'downloading',total:job.bytes,received:Math.floor(job.bytes/2)};
+      }
+      if(cmd==='tariq-update-cancel')window.testJob={state:'cancelled'};
+      if(cmd==='tariq-update-install')window.testCalls.push(cmd);
+      return JSON.stringify(window.testJob);
+    };
+  });
+  try{
+    await page.goto(local,{waitUntil:'domcontentloaded'});
+    await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+    await page.locator('#updateDownload').waitFor();
+    assert.equal(await page.locator('#updateDialog li b').count(),0);
+    assert.equal(await page.locator('#updateDialog li').textContent(),next.notes[0]);
+    await page.locator('#updateWifiOnly').check();
+    await page.tap('#updateDownload');
+    assert.deepEqual(await page.evaluate(()=>window.testCalls),[
+      {version:next.version,build:next.build,bytes:next.bytes,sha256:next.sha256,wifiOnly:true}
+    ]);
+    await page.locator('#updateBackground').waitFor();
+    assert(await page.locator('#updateDialog progress').evaluate(n=>n.position>.49&&n.position<=.5));
+    await page.tap('#updateBackground');
+    await waitForPage(page,()=>!history.state.layers);
+    const back=()=>page.evaluate(()=>window.dispatchEvent(new Event('tariq-back',{cancelable:true})));
+    assert.equal(await back(),false);
+    await page.locator('#exitDialog[open]').waitFor();
+    assert.match(await page.locator('#exitHint').innerText(),/التحديث/);
+    assert.equal(await back(),true);
+    await page.goBack();
+    await waitForPage(page,()=>!document.querySelector('dialog[open]'));
+    assert.equal(await page.evaluate(()=>window.testCalls.length),1);
+    await page.evaluate(()=>{window.testJob.state='ready';window.dispatchEvent(new Event('tariq-resume'));});
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    await page.evaluate(()=>window.dispatchEvent(new Event('tariq-open-updates')));
+    await page.locator('#updateInstall').waitFor();
+    assert.equal(await page.evaluate(()=>window.testCalls.length),1);
+    await page.tap('#updateInstall');
+    assert.equal(await page.evaluate(()=>window.testCalls[1]),'tariq-update-install');
+    await page.tap('#updateLater');
+    await waitForPage(page,()=>!history.state.layers);
+    await page.tap('#referenceMenu');
+    await page.tap('#exitMenu');
+    await page.tap('#appMinimize');
+    await waitForPage(page,()=>!history.state.layers);
+    assert.equal(await page.evaluate(()=>window.testCalls[2]),'tariq-app-background');
+    assert.equal(await back(),false);
+    await page.tap('#appQuit');
+    assert.equal(await page.evaluate(()=>window.testCalls[3]),'tariq-app-exit');
+    assert.deepEqual(errors,[]);
+    console.log('Bundled update, inert release text, background download, Back and exit passed');
+  }finally{await page.close();}
+}
+
+
 const server = createServer(async (req, res) => {
   if (req.url === '/' || req.url.startsWith('/quran.html')) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -537,6 +614,7 @@ try {
     executablePath: process.env.QURAN_TEST_CHROMIUM || undefined
   });
   await verifyOpening(browser,url);
+  await verifyBundledUpdate(browser);
   await verifyLiveRooms(browser,url);
   for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({viewport: {width, height: 844}, hasTouch: width < 900});

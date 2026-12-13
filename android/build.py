@@ -115,7 +115,8 @@ def build(args):
         launch_geometry(tmp / 'OpeningArt.java')
         run(jdk / 'javac.exe', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-source', '8', '-target', '8',
             '-bootclasspath', str(bt / 'core-lambda-stubs.jar') + os.pathsep + str(jar),
-            '-d', classes, SOURCE / 'Reader.java', tmp / 'OpeningArt.java')
+            '-d', classes, SOURCE / 'Reader.java', SOURCE / 'Updates.java',
+            SOURCE / 'UpdatePackage.java', tmp / 'OpeningArt.java')
         run(java, '-cp', bt / 'lib' / 'd8.jar', 'com.android.tools.r8.D8',
             '--lib', jar, '--min-api', '26', '--output', tmp, *classes.rglob('*.class'))
         with ZipFile(raw, 'a', compression=ZIP_DEFLATED, compresslevel=6) as apk:
