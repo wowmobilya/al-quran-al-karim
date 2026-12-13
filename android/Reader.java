@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
@@ -142,7 +144,7 @@ public final class Reader extends Activity {
         String url = intent.getDataString();
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && url != null && url.startsWith(PUBLIC)) {
             String fragment = url.substring(PUBLIC.length());
-            if (fragment.matches("#(?:room=[0-9a-f]{32}|host|live)")) return fragment;
+            if (fragment.matches("#(?:room=[0-9a-f]{32}|host|live|rooms)")) return fragment;
         }
         return "";
     }
@@ -194,7 +196,7 @@ public final class Reader extends Activity {
         switch (file) {
             case "index.html": case "quran.html": mime = "text/html"; break;
             case "app.webmanifest": mime = "application/manifest+json"; break;
-            case "interiors.webp": mime = "image/webp"; break;
+            case "interiors.webp": case "mosques.webp": mime = "image/webp"; break;
             case "icon-192.png": case "icon-512.png": mime = "image/png"; break;
             case "sw.js": case "asr/portrait.js": case "asr/recognize.js": case "asr/ort.wasm.bundle.min.mjs":
                 mime = "text/javascript"; break;
@@ -256,6 +258,15 @@ public final class Reader extends Activity {
             });
         }
         web = new WebView(this);
+        try {
+            ConnectivityManager service = getSystemService(ConnectivityManager.class);
+            if (service != null) {
+                service.registerDefaultNetworkCallback(networkCallback);
+                connectivity = service;
+            }
+        } catch (RuntimeException unavailable) {
+            // WebView can still recover on its own online and resume events.
+        }
         web.setBackgroundColor(launchColor);
         root.addView(web);
         opening = new Opening(this, night, getPreferences(MODE_PRIVATE).getBoolean("reduced", false));
@@ -459,12 +470,15 @@ public final class Reader extends Activity {
                     } else if (liveDocument()) {
                         switch (message) {
                             case "tariq-live-invite":
-                                // Only an invitation ID may cross this bridge. No supplied URLs or packages.
+                                // Only a validated ID and optional temporary code cross this bridge.
                                 if (resumed && pageReady && pending == 0 && defaultValue != null &&
-                                        defaultValue.matches("[0-9a-f]{32}")) {
+                                        defaultValue.matches("[0-9a-f]{32}(?:[|][A-Z][0-9]{7})?")) {
+                                    String room = defaultValue.substring(0,32);
+                                    String shortCode = defaultValue.length() > 32
+                                            ? "رمز الدخول المؤقت\n" + defaultValue.substring(33) + "\n" : "";
                                     Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
                                             .putExtra(Intent.EXTRA_TEXT, "دعوة إلى حلقة تلاوة · طريق الدين\n" +
-                                                    PUBLIC + "#room=" + defaultValue);
+                                                    shortCode + PUBLIC + "#room=" + room);
                                     try {
                                         startActivity(Intent.createChooser(send, "مشاركة الدعوة عبر"));
                                         answer = "ok";
@@ -674,7 +688,21 @@ public final class Reader extends Activity {
         }
         super.onStop();
     }
+    private ConnectivityManager connectivity;
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(Network network) {
+            runOnUiThread(() -> {
+                if (web != null && pageReady && !isFinishing() && trusted())
+                    web.evaluateJavascript("window.dispatchEvent(new Event('tariq-network'))", null);
+            });
+        }
+    };
     @Override protected void onDestroy() {
+        if (connectivity != null) {
+            try { connectivity.unregisterNetworkCallback(networkCallback); }
+            catch (IllegalArgumentException ignored) { }
+            connectivity = null;
+        }
         cancelLiveAlert(true);
         finishRequest(false);
         if (picker != null) picker.onReceiveValue(null);

@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 13107188,
-      "sha256": "3a9af55ef04e5a1ab50dae454fb0cda5c5269f0e1098078b0b08bf9e9f16dd1a"
+      "bytes": 13246433,
+      "sha256": "0fb3f8cca2d11ab32432f1f516d9bdfcd691b076e9f48d3da5447ef97eab5ea2"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,7 +103,7 @@
     },
     "sw.js": {
       "bytes": 3756,
-      "sha256": "a4e06c513018e97b048652974f7878060bb36d146c5ea7c71c14115df5252728"
+      "sha256": "3ea5d81941a92acf73539506ff15422d0f2ee8af4113d86340e5a88c26b6e71e"
     },
     "app.webmanifest": {
       "bytes": 735,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 1334,
-      "sha256": "aa830b1c0e46c04f4310080922a4946a67343face003449d1922d695a699526e"
+      "bytes": 1364,
+      "sha256": "98578601105b67b17bf6aa5a6ee4c88944d7bc54168ec15cb865e117a8175b7f"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -159,35 +159,35 @@
     },
     "android/AndroidManifest.xml": {
       "bytes": 3211,
-      "sha256": "2ff570f0c53d61df8b0de91c78137b39352e0805021ae8154818564cd19afda9"
+      "sha256": "ab48364090c231fd58af7a509d8a2b371c6b802aed66d705a9268ca022aa8039"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
       "sha256": "5a5518772fac9728a6be6eb67578a9cb31de41090ce4decb3588b5385117dc47"
     },
     "android/Reader.java": {
-      "bytes": 34406,
-      "sha256": "26713ea0ad9cf7fd57658c69def043637172d653da236b662e7f56b3a163ea6e"
+      "bytes": 35887,
+      "sha256": "02df37ec106f5de03d48267d208b103e875e5957165f5f8992318e590faacf0b"
     },
     "android/build.py": {
-      "bytes": 8567,
-      "sha256": "a0dbe92ce5f60a28a0611471299f73aace9141c8302ab73921b21f5f2a765df3"
+      "bytes": 8583,
+      "sha256": "5c0d382989f11aa1342c4b6882f05119a9952badcbc51dc8960eb640914f358e"
     },
     "android/README.md": {
       "bytes": 9243,
       "sha256": "edc62ddf93b6c0598b59f569d04d88fa75b8b42a46f6cb6c3bad005b94f131fe"
     },
     "downloads/Tariq-Al-Deen.apk": {
-      "bytes": 86038407,
-      "sha256": "23bc8abcb13510611c89fb5169357f8edbee33d023caa147114ffb5e933c87f0"
+      "bytes": 86431688,
+      "sha256": "eb52b0564913710197bac9e3a744925a998de6018bced694e43d4d9d26bb8b32"
     },
     "README.md": {
-      "bytes": 33192,
-      "sha256": "be3c21acf50abed8feb6849c4960919bedda0b928206acfcfef3248d57e4e230"
+      "bytes": 36717,
+      "sha256": "f6ffffd513d88185a86ef8e24cfc799a98a15636a8bdfd1cedef3d7e55b99bd2"
     },
     "scripts/test-reader-library.mjs": {
-      "bytes": 58714,
-      "sha256": "e2335bab959a76024abd8c96d5864a0c9b9972ea8bcf73cdacf046d3c9f038e2"
+      "bytes": 60698,
+      "sha256": "63d03853a5bd9004531753e35ce731c5324c3cbe34f6c20560cd045f63daae89"
     },
     "licenses/adhan-LICENSE.txt": {
       "bytes": 1078,
@@ -234,8 +234,8 @@
       "sha256": "9886e51da37e873cc9eef8d31f5846b4173fdc61d65c965386895fdf8f2138dc"
     },
     "downloads/Tariq-Al-Deen.delta": {
-      "bytes": 7378329,
-      "sha256": "6e21318c0f53b7e1117df43fde0eafb817fd4295a394b5fc9d9ec4d5f8ae8e0c"
+      "bytes": 7771610,
+      "sha256": "4ce939d07d3bc354af644d60f42a18227c50e281a614c8287d82f0594dfe176d"
     },
     "downloads/index.html": {
       "bytes": 6631,
@@ -246,8 +246,8 @@
       "sha256": "cb5ab0519ad1635101343659f4263b4461795c343730988c3c3f082a5b7753bf"
     },
     "asr/portrait.js": {
-      "bytes": 2087,
-      "sha256": "4d2a61ed6086dd0c986bbce4dabc843f131b92ccc084bb9a268a49ec3848cc43"
+      "bytes": 3291,
+      "sha256": "e6b9cf4f31d1d8e2a2303cc452c7c0f146d53ffd745831ebc033a4f6188a29e6"
     },
     "asr/person.onnx": {
       "bytes": 462352,
@@ -260,11 +260,19 @@
     "interiors.webp": {
       "bytes": 473936,
       "sha256": "c8b5cd147e2903408cde46ba8d01a1cdb10404bea7c254fa1e35ffb2ceb4ba6d"
+    },
+    "mosques.webp": {
+      "bytes": 358260,
+      "sha256": "508c645a9708472772585c40491435e7b13c8bee0b03d07d2f5bee3f4dc9f484"
+    },
+    "licenses/qrcode-generator-LICENSE": {
+      "bytes": 1160,
+      "sha256": "7d00572de90989322814fb3a9e1624663380387c6f3a07a81538f9f7babe799b"
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-circle-1.0.19",
-  "app_version": "1.0.19",
+  "interface_revision": "tariq-circle-1.0.20",
+  "app_version": "1.0.20",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",
@@ -303,6 +311,8 @@
     "licenses/athan-source.md",
     "licenses/motion-LICENSE.txt",
     "licenses/peer-LICENSE",
+    "licenses/qrcode-generator-LICENSE",
+    "mosques.webp",
     "quran.html",
     "scripts/test-reader-library.mjs",
     "sw.js",

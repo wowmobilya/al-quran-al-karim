@@ -14,7 +14,7 @@ RELEASE_CERT = '4041265c6515ccd9ee58f239bc387c99dba7954a40ee720bfeb476f3a139e8f9
 IN_REPO = (SOURCE.parent / 'quran.html').exists()
 WORK = SOURCE.parent.parent if IN_REPO else SOURCE.parent
 WEB = SOURCE.parent if IN_REPO else WORK / 'al-quran-al-karim'
-WEB_FILES = ['quran.html', 'index.html', 'icon-192.png', 'icon-512.png', 'interiors.webp', 'app.webmanifest', 'sw.js',
+WEB_FILES = ['quran.html', 'index.html', 'icon-192.png', 'icon-512.png', 'interiors.webp', 'mosques.webp', 'app.webmanifest', 'sw.js',
              'asr/LICENSE', 'asr/ORT-LICENSE.txt', 'asr/ThirdPartyNotices.txt', 'asr/tokens.txt',
              'asr/portrait.js', 'asr/person.onnx', 'asr/PERSON-LICENSE.txt', 'asr/recognize.js', 'asr/ort.wasm.bundle.min.mjs', 'asr/ort-wasm-simd-threaded.wasm',
              'asr/model.int8.onnx', 'asr/cam.onnx', 'asr/split.onnx', 'asr/VOICE-LICENSE.txt']

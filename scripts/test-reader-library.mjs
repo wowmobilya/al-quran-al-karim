@@ -211,9 +211,16 @@ async function verifyLiveRooms(browser,url){
     await h.evaluate(()=>window.dispatchEvent(new Event('online')));
     assert(await h.locator('#lessonCopy').isVisible());
     const invitation=await h.inputValue('#lessonInvite');
-    assert.equal(await h.locator('#lessonBackground option').count(),17);
+    assert.equal(await h.locator('#lessonBackground option').count(),21);
     await h.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async p=>{window.testShare=p}}));
-    await h.tap('#lessonCopy');await h.tap('#lessonShare');
+    await h.tap('#lessonCopy');
+    assert.equal(await h.locator('#lessonInvitePanel canvas').count(),0);
+    await h.tap('#lessonInvitePanel .invite-show');
+    await h.locator('#lessonInvitePanel canvas').waitFor();
+    await h.tap('#lessonInvitePanel .invite-show');
+    await waitForPage(h,()=>/^[A-Z][0-9]{7}$/.test(document.querySelector('#lessonShortCode').textContent));
+    await h.tap('#lessonShare');
+    assert(await h.evaluate(()=>window.testShare.text.includes(lessonShortCode.textContent)));
     assert.equal(await h.evaluate(()=>window.testShare.url),invitation);
     await h.tap('#lessonBack');
     const prev=await h.locator('.ls-paper').evaluate(n=>n.clientHeight);
@@ -275,6 +282,7 @@ async function verifyLiveRooms(browser,url){
     await waitForPage(h,()=>document.querySelector('#lessonWorkspace').classList.contains('ls-reading'));
     assert.equal(await h.evaluate(()=>history.length),depth);
     await h.tap('#lessonPicker');
+    assert.equal(await h.locator('#lessonSurah option').count(),114);
     await h.selectOption('#lessonSurah','2',{force:true});await h.fill('#lessonAyah','255');
     await h.tap('#lessonPoint');
     await waitForPage(g,()=>document.querySelector('.lesson-verse .ayah').textContent===window.QuranApp.quran.surahs[1].ayahs[254]);
@@ -370,6 +378,10 @@ async function verifyLiveRooms(browser,url){
     await h.locator('.room-accept').waitFor();
     assert.equal(await helper.locator('.room-request').count(),0);
     await h.tap('.room-accept');
+    const awardRow=h.locator('.lesson-person').filter({hasText:'ليث'});
+    await awardRow.locator('[data-award=gold]').tap();
+    await student.locator('.ls-peer>.ls-medal[data-medal=gold]').waitFor();
+    assert.equal(await helper.locator('[data-award]').count(),0);
     await helper.tap('#lessonBack');
     await student.tap('#lessonRaise');
     await helper.locator('.ls-hand-strip bdi').filter({hasText:'ليث'}).waitFor();
@@ -384,6 +396,23 @@ async function verifyLiveRooms(browser,url){
     await student.tap('#lessonRaise');
     await h.locator('.lesson-person.has-hand').waitFor();
     assert.equal(await helper.locator('.ls-grant').count(),0);
+    await h.tap('#lessonBack');
+    await h.tap('#lessonConversation');
+    const trio=[h,student,helper];
+    await Promise.all(trio.map(p=>p.locator('.in-conversation').waitFor()));
+    await Promise.all(trio.map(p=>p.tap('#lessonCamera')));
+    for(const p of trio)await waitForPage(p,()=>[...document.querySelectorAll('.ls-peer')].filter(tile=>
+      tile.dataset.audio==='on'&&tile.querySelector('video')?.videoWidth>0).length===3,null,{timeout:18000});
+    // Host also owns ended tracks from the previous test room. Only the
+    // current microphone and camera should survive a group reader change.
+    const liveIds=p=>p.evaluate(()=>demoTracks.filter(t=>t.readyState==='live').map(t=>t.id));
+    const before=await Promise.all(trio.map(liveIds));
+    assert(before.every(ids=>ids.length===2));
+    await h.locator('.ls-peer').filter({hasText:'ليث'}).tap();
+    await waitForPage(h,()=>document.querySelector('.ls-peer.is-reader').textContent.includes('ليث'));
+    assert.deepEqual(await Promise.all(trio.map(liveIds)),before);
+    await Promise.all(trio.map(p=>p.tap('#lessonStop')));
+    for(const p of trio)await waitForPage(p,()=>demoTracks.every(t=>t.readyState==='ended'));
     await h.tap('#lessonExit');await h.tap('#lessonLeaveConfirm');
     await h.tap('.room-config');
     await h.fill('.room-edit input','حلقة العصر');

@@ -8,7 +8,44 @@ const side=256,count=side*side;
 let session,tensor;
 const rgb=new Float32Array(count*3);
 const history=new Float32Array(count);
-let warm=false;
+const lastRGB=new Uint8ClampedArray(count*4);
+const edgeWeight=new Float32Array(766);
+for(let d=0;d<edgeWeight.length;d++)edgeWeight[d]=1/(1+(d/54)**2);
+let warm=false,lastTime=0;
+
+// Filter the matte, never the image. Give nearby pixels across a strong
+// colour boundary very little weight. Stabilise uncertain, stationary edges
+// without dragging a previous silhouette behind a moving hand or face.
+function refine(p,pixels){
+  const now=performance.now(),fresh=warm&&now-lastTime<350;
+  for(let i=0,j=0;i<count;i++,j+=4){
+    let alpha=p[i];
+    const red=pixels[j],green=pixels[j+1],blue=pixels[j+2];
+    if(alpha>.012&&alpha<.988&&i>=side&&i<count-side&&(i%side)!==0&&(i%side)!==side-1){
+      let weight=2,sum=alpha*2;
+      for(let dy=-side;dy<=side;dy+=side){
+        for(let dx=-1;dx<=1;dx++){
+          if(!dx&&!dy)continue;
+          const n=i+dx+dy,k=n*4;
+          const distance=Math.abs(pixels[k]-red)+Math.abs(pixels[k+1]-green)+Math.abs(pixels[k+2]-blue);
+          const w=edgeWeight[distance]*(dx && dy ? .64 : 1);
+          weight+=w;sum+=w*p[n];
+        }
+      }
+      alpha=sum/weight;
+    }
+    if(fresh){
+      const change=Math.abs(lastRGB[j]-red)+Math.abs(lastRGB[j+1]-green)+Math.abs(lastRGB[j+2]-blue);
+      const gap=Math.abs(history[i]-alpha);
+      const retain=.68*Math.max(0,1-change/92)*Math.max(0,1-gap*gap*6);
+      alpha+=retain*(history[i]-alpha);
+    }
+    history[i]=alpha;
+    const t=Math.max(0,Math.min(1,(alpha-.31)/.55));
+    pixels[j+3]=Math.round(255*t*t*(3-2*t));
+  }
+  lastRGB.set(pixels);lastTime=now;warm=true;
+}
 
 async function loadPortrait(){
   const response=await fetch(new URL('person.onnx',import.meta.url),{credentials:'omit',redirect:'error'});
@@ -32,14 +69,7 @@ self.onmessage=async ({data})=>{
     const result=await session.run({[session.inputNames[0]]:tensor});
     const matte=result[session.outputNames[0]],p=matte.data;
     if(p.length!==count)throw Error('shape');
-    // Smooth only uncertain edges. Follow movement quickly, and avoid a long ghost.
-    for(let i=0,j=3;i<count;++i,j+=4){
-      const value=p[i],diff=Math.abs(value-history[i]);
-      const a=history[i]=!warm||diff>.33?value:history[i]*.38+value*.62;
-      const t=Math.max(0,Math.min(1,(a-.34)/.53));
-      pixels[j]=Math.round(255*t*t*(3-2*t));
-    }
-    warm=true;
+    refine(p,pixels);
     matte.dispose();
     self.postMessage({mask:data},[data]);
   }catch{self.postMessage({error:true})}
