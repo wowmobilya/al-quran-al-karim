@@ -186,6 +186,13 @@ async function verifyLiveRooms(browser,url){
     assert.equal(await h.locator('.lesson-cover svg').count(),0);
     await h.locator('.ls-paper .ls-current').waitFor();
     assert(await h.locator('.ls-paper').evaluate(n=>n.clientHeight>innerHeight*.45));
+    // A tap can arm local tracking in advance without opening any device.
+    const track=h.locator('.ls-reference #lessonTracker');
+    await track.tap();
+    assert.equal(await track.getAttribute('data-state'),'waiting');
+    assert.equal(await h.evaluate(()=>window.demoTracks.length),0);
+    await track.tap();
+    assert.equal(await track.getAttribute('aria-pressed'),'false');
     await h.evaluate(()=>window.dispatchEvent(new Event('offline')));
     await h.waitForTimeout(90);
     await h.evaluate(()=>window.dispatchEvent(new Event('online')));
@@ -202,6 +209,19 @@ async function verifyLiveRooms(browser,url){
     await waitForPage(g,()=>document.querySelector('.lesson-badge').textContent==='مقفلة');
     await h.tap('#lessonLock');await h.tap('#lessonBack');
     await waitForPage(g,()=>!!document.querySelector('.ls-paper .ls-current'));
+    // Local pause does not hold the host. Resume applies the newest reference.
+    assert.equal(await g.locator('.ls-current').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+    await g.tap('#lessonTracker');
+    assert.equal(await g.getAttribute('#lessonTracker','aria-pressed'),'false');
+    const initial=await g.locator('.ls-current').textContent();
+    await h.tap('#lessonNext');await h.tap('#lessonNext');
+    await h.fill('#lessonMessage','تم الانتقال');
+    await h.tap('#lessonSend');
+    await waitForPage(g,()=>document.querySelector('.lesson-chat').textContent.includes('تم الانتقال'));
+    assert.equal(await g.locator('.ls-current').textContent(),initial);
+    await g.tap('#lessonTracker');
+    await waitForPage(g,()=>document.querySelector('.ls-current').textContent.includes(window.QuranApp.quran.surahs[0].ayahs[2]));
+    assert.equal(await g.evaluate(()=>window.demoTracks.length),0);
     await h.tap('#lessonFocus');await g.tap('.ls-peer.is-reader');
     assert(await h.locator('.lesson-verse .ayah').isVisible());
     assert(await g.locator('.ls-paper').isHidden());
@@ -221,7 +241,7 @@ async function verifyLiveRooms(browser,url){
     await waitForPage(g,()=>document.querySelector('.ls-paper .ls-current')?.textContent.includes(window.QuranApp.quran.surahs[1].ayahs[255]));
     assert(await g.locator('.ls-paper').isVisible());
     await g.fill('#lessonMessage','السلام عليكم');await g.press('#lessonMessage','Enter');
-    await h.locator('.lesson-chat p').waitFor();
+    await h.locator('.lesson-chat p').filter({hasText:'السلام عليكم'}).waitFor();
     await h.tap('#lessonChat');await h.tap('#lessonChatLock');
     await waitForPage(g,()=>document.getElementById('lessonMessage').disabled);
     await h.tap('#lessonChatLock');await h.tap('#lessonBack');
