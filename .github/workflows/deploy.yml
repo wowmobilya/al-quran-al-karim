@@ -105,6 +105,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify reader library on phone and desktop
         run: node scripts/test-reader-library.mjs
+      - name: Check bounded transfers and interrupted downloads
+        run: node scripts/test-fast-download.cjs
       - name: Check that the reviewed reader was unchanged
         run: git diff --exit-code --stat -- quran.html RELEASE-CHECKSUMS.json
       - uses: actions/configure-pages@v5

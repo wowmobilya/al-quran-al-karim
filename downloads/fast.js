@@ -63,19 +63,37 @@
   // A short first request checks Range support before any other connections start.
   // Save each next offset in RAM so pause/network loss never discards received bytes.
   async function readPart(job, part) {
+    for (let attempt = 0; ; attempt++) {
+      if (active !== job || job.signal.aborted || part.next > part.last) return;
+      try {
+        await requestRange(job, part);
+        return;
+      } catch (error) {
+        if (active !== job || job.signal.aborted || job.fallback || !navigator.onLine ||
+            attempt >= 2 || error.noRetry || job.retries >= 8) throw error;
+        // Only the stalled range backs off. Other workers retain their progress.
+        job.retries++;
+        const delay = (attempt + 1) * 650 + Math.random() * 350;
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+
+  async function requestRange(job, part) {
     const {next, last} = part;
-    const stalled = () => {
-      if (active === job) job.abort();
-    };
-    let timeout = setTimeout(stalled, 20000);
+    const controller = new AbortController(), stopRequest = () => controller.abort();
+    job.signal.addEventListener('abort', stopRequest, {once:true});
+    let timeout = setTimeout(stopRequest, 35000);
     try {
       const res = await fetch(direct.href, {
-        ...options, signal: job.signal, headers: {Range: 'bytes=' + next + '-' + last}
+        ...options, signal: controller.signal, headers: {Range: 'bytes=' + next + '-' + last}
       });
       const length = res.headers.get('Content-Length');
       if (res.status !== 206) {
-        if ([200, 403, 404, 416, 429].includes(res.status)) job.fallback = true;
-        throw Error();
+        const error = Error();
+        if (![408, 500, 502, 503, 504].includes(res.status)) job.fallback = true;
+        if (res.headers.has('Retry-After')) error.noRetry = true;
+        throw error;
       }
       if (!res.body || (length !== null && Number(length) !== last - next + 1) ||
           res.headers.get('Content-Range') !== 'bytes ' + next + '-' + last + '/' + release.bytes) {
@@ -95,10 +113,14 @@
         part.next += value.length;
         received += value.length;
         clearTimeout(timeout);
-        timeout = setTimeout(stalled, 20000);
+        timeout = setTimeout(stopRequest, 25000);
       }
       if (part.next !== last + 1) throw Error();
-    } finally { clearTimeout(timeout); }
+    } finally {
+      clearTimeout(timeout);
+      job.signal.removeEventListener('abort', stopRequest);
+      controller.abort();
+    }
   }
 
   function pause(job, message) {
@@ -132,6 +154,7 @@
       bar.max = data.length;
     }
     const job = active = new AbortController();
+    job.retries = 0;
     const began = performance.now(), initial = received;
     node('meter').hidden = false;
     showProgress();
@@ -146,7 +169,7 @@
       const first = parts[0];
       if (first.next <= first.last) await readPart(job, first);
       const queue = parts.filter(part => part.next <= part.last);
-      const count = navigator.connection?.saveData ? 1 : 4;
+      const count = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType) ? 1 : 4;
       async function worker() {
         while (queue.length && active === job) await readPart(job, queue.shift());
       }

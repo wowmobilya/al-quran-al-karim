@@ -238,12 +238,12 @@
       "sha256": "f267d17dfe68a646980ed9573955989db096b3cceaa4992dfda16b1b46c49035"
     },
     "downloads/index.html": {
-      "bytes": 6627,
-      "sha256": "244c6f6522a067485978586b74404037034f6af68f642f258abd08f132b36292"
+      "bytes": 6631,
+      "sha256": "1fb60cbae39d54d37ebcf4abeb5f0fa08702642676069d9408c6ba78e912de70"
     },
     "downloads/fast.js": {
-      "bytes": 8805,
-      "sha256": "c92e2b9eb4f3a2666696477df0fdbf2e3bdc09c7c186044d9d9e04f5e1d40fe6"
+      "bytes": 9839,
+      "sha256": "cb5ab0519ad1635101343659f4263b4461795c343730988c3c3f082a5b7753bf"
     }
   },
   "protected_source_matches_updated_interface": false,
