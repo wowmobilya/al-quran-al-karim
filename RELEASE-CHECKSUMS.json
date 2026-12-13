@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 12801722,
-      "sha256": "1f584193df5a99c1bff3a8d28eaaa211d44131b7816c0975714591cf8a78cd71"
+      "bytes": 12836225,
+      "sha256": "2ba98d868b1697678412eb6b50db0954745149c40552afd4a4b620d84caddcb2"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,7 +103,7 @@
     },
     "sw.js": {
       "bytes": 3756,
-      "sha256": "0c04138354aa0c759892815361fd1e297df52f86aab6d203df08a56852ab4024"
+      "sha256": "c645d5e76edabe43e688929a9e2dffe90cf2dee6c35e97d26b9b9e827c460149"
     },
     "app.webmanifest": {
       "bytes": 735,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 742,
-      "sha256": "c7ae986c4c423ef7d9e0053f2795cebc244720bc6e35ebd36e53df587e4d6a38"
+      "bytes": 804,
+      "sha256": "9e07ef7524c30aade64a25a47baecb8f3d6ce002c44cfe7f441004c3ce4a8695"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -158,36 +158,36 @@
       "sha256": "75b53814499cee84a07c7b7a318524d30bcaf84273c0f8b28a04176023e8c74f"
     },
     "android/AndroidManifest.xml": {
-      "bytes": 2990,
-      "sha256": "9b63823653579c2b642576cf229ce0d05ab1c64009c5d83a96e52efdc70fdd0c"
+      "bytes": 3211,
+      "sha256": "de0bd7f87584285d446f25746eeeae5cc78b0f4da3d7879a1b99f39a34172e6e"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
       "sha256": "5a5518772fac9728a6be6eb67578a9cb31de41090ce4decb3588b5385117dc47"
     },
     "android/Reader.java": {
-      "bytes": 32532,
-      "sha256": "3b66b5284749da5a3c8f666a35fa8b2f6c63afa57c0d96bddcb11b03869f93a6"
+      "bytes": 33074,
+      "sha256": "0776c68adcbba52cc14aec45f02fe8c639871d502eacafbd441483a2bb7ecdf2"
     },
     "android/build.py": {
-      "bytes": 8427,
-      "sha256": "e04cc28b0a676e20dc4c9ea1551e8fc713a2460ba59654fca36f8696f85e47a2"
+      "bytes": 8456,
+      "sha256": "c50a90cb5b71df8ffad5c3327cd6cf3451c6ac172abc17155c3be1a877e2d502"
     },
     "android/README.md": {
-      "bytes": 5567,
-      "sha256": "78b11fd54a9137d34bbffe11ab9aef1370ffce7d5cf24cff042e417a31ca02a3"
+      "bytes": 6752,
+      "sha256": "e56f76ac126dea32fdb5ea325036e6bef5841f911cb857a7092e713d8e92c992"
     },
     "downloads/Tariq-Al-Deen.apk": {
-      "bytes": 85202545,
-      "sha256": "e0affb4e1ee1ff958fa1d3cc24124cea8079956a2fde4fcb32855f2c63645365"
+      "bytes": 85210737,
+      "sha256": "f1a5334056a1fa4da36df4eb419d0205581480d5726aef01763c43316564ba3b"
     },
     "README.md": {
-      "bytes": 16460,
-      "sha256": "8436456303a686ef0e2ffcbb2bd5b9b9c75a4930c4a9304a84a550eceb516d4a"
+      "bytes": 17894,
+      "sha256": "ed20bff730158a5b0bb689bae9f203b82b3d0481c15aa4cbc99481b2f7cdbd48"
     },
     "scripts/test-reader-library.mjs": {
-      "bytes": 39488,
-      "sha256": "d6e0eff60f79d67ef4cf28672c5dc5c2cb60b8b6cd12a975dbc0031a1c971bd0"
+      "bytes": 42467,
+      "sha256": "ec7e6f18c7c1eb33717e3e5a85040d6936737cb767ab577dad9c6156d8ea63a4"
     },
     "licenses/adhan-LICENSE.txt": {
       "bytes": 1078,
@@ -214,22 +214,27 @@
       "sha256": "45fc99112f7e99edf295f77c380e0e0cd3ca3398b643a325d406120b975ef48e"
     },
     "android/Updates.java": {
-      "bytes": 18505,
-      "sha256": "6f2e33ecc3ee9043dbdefc45a73b82bc4e426be36232b96749a1ab4191da4ba0"
+      "bytes": 23394,
+      "sha256": "f29550a6d45ac065ea027c2c093bcf90e0aaaa353903ebc1329612e2f0590f2d"
     },
     "android/UpdatePackage.java": {
       "bytes": 6810,
       "sha256": "54ee956db2326c2694db4978f9fe7b21297ee828c0502b231ff73e0a74dea12d"
+    },
+    "android/UpdateCheck.java": {
+      "bytes": 7804,
+      "sha256": "77f17569d192cd80f571b9c79c4bd0780af045150e8df52a57ed7ba2acd5e918"
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-updates-1.0.12",
-  "app_version": "1.0.12",
+  "interface_revision": "tariq-live-auto-1.0.13",
+  "app_version": "1.0.13",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",
     "android/README.md",
     "android/Reader.java",
+    "android/UpdateCheck.java",
     "android/UpdatePackage.java",
     "android/Updates.java",
     "android/build.py",

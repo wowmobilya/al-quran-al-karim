@@ -19,12 +19,16 @@ async function waitForPage(page, predicate, argument, {timeout=10000}={}) {
 async function verifyLiveRooms(browser,url){
   const sockets=new Map(),pages=[],errors=[];
   async function client(fragment,width){
-    const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width,height:780},reducedMotion:'reduce'});
+    const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width,height:780},
+      deviceScaleFactor:width===390?2.7:1,reducedMotion:'reduce'});
     pages.push(p);
     p.setDefaultTimeout(10000);
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',r=>r.request().url().startsWith(url+'/')?r.continue():r.abort());
+    let attempts=0;
     await p.routeWebSocket('wss://0.peerjs.com/**',ws=>{
+      // Simulate a dropped socket before admission. Do not replay user actions.
+      if(fragment==='#host'&&++attempts===1){setTimeout(()=>ws.close({code:1001}),50);return;}
       const id=new URL(ws.url()).searchParams.get('id');
       sockets.set(id,ws);
       ws.onMessage(raw=>{
@@ -67,6 +71,9 @@ async function verifyLiveRooms(browser,url){
     await p.locator('#livePane').waitFor();
     assert.equal(await p.evaluate(()=>location.hash),'#live');
     assert.equal(await p.locator('#lessonDialog').count(),0);
+    assert(await p.evaluate(()=>[...document.querySelectorAll('.app-header,.view-tabs,.content-toolbar,.audio-footer')].every(n=>!n.getClientRects().length)));
+    const primary=fragment==='#host'?'#lessonStart':'#lessonJoin';
+    assert.equal(await p.locator(primary).evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(9, 116, 110)');
     assert.equal(await p.evaluate(()=>window.demoTracks.length),0);
     return p;
   }
@@ -75,6 +82,13 @@ async function verifyLiveRooms(browser,url){
     await h.fill('#lessonName','المعلّم');
     await h.tap('#lessonStart');
     await h.locator('#lessonCopy').waitFor();
+    assert.equal(await h.locator('.lesson-cover svg').count(),0);
+    await h.locator('.ls-paper .ls-current').waitFor();
+    assert(await h.locator('.ls-paper').evaluate(n=>n.clientHeight>innerHeight*.45));
+    await h.evaluate(()=>window.dispatchEvent(new Event('offline')));
+    await h.waitForTimeout(90);
+    await h.evaluate(()=>window.dispatchEvent(new Event('online')));
+    assert(await h.locator('#lessonCopy').isVisible());
     const invitation=await h.inputValue('#lessonInvite');
     assert.match(invitation,/#room=[a-f0-9]{32}$/);
     const g=await client(invitation.slice(-38),360);
@@ -86,8 +100,17 @@ async function verifyLiveRooms(browser,url){
     await h.tap('#lessonMembers');await h.tap('#lessonLock');
     await waitForPage(g,()=>document.querySelector('.lesson-badge').textContent==='مقفلة');
     await h.tap('#lessonLock');await h.tap('#lessonBack');
-    await h.tap('#lessonFocus');await g.tap('.ls-peer.is-reader');
     await waitForPage(g,()=>!!document.querySelector('.ls-paper .ls-current'));
+    await h.tap('#lessonFocus');await g.tap('.ls-peer.is-reader');
+    assert(await h.locator('.lesson-verse .ayah').isVisible());
+    assert(await g.locator('.ls-paper').isHidden());
+    await g.tap('#lessonFocus');await h.tap('#lessonFocus');
+    await h.tap('#lessonFocus');
+    const depth=await h.evaluate(()=>history.length);
+    // The native event runs only in the bundled Android edition.
+    await h.goBack();
+    await waitForPage(h,()=>document.querySelector('#lessonWorkspace').classList.contains('ls-reading'));
+    assert.equal(await h.evaluate(()=>history.length),depth);
     await h.tap('#lessonPicker');
     await h.selectOption('#lessonSurah','2',{force:true});await h.fill('#lessonAyah','255');
     await h.tap('#lessonPoint');
@@ -95,7 +118,7 @@ async function verifyLiveRooms(browser,url){
     await h.tap('#lessonNext');
     await waitForPage(g,()=>document.querySelector('.lesson-verse .ayah').textContent===window.QuranApp.quran.surahs[1].ayahs[255]);
     await waitForPage(g,()=>document.querySelector('.ls-paper .ls-current')?.textContent.includes(window.QuranApp.quran.surahs[1].ayahs[255]));
-    await g.tap('#lessonFocus');await h.tap('#lessonFocus');
+    assert(await g.locator('.ls-paper').isVisible());
     await g.fill('#lessonMessage','السلام عليكم');await g.press('#lessonMessage','Enter');
     await h.locator('.lesson-chat p').waitFor();
     await h.tap('#lessonChat');await h.tap('#lessonChatLock');
@@ -127,6 +150,7 @@ async function verifyLiveRooms(browser,url){
     await g.goBack();await g.locator('#lessonJoin').waitFor();
     assert(await g.locator('.live-pick').isVisible());
     await g.goBack();await g.locator('#homePane').waitFor();
+    assert(await g.locator('.view-tabs').isVisible());
     assert.equal(await g.inputValue('#lessonCode'),'');
     await h.tap('#lessonExit');await h.locator('#lessonStart').waitFor();
     await h.locator('#liveArchive summary').waitFor();
@@ -540,6 +564,11 @@ async function verifyBundledUpdate(browser){
     window.testCalls=[];
     window.testJob={state:'idle'};
     window.prompt=(cmd,data)=>{
+      if(cmd==='tariq-app-background-updates'){
+        if(data==='on'||data==='off')window.automatic=data;
+        return (window.automatic||'on')+(window.alertPermission?'+alerts':'');
+      }
+      if(cmd==='tariq-app-update-alert'){window.alertPermission=true;return 'ok';}
       if(cmd.startsWith('tariq-app-')){window.testCalls.push(cmd);return 'ok';}
       if(cmd==='tariq-update-download'){
         const job=JSON.parse(data);window.testCalls.push(job);
@@ -556,10 +585,20 @@ async function verifyBundledUpdate(browser){
     await page.locator('#updateDownload').waitFor();
     assert.equal(await page.locator('#updateDialog li b').count(),0);
     assert.equal(await page.locator('#updateDialog li').textContent(),next.notes[0]);
+    const automatic=page.locator('#automaticUpdates');
+    assert(await automatic.isChecked());
+    await automatic.uncheck();
+    assert.equal(await page.evaluate(()=>window.automatic),'off');
+    assert(await page.locator('#automaticNotify').isHidden());
+    await automatic.check();
+    assert.equal(await page.evaluate(()=>window.automatic),'on');
+    await page.tap('#automaticNotify');
+    assert(await page.locator('#automaticNotify').isHidden());
+    assert(await page.locator('.up-auto [role=status]').isVisible());
     await page.locator('#updateWifiOnly').check();
     await page.tap('#updateDownload');
     assert.deepEqual(await page.evaluate(()=>window.testCalls),[
-      {version:next.version,build:next.build,bytes:next.bytes,sha256:next.sha256,wifiOnly:true}
+      {version:next.version,build:next.build,bytes:next.bytes,sha256:next.sha256,wifiOnly:true,alerts:true}
     ]);
     await page.locator('#updateBackground').waitFor();
     assert(await page.locator('#updateDialog progress').evaluate(n=>n.position>.49&&n.position<=.5));
@@ -590,6 +629,16 @@ async function verifyBundledUpdate(browser){
     assert.equal(await back(),false);
     await page.tap('#appQuit');
     assert.equal(await page.evaluate(()=>window.testCalls[3]),'tariq-app-exit');
+    await waitForPage(page,()=>!history.state.layers);
+    await page.routeWebSocket('wss://0.peerjs.com/**',ws=>ws.send(JSON.stringify({type:'OPEN'})));
+    await page.tap('#liveTab');await page.tap('#lessonAsHost');await page.tap('#lessonStart');
+    await page.locator('.ls-paper .ls-current').waitFor();
+    await page.tap('#lessonFocus');
+    assert.equal(await back(),false);
+    assert(await page.locator('.ls-paper').isVisible());
+    assert.equal(await back(),false);
+    await page.locator('#lessonStart').waitFor();
+    await waitForPage(page,()=>!history.state.layers);
     assert.deepEqual(errors,[]);
     console.log('Bundled update, inert release text, background download, Back and exit passed');
   }finally{await page.close();}

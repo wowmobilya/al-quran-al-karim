@@ -19,6 +19,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -30,6 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -43,6 +45,8 @@ public final class Updates extends BroadcastReceiver {
     // Guarded by Updates.class. At most one refresh and one cancel are pending.
     // Disk, package manager and download service calls run on WORK.
     private static int generation;
+    private static int visibleBuild;
+    private static long installingUntil;
     private static boolean busy, cancelling, terminal;
     private static boolean receiving;
     private static String snapshot = "{\"state\":\"restoring\"}";
@@ -52,9 +56,12 @@ public final class Updates extends BroadcastReceiver {
         final String version, sha, filename;
         final int build;
         final long bytes;
-        final boolean wifi, alerts;
+        final boolean wifi, alerts, automatic;
         long id;
         Job(JSONObject value, boolean restored) throws JSONException {
+            this(value, restored, false);
+        }
+        Job(JSONObject value, boolean restored, boolean auto) throws JSONException {
             version = value.getString("version");
             sha = value.getString("sha256").toLowerCase(Locale.ROOT);
             if (!(value.get("build") instanceof Integer) || !(value.get("bytes") instanceof Integer)
@@ -63,6 +70,7 @@ public final class Updates extends BroadcastReceiver {
             bytes = value.getLong("bytes");
             wifi = value.getBoolean("wifiOnly");
             alerts = value.optBoolean("alerts", false);
+            automatic = auto || (restored && value.optBoolean("automatic", false));
             filename = restored ? value.getString("filename") : "tariq-" + UUID.randomUUID() + ".bin";
             id = restored ? value.getLong("id") : 0;
             if (!version.matches("(?:0|[1-9][0-9]{0,5})(?:\\.(?:0|[1-9][0-9]{0,5})){2}")
@@ -70,14 +78,19 @@ public final class Updates extends BroadcastReceiver {
                     || !filename.matches("tariq-[0-9a-f-]{36}\\.bin") || id < 0) throw new JSONException("metadata");
         }
         void persist(Context c) throws JSONException, IOException {
+            persist(c, null);
+        }
+        void persist(Context c, String previous) throws JSONException, IOException {
             JSONObject job = new JSONObject().put("version", version).put("build", build)
                     .put("sha256", sha).put("bytes", bytes).put("wifiOnly", wifi)
-                    .put("alerts", alerts).put("filename", filename).put("id", id);
-            if (!prefs(c).edit().putString("job", job.toString()).commit()) throw new IOException();
+                    .put("alerts", alerts).put("automatic", automatic).put("filename", filename).put("id", id);
+            SharedPreferences.Editor edit = prefs(c).edit().putString("job", job.toString());
+            if (previous != null) edit.putString("previous", previous);
+            if (!edit.commit()) throw new IOException();
         }
     }
 
-    private static SharedPreferences prefs(Context c) {
+    static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("reader_update", Context.MODE_PRIVATE);
     }
 
@@ -99,17 +112,21 @@ public final class Updates extends BroadcastReceiver {
             String state;
             try { state = UpdatePackage.install(activity, UpdatePackage.file(app)); }
             catch (RuntimeException e) { state = "failed"; }
+            if ("installing".equals(state) || "permission".equals(state))
+                installingUntil = SystemClock.elapsedRealtime() + 10 * 60_000L;
             return result(state, verified, verified.bytes, "failed".equals(state) ? "تعذّر فتح مثبّت التطبيقات." : null);
         }
         if ("cancel".equals(command)) {
             if (cancelling) return snapshot;
+            if (visibleBuild > 0) prefs(app).edit().putInt("skipped", visibleBuild).apply();
             UpdatePackage.revoke();
+            installingUntil = 0;
             cancelling = true;
             verified = null;
             snapshot = result("cancelled", null, 0, null);
             schedule(app, null, true);
         } else if ("download".equals(command)) {
-            if (busy) return snapshot;
+            if (busy || SystemClock.elapsedRealtime() < installingUntil) return snapshot;
             Job request;
             try {
                 if (payload == null || payload.length() > 1024) throw new JSONException("size");
@@ -118,11 +135,55 @@ public final class Updates extends BroadcastReceiver {
                 return result("failed", null, 0, "بيانات التحديث غير صالحة.");
             }
             snapshot = result("queued", request, 0, null);
+            visibleBuild = request.build;
             schedule(app, request, false);
         } else if ("status".equals(command) && !busy && !terminal) {
             schedule(app, null, false);
         }
         return snapshot;
+    }
+
+    // Serialize background offers with manual controls, verification and the
+    // download-complete receiver. No URL or transfer policy comes from the feed.
+    static void automatic(Context c, JSONObject manifest, BooleanSupplier allowed, Runnable done) throws JSONException {
+        Job request = new Job(manifest.put("wifiOnly", true).put("alerts", true), false, true);
+        WORK.execute(() -> {
+            try {
+                if (request.build <= installed(c) || !allowed.getAsBoolean()) return;
+                int ticket;
+                synchronized (Updates.class) {
+                    if (busy || receiving || SystemClock.elapsedRealtime() < installingUntil
+                            || !UpdateCheck.enabled(c) || prefs(c).getInt("skipped", 0) == request.build
+                            || (verified != null && verified.build >= request.build)) return;
+                    busy = true;
+                    terminal = false;
+                    visibleBuild = request.build;
+                    snapshot = result("queued", request, 0, null);
+                    ticket = ++generation;
+                }
+                run(c, request, false, 0, ticket);
+            } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
+                // Network loss or unavailable metadata must not trigger a download.
+            } finally { done.run(); }
+        });
+    }
+
+    static void stopAutomatic(Context c) {
+        WORK.execute(() -> {
+            try {
+                String saved = prefs(c).getString("job", null);
+                if (saved == null || (UpdatePackage.file(c).isFile() && !prefs(c).contains("previous"))) return;
+                Job job = new Job(new JSONObject(saved), true);
+                if (!job.automatic || UpdateCheck.enabled(c)) return;
+                int ticket;
+                synchronized (Updates.class) { ticket = busy ? -1 : generation; }
+                if (restorePrevious(c, job, ticket)) return;
+                clear(c, job);
+                synchronized (Updates.class) {
+                    if (!busy) publish(generation, "cancelled", null, 0, null);
+                }
+            } catch (JSONException ignored) { /* Normal status checks handle malformed metadata. */ }
+        });
     }
 
     @Override public void onReceive(Context context, Intent intent) {
@@ -167,6 +228,7 @@ public final class Updates extends BroadcastReceiver {
     private static synchronized void publish(int ticket, String state, Job job, long received, String msg) {
         if (!current(ticket)) return;
         snapshot = result(state, job, received, msg);
+        visibleBuild = job == null ? 0 : job.build;
         terminal = !"queued".equals(state) && !"downloading".equals(state) && !"verifying".equals(state);
         verified = "ready".equals(state) ? job : null;
     }
@@ -214,12 +276,28 @@ public final class Updates extends BroadcastReceiver {
         UpdatePackage.revoke();
         removeDownload(c, job);
         UpdatePackage.file(c).delete();
-        prefs(c).edit().remove("job").commit();
+        prefs(c).edit().remove("job").remove("previous").commit();
         try { c.getSystemService(NotificationManager.class).cancel(NOTICE); }
         catch (RuntimeException ignored) { /* Notification service is optional. */ }
     }
 
-    private static void enqueue(Context c, Job job) throws Exception {
+    // During replacement the old private APK stays untouched. On failure or
+    // cancellation, authenticate it again before offering it to the user.
+    private static boolean restorePrevious(Context c, Job pending, int ticket) {
+        String saved = prefs(c).getString("previous", null);
+        if (saved == null) return false;
+        try {
+            Job old = new Job(new JSONObject(saved), true);
+            UpdatePackage.verify(c, UpdatePackage.file(c), old.build, old.version, old.bytes, old.sha);
+            removeDownload(c, pending);
+            prefs(c).edit().putString("job", saved).remove("previous").commit();
+            publish(ticket, "ready", old, old.bytes, "لا يزال التحديث السابق متاحًا للتثبيت.");
+            return true;
+        } catch (Exception invalid) { return false; }
+    }
+
+    private static void enqueue(Context c, Job job, String previous) throws Exception {
+        job.persist(c, previous);
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(URL + job.version))
                 .setTitle("تحديث طريق الدين " + job.version)
                 .setDescription("سيُفحص الملف قبل إتاحة التثبيت.")
@@ -228,7 +306,6 @@ public final class Updates extends BroadcastReceiver {
                 .setAllowedOverRoaming(false).setAllowedOverMetered(!job.wifi)
                 .setDestinationInExternalFilesDir(c, Environment.DIRECTORY_DOWNLOADS, job.filename);
         if (job.wifi) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI);
-        job.persist(c);
         job.id = c.getSystemService(DownloadManager.class).enqueue(request);
         if (job.id <= 0) throw new IOException();
         job.persist(c);
@@ -241,25 +318,32 @@ public final class Updates extends BroadcastReceiver {
         try {
             if (!current(ticket)) return;
             String saved = prefs(c).getString("job", null);
+            String previous = prefs(c).getString("previous", null);
             if (saved != null) job = new Job(new JSONObject(saved), true);
             if (requiredId > 0 && (job == null || (job.id > 0 && job.id != requiredId))) return;
             temp.delete();
             if (cancel) {
+                if (job != null) prefs(c).edit().putInt("skipped", job.build).apply();
+                if (restorePrevious(c, job, ticket)) return;
                 clear(c, job);
                 publish(ticket, "cancelled", null, 0, null);
                 return;
             }
             long installed = installed(c);
-            if (job != null && job.build <= installed) { clear(c, job); job = null; }
+            if (job != null && job.build <= installed) { clear(c, job); job = null; previous = null; }
+            if (request != null && job != null && request.build > job.build && target.isFile() && previous == null) {
+                previous = saved;
+                job = null;
+            }
             if (request != null && job == null) {
                 if (request.build <= installed) {
                     publish(ticket, "failed", null, 0, "هذا الإصدار مثبّت بالفعل أو أقدم من إصدارك.");
                     return;
                 }
                 UpdatePackage.revoke();
-                target.delete();
+                if (previous == null) target.delete();
                 job = request;
-                enqueue(c, job);
+                enqueue(c, job, previous);
                 publish(ticket, "queued", job, 0, null);
                 return;
             }
@@ -268,7 +352,7 @@ public final class Updates extends BroadcastReceiver {
                 publish(ticket, "idle", null, 0, null);
                 return;
             }
-            if (target.isFile()) {
+            if (target.isFile() && previous == null) {
                 publish(ticket, "verifying", job, job.bytes, null);
                 UpdatePackage.verify(c, target, job.build, job.version, job.bytes, job.sha);
                 if (!current(ticket)) return;
@@ -315,12 +399,14 @@ public final class Updates extends BroadcastReceiver {
             UpdatePackage.verify(c, temp, job.build, job.version, job.bytes, job.sha);
             if (!current(ticket)) return;
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            prefs(c).edit().remove("previous").commit();
             removeDownload(c, job);
             if (!current(ticket)) return;
             publish(ticket, "ready", job, job.bytes, null);
             notifyReady(c, job);
         } catch (Exception e) {
             if (current(ticket)) {
+                if (restorePrevious(c, job, ticket)) return;
                 clear(c, job);
                 publish(ticket, "failed", job, 0, FAILURE);
             }
@@ -344,7 +430,7 @@ public final class Updates extends BroadcastReceiver {
     }
 
     private static void notifyReady(Context c, Job job) {
-        if (!job.alerts || !canNotify(c)) return;
+        if (!job.alerts || (job.automatic && !UpdateCheck.enabled(c)) || !canNotify(c)) return;
         try {
             NotificationManager notifications = c.getSystemService(NotificationManager.class);
             notifications.createNotificationChannel(new NotificationChannel(CHANNEL, "تحديثات التطبيق", NotificationManager.IMPORTANCE_DEFAULT));

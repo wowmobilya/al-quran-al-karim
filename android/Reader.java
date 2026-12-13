@@ -237,6 +237,7 @@ public final class Reader extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        UpdateCheck.ensure(this);
         pendingUpdate = state == null && OPEN_UPDATE.equals(getIntent().getAction());
         Context app = getApplicationContext();
         FrameLayout root = new FrameLayout(this);
@@ -427,7 +428,13 @@ public final class Reader extends Activity {
             if (view == web && trusted() && url != null &&
                     (url.equals(web.getUrl()) || url.equals(READER) || url.equals(ORIGIN) || url.equals(ORIGIN + "/"))) {
                 try {
-                    if ("tariq-app-update-alert".equals(message)) {
+                    if ("tariq-app-background-updates".equals(message) && resumed) {
+                        boolean enabled;
+                        if ("on".equals(defaultValue) || "off".equals(defaultValue)) {
+                            enabled = UpdateCheck.setEnabled(Reader.this, "on".equals(defaultValue));
+                        } else enabled = UpdateCheck.enabled(Reader.this);
+                        answer = (enabled ? "on" : "off") + (Updates.canNotify(Reader.this) ? "+alerts" : "");
+                    } else if ("tariq-app-update-alert".equals(message)) {
                         answer = askUpdateAlerts();
                     } else if (message.startsWith("tariq-update-")) {
                         String command = message.substring("tariq-update-".length());
