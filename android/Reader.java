@@ -64,7 +64,7 @@ public final class Reader extends Activity {
         Opening(Context context, boolean night, boolean reduced) {
             super(context);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            setBackgroundColor(night ? 0xff102b2d : 0xfffffefa);
+            setBackgroundColor(night ? 0xff0f211f : 0xfffafcfb);
             density = getResources().getDisplayMetrics().density;
             animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled();
             android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
@@ -77,9 +77,9 @@ public final class Reader extends Activity {
             size.setScale(512f / bitmap.getWidth(), 512f / bitmap.getHeight());
             ink.setLocalMatrix(size);
             logo.setShader(ink);
-            pattern.setColor(night ? 0xff1d3b3e : 0xfff1efe6);
+            pattern.setColor(night ? 0xff192e2a : 0xffedf3ef);
             pattern.setStyle(android.graphics.Paint.Style.STROKE);
-            pattern.setStrokeWidth(7.8f);
+            pattern.setStrokeWidth(5.2f);
             title.setColor(night ? 0xffdbfff4 : 0xff045955);
             title.setTextAlign(android.graphics.Paint.Align.CENTER);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -243,7 +243,7 @@ public final class Reader extends Activity {
         FrameLayout root = new FrameLayout(this);
         // Match the last app palette while WebView paints the bundled opening.
         boolean night = getPreferences(MODE_PRIVATE).getBoolean("night", false);
-        int launchColor = night ? 0xff102b2d : 0xfffffefa;
+        int launchColor = night ? 0xff0f211f : 0xfffafcfb;
         root.setBackgroundColor(0xff114b46);
         if (Build.VERSION.SDK_INT >= 30) {
             useEdgeToEdgeBeforeAndroid15();

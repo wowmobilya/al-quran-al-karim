@@ -180,7 +180,7 @@ async function verifyOpening(browser,url){
       const turns=launch.getAnimations({subtree:true}).filter(a=>a.animationName==='dawn-open');
       return {front,turns:turns.length,paper:paint.backgroundColor,tile:paint.backgroundImage.includes('data:image/svg+xml')};
     });
-    assert.deepEqual(result,{front:true,turns:dark?0:7,paper:dark?'rgb(16, 43, 45)':'rgb(255, 254, 250)',tile:true});
+    assert.deepEqual(result,{front:true,turns:dark?0:7,paper:dark?'rgb(15, 33, 31)':'rgb(250, 252, 251)',tile:true});
     await page.evaluate(()=>localStorage.setItem('mark-quran.v1',JSON.stringify({settings:{theme:'dark'}})));
   }
   await page.close();
@@ -623,6 +623,11 @@ async function verifyBundledUpdate(browser){
     await waitForPage(page,()=>!history.state.layers);
     await page.tap('#referenceMenu');
     await page.tap('#exitMenu');
+    assert.equal(await page.locator('#exitDialog .dialog-header img').count(),1);
+    await page.tap('#appStay');
+    await waitForPage(page,()=>!history.state.layers);
+    assert.equal(await page.evaluate(()=>window.testCalls.length),2);
+    assert.equal(await back(),false);
     await page.tap('#appMinimize');
     await waitForPage(page,()=>!history.state.layers);
     assert.equal(await page.evaluate(()=>window.testCalls[2]),'tariq-app-background');
@@ -675,6 +680,25 @@ try {
     await waitForPage(page, () => document.body.classList.contains('reference-interface') && !!window.QuranApp && !document.querySelector('#tariqLaunch'));
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
 
+    const menu=page.locator('#referenceMenu');
+    assert.equal(await menu.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(9, 116, 110)');
+    await waitForPage(page,()=>document.querySelector('body > .tariq-scroll[data-docked]'));
+    assert(await page.evaluate(()=>{
+      const arrow=document.querySelector('.tariq-scroll').getBoundingClientRect();
+      const menu=document.querySelector('#referenceMenu').getBoundingClientRect();
+      const bar=document.querySelector('.app-header').getBoundingClientRect();
+      const name=document.querySelector('#brandTitle');
+      return arrow.top>=bar.top && arrow.bottom<=bar.bottom && menu.right<=arrow.left+1 &&
+        name.scrollWidth <= name.clientWidth+1;
+    }), 'Keep title and control targets distinct at '+width);
+    await menu.click();
+    const drawer=page.locator('#referenceDrawer');
+    await drawer.waitFor();
+    assert.equal(await drawer.locator('[data-shortcut]').count(),8);
+    assert(await drawer.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    assert.equal(await drawer.locator('[aria-current=page]').count(),1);
+    await page.locator('#referenceDrawerClose').click();
+    await waitForPage(page,()=>!document.querySelector('dialog[open]'));
     await verifySharedScroll(page);
     if (width === 390) {
       const tool = page.locator('#toolsGrid [data-tool="search"]');
@@ -698,6 +722,13 @@ try {
       });
       await page.locator('.index-pinned .noor-tabs').waitFor();
       assert.equal(await top.evaluate(node=>node.offsetHeight),height);
+      await waitForPage(page,()=>document.querySelector('body > .tariq-scroll[data-docked]'));
+      assert(await page.evaluate(()=>{
+        const arrow=document.querySelector('.tariq-scroll').getBoundingClientRect();
+        const tabs=document.querySelector('.index-pinned .noor-tabs').getBoundingClientRect();
+        const menu=document.querySelector('#referenceMenu').getBoundingClientRect();
+        return menu.right<=arrow.left+1 && arrow.right<=tabs.left+1 && !!document.elementFromPoint(arrow.left+22,arrow.top+22)?.closest('.tariq-scroll');
+      }), 'Pinned controls do not overlap at '+width);
       assert.equal(await page.locator('.noor-segment[data-mode=parts]').count(),1);
       await page.locator('.index-pinned [data-mode=parts]').tap();
       await page.locator('#mushafIndex [data-mode=parts][aria-pressed=true]').waitFor();
