@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-TBP+UyvHGilcypqjNu4FX5M4wO7vkt6LAJwYPEL1dCQ='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-4LUXV47ug9xB3s4dxJm3fE8fTfNoxHLF6Pfc4aiJHSc='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>(function(){
@@ -6531,6 +6531,128 @@ body.reference-interface .header-inner.index-pinned .noor-segment{font-size:clam
 @media(max-width:1023px){
   body.reference-interface .app-header .header-actions button#referenceMenu{width:44px;min-width:44px}
 }
+/* Review rounds reuse the header, dialog, verse renderer and native Back stack. */
+#memorizePane .practice-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;grid-column:1/-1;margin-inline-start:auto}
+body.reference-interface #memorizePane .practice-actions button{
+  margin:0;grid-column:auto;min-width:0;min-height:46px;gap:6px;justify-content:center;white-space:normal;
+  padding:7px 12px;line-height:1.6;font-size:13px;overflow-wrap:anywhere
+}
+#memorizePane .practice-actions .icon{flex:none;width:18px;height:18px}
+#practiceLaunch .practice-count{display:inline-grid;place-items:center;min-width:23px;padding:0 4px;height:23px;border-radius:10px;color:#06392f;background:#bbf3e7}
+#practiceDue{width:100%;margin-block:5px 10px;color:var(--td-accent);background:var(--td-soft)}
+#memorizePane #reviewList button{min-height:44px;line-height:1.7}
+#memorizePane [data-action^="reveal-"]:disabled{opacity:.54}
+body.reference-interface dialog#practiceDialog[open]{
+  width:min(510px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0
+}
+body.reference-interface dialog#practiceDialog[open] .dialog-header{align-items:center;min-height:64px;padding-block:10px;flex:none}
+#practiceDialog #practiceTitle{margin:0;font-size:19px}
+#practiceDialog :is(h2,h3):focus{outline:none}
+body.reference-interface dialog#practiceDialog[open]:has(>.tariq-scroll:not([hidden])) .dialog-header{padding-inline-end:64px}
+body.reference-interface dialog#practiceDialog[open]>.tariq-scroll{top:10px!important;inset-inline-end:10px;inset-inline-start:auto;box-shadow:none;width:44px;min-width:44px;min-height:44px;height:44px}
+body.reference-interface dialog#practiceDialog[open]>.dialog-body{
+  display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto;
+  padding:16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#practiceDialog .dialog-body>*{flex:none;min-width:0}
+#practiceDialog .practice-choice{
+  display:flex;align-items:center;text-align:start;border:1px solid var(--td-line);border-radius:18px;
+  gap:12px;padding:13px;min-height:74px;background:var(--td-paper);color:var(--td-ink);font-size:15px;
+  box-shadow:var(--td-shadow);white-space:normal;line-height:1.65
+}
+#practiceDialog .practice-choice>span{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}
+#practiceDialog .practice-choice small{text-align:match-parent;font-size:13px;color:var(--td-muted);font-weight:500}
+#practiceDialog .practice-choice .icon:first-child{border-radius:15px;color:var(--td-accent);background:var(--td-soft);width:44px;height:44px;padding:11px;flex:none}
+#practiceDialog .practice-choice .icon:last-child{width:16px;height:16px;flex:none}
+html[dir=ltr] #practiceDialog .practice-choice .icon:last-child{rotate:180deg}
+#practiceDialog .practice-choice.featured{
+  background:linear-gradient(116deg,#064c46,#09746e);color:white;border-color:transparent
+}
+#practiceDialog .featured small{color:#d3fff6}
+#practiceDialog .featured .icon:first-child{color:white;background:#fff2}
+#practiceDialog .practice-choice:hover{border-color:var(--td-accent)}
+#practiceDialog .practice-order{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
+#practiceShuffle{width:21px;height:21px;accent-color:var(--td-accent);margin:0}
+#practiceDialog .practice-track{display:flex;align-items:center;gap:14px;color:var(--td-accent);font-size:14px}
+#practiceDialog .practice-track progress{flex:1;min-width:0;border-radius:8px;overflow:hidden;border:none;background:var(--td-line);height:7px;accent-color:var(--td-primary)}
+#practiceDialog progress::-webkit-progress-bar{background:var(--td-line)}
+#practiceDialog progress::-webkit-progress-value{background:var(--td-accent);border-radius:8px}
+#practiceDialog .practice-board{
+  text-align:center;padding:16px;min-height:196px;display:grid;align-content:center;justify-items:center;gap:12px;
+  border-radius:20px;border:1px solid var(--td-line);
+  background:var(--td-wash) var(--td-pattern) center center / var(--dawn-tile) repeat-y
+}
+#practiceDialog .practice-board h3{font:700 16px/1.65 var(--ui);color:var(--td-accent);margin:0}
+#practiceDialog .practice-verse{min-width:0;width:100%;text-align:center;text-wrap:balance;font-size:clamp(24px,var(--quran-size,32px),44px);line-height:2.05;overflow-wrap:anywhere}
+#practiceDialog .practice-verse:has(.ayah){background:var(--td-paper);border-radius:14px;padding:6px 5px}
+#practiceDialog .practice-board:has(.ayah){padding:12px 8px}
+#practiceDialog .ayah-marked-line,#practiceDialog .verse-content{text-align:center;text-wrap:balance}
+#practiceDialog .practice-verse .ayah{color:var(--td-ink);font-size:inherit;line-height:inherit;letter-spacing:normal}
+#practiceDialog .practice-cue{display:grid;justify-items:center;gap:10px;font:600 15px/1.8 var(--ui);color:var(--td-muted)}
+#practiceDialog .practice-cue .icon,#practiceDialog .practice-board>.icon{width:52px;height:52px;border-radius:18px;background:var(--td-soft);color:var(--td-accent);padding:12px}
+#practiceDialog .practice-note,#practiceDialog .practice-board p,.practice-next{font-size:13px;color:var(--td-muted);line-height:1.85;margin:0}
+.practice-next{color:var(--td-accent);font-weight:600}
+#practiceDialog .practice-score{font-size:30px;color:var(--td-accent);line-height:1.25}
+body.reference-interface dialog#practiceDialog[open]>.dialog-footer:not([hidden]){
+  flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:13px 16px;border-top:1px solid var(--td-line);gap:8px
+}
+body.reference-interface dialog#practiceDialog[open]>.dialog-footer[data-mode=grade]:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+body.reference-interface #practiceDialog .dialog-footer button{
+  width:100%;min-width:0;padding:8px 4px;min-height:48px;justify-content:center;gap:6px;font-size:14px;
+  line-height:1.6;white-space:normal;overflow-wrap:anywhere
+}
+#practiceDialog .dialog-footer .icon{width:17px;height:17px;flex:none}
+@media(max-width:900px){
+  #memorizePane .practice-actions{width:100%;margin:0}
+  body.reference-interface #memorizePane .practice-actions button{font-size:12px;padding:6px;gap:4px}
+}
+@media(max-width:380px){
+  body.reference-interface dialog#practiceDialog[open]>.dialog-body{padding:12px}
+  body.reference-interface #practiceDialog .dialog-footer button{font-size:13px}
+  #practiceDialog .dialog-footer .icon,#memorizePane .practice-actions .icon{display:none}
+  #practiceDialog .practice-board{padding:12px}
+}
+@media(max-height:490px){
+  #practiceDialog .practice-board{min-height:0;gap:4px;padding:8px}
+  #practiceDialog .practice-cue .icon{display:none}
+  body.reference-interface dialog#practiceDialog[open]>.dialog-footer:not([hidden]){padding:6px 12px}
+}
+
+/* My places reuses the library dialog and its existing touch and motion rules. */
+#libraryDialog .saved-find{display:flex;align-items:center;gap:10px;padding-inline:13px 5px;color:var(--td-accent);border-radius:15px;border:1px solid var(--td-line);background:var(--td-faint)}
+#libraryDialog .saved-find:focus-within{border-color:var(--td-accent);box-shadow:0 0 0 3px var(--td-soft)}
+#libraryDialog .saved-find input.search-input{min-width:0;flex:1;padding:0 4px;background:transparent;border:none;box-shadow:none;min-height:46px;font-size:16px;color:var(--td-ink)}
+#libraryDialog .saved-summary{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+#libraryDialog .saved-summary button,#libraryDialog .saved-more{min-height:44px;border-radius:14px;background:var(--td-soft);color:var(--td-accent);border-color:transparent;white-space:normal}
+#libraryDialog .saved-summary button{padding-inline:12px;gap:6px}
+#libraryDialog .saved-results,#libraryDialog .saved-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#libraryDialog .saved-results:empty{display:none}
+#libraryDialog .saved-point{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-height:48px;padding:11px 13px;background:var(--td-faint);border-radius:16px}
+#libraryDialog .saved-point:is(:hover,:focus-visible,:active){background:var(--td-soft)}
+#libraryDialog .saved-point strong{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;color:var(--td-ink)}
+#libraryDialog .saved-point .icon{width:17px;height:17px;color:var(--td-accent)}
+#libraryDialog .saved-point small{margin-inline-start:auto;color:var(--td-muted)}
+#libraryDialog .saved-point .saved-verse{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:400 20px/2 var(--naskh);text-align:right;color:var(--td-ink)}
+/* A changing result count must not shift the field under the user's finger. */
+#libraryDialog:has(.saved-find){height:min(780px,100dvh - 24px)}
+#libraryDialog .saved-find input.search-input:focus{outline:none}
+
+.audio-footer .sleep-control{min-width:0;gap:4px}
+.audio-footer .sleep-top{display:flex;align-items:center;gap:7px;min-width:0}
+.audio-footer .sleep-top label{flex:1;line-height:1.45;overflow-wrap:anywhere}
+.audio-footer #sleepCountdown{color:var(--td-accent,var(--tone));font:650 15px/1.4 var(--ui);font-variant-numeric:tabular-nums}
+.audio-footer #cancelSleep{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;border:0;padding:0;background:var(--td-soft,var(--tint));color:var(--td-accent,var(--tone));cursor:pointer}
+.audio-footer #cancelSleep .icon{width:18px;height:18px}
+.audio-footer #cancelSleep:focus-visible{outline:2px solid var(--td-accent,var(--tone));outline-offset:2px}
+.audio-footer :is(#sleepBadge,#sleepCountdown,#cancelSleep)[hidden]{display:none!important}
+.audio-footer #sleepBadge:not([hidden])+.icon{display:none}
+.audio-footer #sleepBadge,.audio-footer[data-player-mode=mini] #playerSizeToggle[data-sleep]{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;font:700 11px/1.35 var(--ui);font-variant-numeric:tabular-nums;
+}
+.audio-footer .options-menu summary #sleepBadge .icon,.audio-footer[data-player-mode=mini] #playerSizeToggle[data-sleep] .glyph-expand{width:16px;height:16px}
+.audio-footer[data-player-mode=mini] #playerSizeToggle[data-sleep]::after{content:attr(data-sleep);unicode-bidi:isolate;direction:ltr}
+.audio-footer .options-menu summary:has(#sleepBadge:not([hidden])){background:var(--td-primary,#09746e);color:var(--td-action-ink,#fff);padding:0}
 </style>
 </head>
 <body>
@@ -6810,7 +6932,7 @@ SOFTWARE.
           <div class="quran-board"><p id="hifzPrompt" class="session-prompt" role="status"></p><div id="hifzText" class="quran-text"></div></div>
           <div class="action-row tight"><button type="button" class="secondary-button" data-action="reveal-word">كشف كلمة</button><button type="button" class="text-button" data-action="reveal-verse">كشف الآية</button></div>
           <p id="hifzCoach" class="helper" role="status"></p>
-          <fieldset class="rating-group"><legend class="rating-label">كيف كان استرجاع الآية؟</legend><div class="rating-options"><button type="button" class="chip-button" data-action="rate-again">إعادة</button><button type="button" class="chip-button" data-action="rate-hard">صعب</button><button type="button" class="chip-button" data-action="rate-good">جيّد</button><button type="button" class="chip-button" data-action="rate-easy">سهل</button></div></fieldset>
+          <fieldset class="rating-group"><legend class="rating-label">كيف كان استرجاع المقطع؟</legend><div class="rating-options"><button type="button" class="chip-button" data-action="rate-again">إعادة</button><button type="button" class="chip-button" data-action="rate-hard">صعب</button><button type="button" class="chip-button" data-action="rate-good">جيّد</button><button type="button" class="chip-button" data-action="rate-easy">سهل</button></div></fieldset>
           <div class="action-row"><button type="button" class="secondary-button" data-action="previous-hifz"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>السابقة</button><button type="button" class="secondary-button" data-action="next-hifz">التالية<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button></div>
         </section>
       </div><aside class="stack" aria-label="خطة المراجعة">
@@ -6876,7 +6998,7 @@ SOFTWARE.
   <div class="player-inner">
     <div class="player-meta"><div id="playerPortrait" class="player-art reader-portrait" aria-hidden="true"></div><div class="player-meta-copy"><h2 id="playerSurah">اختر سورة للاستماع</h2><p id="playerReader">القارئ والمصحف</p></div></div>
     <div class="playback-area"><div class="transport"><button type="button" id="prevButton" class="transport-button" data-action="previous" aria-label="السورة السابقة" title="السورة السابقة"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-previous"/></svg></button><button type="button" id="playButton" class="transport-play" data-action="play" aria-label="تشغيل التلاوة"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button><button type="button" id="nextButton" class="transport-button" data-action="next" aria-label="السورة التالية" title="السورة التالية"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-next"/></svg></button></div><div class="timeline"><span id="currentTime" class="time">0:00</span><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="موضع التشغيل"><span id="duration" class="time">--:--</span></div></div>
-    <div class="player-options"><span id="playerState" class="player-state" role="status">جاهز للاستماع</span><details class="options-menu"><summary aria-label="خيارات المشغّل" title="خيارات المشغّل"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></summary><div class="options-popup"><label class="volume-control"><span class="field-label">الصوت</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="مستوى الصوت"></label><label class="auto-next"><input id="autoNext" type="checkbox" checked><span>تشغيل السورة التالية تلقائيًا</span></label><label class="field-group" for="sleepSelect"><span class="field-label">مؤقّت النوم</span><select id="sleepSelect" class="select-field sleep-select"><option value="0">بلا مؤقّت</option><option value="15">إيقاف بعد ١٥ دقيقة</option><option value="30">إيقاف بعد ٣٠ دقيقة</option><option value="60">إيقاف بعد ٦٠ دقيقة</option></select></label><button type="button" id="repeatButton" class="option-button" data-action="repeat" aria-pressed="false" aria-label="تكرار السورة"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-repeat"/></svg>تكرار السورة</button><a id="audioLink" class="option-button" target="_blank" rel="noopener noreferrer" aria-label="فتح ملف التلاوة في نافذة جديدة"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>فتح ملف التلاوة</a></div></details></div>
+    <div class="player-options"><span id="playerState" class="player-state" role="status">جاهز للاستماع</span><details class="options-menu"><summary aria-label="خيارات المشغّل" title="خيارات المشغّل"><span id="sleepBadge" data-i18n-ignore hidden aria-hidden="true"><svg class="icon"><use href="#i-moon"/></svg><bdi id="sleepRemaining"></bdi></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></summary><div class="options-popup"><label class="volume-control"><span class="field-label">الصوت</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="مستوى الصوت"></label><label class="auto-next"><input id="autoNext" type="checkbox" checked><span>تشغيل السورة التالية تلقائيًا</span></label><div class="field-group sleep-control"><div class="sleep-top"><label for="sleepSelect" class="field-label">مؤقّت النوم</label><span id="sleepCountdown" role="timer" dir="ltr" data-i18n-ignore hidden></span><button id="cancelSleep" type="button" aria-label="إلغاء مؤقّت النوم" title="إلغاء مؤقّت النوم" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><select id="sleepSelect" aria-describedby="sleepCountdown" class="select-field sleep-select"><option value="0">بلا مؤقّت</option><option value="end">عند نهاية السورة</option><option value="15">إيقاف بعد ١٥ دقيقة</option><option value="30">إيقاف بعد ٣٠ دقيقة</option><option value="60">إيقاف بعد ٦٠ دقيقة</option></select></div><button type="button" id="repeatButton" class="option-button" data-action="repeat" aria-pressed="false" aria-label="تكرار السورة"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-repeat"/></svg>تكرار السورة</button><a id="audioLink" class="option-button" target="_blank" rel="noopener noreferrer" aria-label="فتح ملف التلاوة في نافذة جديدة"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>فتح ملف التلاوة</a></div></details></div>
   </div><audio id="audio" preload="none"></audio>
 </footer>
 
@@ -7941,7 +8063,7 @@ SOFTWARE.
   let moshaf = reciter.moshaf.find(function(m){return m.code===selected.moshaf;}) || C.preferredMoshaf(reciter);
   let surahId = Number.isInteger(selected.surah) && selected.surah>=1 && selected.surah<=114 ? selected.surah : 1;
   let view = 'listen';
-  let favoritesOnly=false, isPlaying=false, attempt=0, repeatOne=false, pendingResume=Math.max(0,Number(selected.position)||0), lastStored=0, sleepUntil=0, refreshBusy=false;
+  let favoritesOnly=false, isPlaying=false, attempt=0, repeatOne=false, pendingResume=Math.max(0,Number(selected.position)||0), lastStored=0, refreshBusy=false;
   const audio=$('audio');
   audio.volume=typeof saved.volume==='number'?Math.max(0,Math.min(1,saved.volume)):.85;
   $('volume').value=audio.volume;
@@ -8236,6 +8358,7 @@ SOFTWARE.
     localURL='';localSource='';
   }
   async function startSource(url,token,seek=false){
+    sleepTimer.beforePlay();
     const shelf=window.QuranShelf;
     if(!audio.error&&(audio.getAttribute('src')===url||localSource===url&&localURL)){
       if(seek&&audio.readyState>=1){audio.currentTime=pendingResume;pendingResume=0;}
@@ -8412,7 +8535,84 @@ SOFTWARE.
   });});
   $('volume').addEventListener('input',function(){audio.volume=Number(this.value);save();});
   $('autoNext').addEventListener('change',save);
-  $('sleepSelect').addEventListener('change',function(){sleepUntil=Number(this.value)>0?Date.now()+Number(this.value)*60000:0;});
+  const sleepTimer=(function initSleepTimer(){
+    const input=$('sleepSelect'),badge=$('sleepBadge'),remaining=$('sleepRemaining'),readout=$('sleepCountdown'),cancel=$('cancelSleep');
+    const menu=badge.closest('summary');
+    const tr=key=>window.QuranI18n?.t15?.(key)||window.QuranI18n?.translate(key)||key;
+    const ownsAudio=()=>window.QuranLearning?.ownsAudio();
+    let deadline=0,atEnd=false,wake=0,hold=false,rendered='';
+    const due=()=>deadline>0&&Date.now()>=deadline;
+    function paint(){
+      const active=atEnd||!!deadline;
+      const seconds=atEnd?Math.ceil((audio.duration-audio.currentTime)/(audio.playbackRate||1)):Math.ceil((deadline-Date.now())/1000);
+      const label=atEnd?tr('النهاية'):active?time(seconds):'';
+      const detail=atEnd?(!ownsAudio()&&Number.isFinite(seconds)&&seconds>0?time(seconds):''):label;
+      if(rendered===label+'|'+detail)return;
+      rendered=label+'|'+detail;
+      if(remaining.textContent!==label&&active)remaining.textContent=label;
+      if(readout.textContent!==detail)readout.textContent=detail;
+      readout.hidden=!detail;
+      cancel.hidden=badge.hidden=!active;
+      if(active)menu.setAttribute('aria-describedby',atEnd?'sleepSelect':'sleepCountdown');
+      else menu.removeAttribute('aria-describedby');
+      const mini=$('playerSizeToggle');
+      if(mini){
+        if(active)mini.dataset.sleep=label;else delete mini.dataset.sleep;
+      }
+    }
+    function reset(){
+      clearTimeout(wake);deadline=0;atEnd=false;input.value='0';paint();
+    }
+    function expire(){
+      // The media clock can stop in a pause or a background tab. Consume the
+      // deadline there too, without affecting practice or the next playback.
+      reset();
+      if(ownsAudio()||audio.paused&&!audio.ended)return;
+      hold=true;
+      if(!audio.paused)audio.pause();
+      message(tr('توقفت التلاوة عند انتهاء مؤقّت النوم.'));
+    }
+    function tick(){
+      clearTimeout(wake);
+      if(due()){expire();return;}
+      paint();
+      if(deadline){
+        const left=deadline-Date.now();
+        wake=setTimeout(tick,document.hidden?left:((left-1)%1000)+1);
+      }
+    }
+    input.addEventListener('change',()=>{
+      const minutes=Number(input.value);
+      deadline=minutes>0?Date.now()+minutes*60000:0;
+      atEnd=input.value==='end';hold=false;tick();
+    });
+    cancel.addEventListener('click',()=>{reset();input.focus({preventScroll:true});});
+    function beforePlay(){
+      hold=false;
+      if(due())reset();
+    }
+    audio.addEventListener('play',beforePlay);
+    for(const event of ['durationchange','ratechange','emptied'])audio.addEventListener(event,()=>{if(atEnd)paint();});
+    document.addEventListener('quran:language',()=>{
+      cancel.title=tr('إلغاء مؤقّت النوم');
+      cancel.setAttribute('aria-label',cancel.title);
+      input.querySelector('option[value=end]').textContent=tr('عند نهاية السورة');
+      tick();
+    });
+    document.addEventListener('visibilitychange',tick);
+    for(const event of ['pageshow','tariq-resume'])window.addEventListener(event,tick);
+    return {
+      beforePlay,
+      progress(){if(due())expire();else if(atEnd)paint();},
+      ended(){
+        if(!atEnd&&!due()&&!hold)return false;
+        if(atEnd)message(tr('توقفت التلاوة عند نهاية السورة.'));
+        else if(!hold)message(tr('توقفت التلاوة عند انتهاء مؤقّت النوم.'));
+        hold=false;reset();
+        return true;
+      }
+    };
+})();
   $('seek').addEventListener('input',function(){if(Number.isFinite(audio.duration)&&audio.duration>0){audio.currentTime=audio.duration*(Number(this.value)/1000);pendingResume=0;save();}});
   audio.addEventListener('loadedmetadata',function(){
     if(pendingResume>0 && Number.isFinite(audio.duration)){audio.currentTime=Math.min(pendingResume,Math.max(0,audio.duration-1));pendingResume=0;}
@@ -8427,11 +8627,12 @@ SOFTWARE.
     $('currentTime').textContent=time(audio.currentTime);
     if(Number.isFinite(audio.duration)&&audio.duration>0)$('seek').value=Math.round(audio.currentTime/audio.duration*1000);
     if(Date.now()-lastStored>5000){save();lastStored=Date.now();}
-    if(sleepUntil && Date.now()>=sleepUntil){window.QuranLearning?.stopHifz();audio.pause();sleepUntil=0;$('sleepSelect').value='0';message('توقفت التلاوة عند انتهاء مؤقت النوم.');}
+    sleepTimer.progress();
   });
   audio.addEventListener('ended',function(){
     if(window.QuranLearning&&window.QuranLearning.ownsAudio())return;
     isPlaying=false;pendingResume=0;
+    if(sleepTimer.ended()){updatePlayButtons();setPlayerState('اكتملت التلاوة');save();return;}
     if(repeatOne){audio.currentTime=0;play();return;}
     const next=C.adjacent(moshaf,surahId,1);
     if($('autoNext').checked && next){chooseSurah(next,true);return;}
@@ -9389,6 +9590,11 @@ const lastKey=scope+'.reading-position.v2';
     if(reset){hifz.revealed=$('hifzReveal').value==='full'?Infinity:$('hifzReveal').value==='first'?1:0;hifz.hints=0;}
     $('hifzPrompt').textContent='سورة '+Q.surahs[r.surah-1].name+' · الآية '+num(hifz.ayah);
     $('hifzText').replaceChildren(numberedVerse(r.surah,hifz.ayah,{reveal:hifz.revealed}));
+    const more=!!$('hifzText').querySelector('.recall-mask');
+    for(const action of ['reveal-word','reveal-verse'])document.querySelector('[data-action='+action+']').disabled=!more;
+    document.querySelector('[data-action=previous-hifz]').disabled=hifz.ayah<=r.start;
+    document.querySelector('[data-action=next-hifz]').disabled=hifz.ayah>=r.end;
+    if(reset)$('hifzCoach').textContent='';
     $('hifzProgress').textContent='المقطع '+num(r.start)+'–'+num(r.end)+' · الآية '+num(hifz.ayah-r.start+1)+' من '+num(r.end-r.start+1)+(hifz.active?' · التكرار '+num(hifz.repeat)+' من '+num(Number($('hifzRepeats').value)):'');
   }
   function stopHifz(text){
@@ -9429,16 +9635,42 @@ const lastKey=scope+'.reading-position.v2';
     };
     const tick=()=>{if(token!==hifz.token||!hifz.active)return;if(seconds<=0){advance();return;}$('hifzCoach').textContent='دورك الآن: ردّد الآية · '+num(seconds)+' ثوانٍ';seconds--;hifz.timer=setTimeout(tick,1000);};tick();
   }
+  function recordPractice({surah,start,end},grade,hints){
+    if(![surah,start,end].every(Number.isInteger)||!Q.surahs[surah-1]||start<1||end<start||
+       end>Q.surahs[surah-1].ayahs.length||!['again','hard','good','easy'].includes(grade))return false;
+    const key=L.passageKey(surah,start,end),previous=progress.passages[key];
+    // Keep the saved log importable even if the learner has filled it.
+    if(!previous&&Object.keys(progress.passages).length>=3000)return false;
+    const now=Math.max(Date.now(),(previous?.last||0)+1);
+    progress.passages[key]={...L.scheduleReview(previous,grade,now),surah,start,end};
+    progress.history.push({at:now,key,grade,hints:L.clamp(hints,0,1000,0)});
+    progress.history=progress.history.slice(-500);saveProgress();
+    return true;
+  }
   function rate(grade){
-    stopHifz();const r=hifzRange(),key=L.passageKey(r.surah,r.start,r.end),now=Math.max(Date.now(),(progress.passages[key]?.last||0)+1);
-    progress.passages[key]={...L.scheduleReview(progress.passages[key],grade,now),...r};progress.history.push({at:now,key,grade,hints:hifz.hints});progress.history=progress.history.slice(-500);saveProgress();
+    stopHifz();const r=hifzRange(),key=L.passageKey(r.surah,r.start,r.end);
+    if(!recordPractice(r,grade,hifz.hints)){
+      $('hifzCoach').textContent=window.QuranI18n.t15('بلغ السجل حدّه. لم تُحفظ بعض التقييمات.');return;
+    }
     $('hifzCoach').textContent='سُجّل تقييمك الذاتي للمقطع كاملًا. المراجعة القادمة: '+new Date(progress.passages[key].due).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'})+'. التلميحات في هذه الجلسة: '+num(hifz.hints)+'.';
   }
   function preparePractice(surah,start,end=start){
     stopHifz();$('hifzSurah').value=surah;$('hifzStart').value=start;$('hifzEnd').value=end;hifz.ayah=start;renderHifz(true);A.setView('memorize');
   }
+  let reviewWake=0;
+  function updateReviewDeadline(all){
+    clearTimeout(reviewWake);
+    let next=Infinity;
+    const now=Date.now();
+    for(const row of all)if(row.due>now)next=Math.min(next,row.due);
+    if(Number.isFinite(next)&&!document.hidden)
+      reviewWake=setTimeout(renderReview,Math.min(2147483647,next-now+20));
+    document.dispatchEvent(new Event('quran:review'));
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(reviewWake);else renderReview();});
   function renderReview(){
     const due=L.reviewQueue(progress),all=Object.values(progress.passages),days=new Set(progress.history.map(x=>L.localDay(x.at)));
+    updateReviewDeadline(all);
     $('reviewSummary').textContent=num(due.length)+' مقاطع حان موعدها · '+num(all.length)+' مقاطع في سجلك · '+num(days.size)+' أيام ممارسة مسجّلة';
     $('reviewList').replaceChildren();
     due.slice(0,12).forEach(p=>{$('reviewList').append(button('سورة '+Q.surahs[p.surah-1].name+' · '+num(p.start)+'–'+num(p.end),'review-passage',{sid:String(p.surah),start:String(p.start),end:String(p.end)}));});
@@ -10475,7 +10707,7 @@ const lastKey=scope+'.reading-position.v2';
     switch(b.dataset.action){
       case 'tajweed-guide':showRules();break;case 'close-tajweed':$('tajweedDialog').close();break;
       case 'start-hifz':startHifz();break;case 'stop-hifz':stopHifz('توقف التدريب. يمكنك متابعة الكشف والتقييم اليدوي.');break;
-      case 'reveal-word':if(!Number.isFinite(hifz.revealed))hifz.revealed=0;hifz.revealed++;hifz.hints++;renderHifz();break;
+      case 'reveal-word':if(!Number.isFinite(hifz.revealed))break;hifz.revealed++;hifz.hints++;renderHifz();break;
       case 'reveal-verse':hifz.revealed=Infinity;hifz.hints++;renderHifz();break;
       case 'next-hifz':case 'previous-hifz':{stopHifz();const range=hifzRange();hifz.ayah=L.clamp(hifz.ayah+(b.dataset.action==='next-hifz'?1:-1),range.start,range.end,range.start);hifz.revealed=$('hifzReveal').value==='full'?Infinity:$('hifzReveal').value==='first'?1:0;renderHifz();break;}
       case 'rate-again':case 'rate-hard':case 'rate-good':case 'rate-easy':rate(b.dataset.action.slice(5));break;
@@ -10585,7 +10817,7 @@ const lastKey=scope+'.reading-position.v2';
     if(customFontBytes){let binary='';const bytes=new Uint8Array(customFontBytes);for(let n=0;n<bytes.length;n+=16384)binary+=String.fromCharCode(...bytes.subarray(n,n+16384));result.customFontData=btoa(binary);}
     return result;
   }
-  window.QuranLearning={micConstraints:recitationInput.constraints,renderReading,getReadingReference,getLastRead,selectPrinted,fallbackPage,followHere,ownsAudio:()=>hifz.active||correctionAudio.active,loadTimings,playVerse,preparePractice,verseContent,ayahMarker,numberedVerse,showRules,getProgress:()=>progress,getBookmarks:()=>prefs.bookmarks.slice(),download,jumpVerse,navigatePage,pageFor,pageVerses,getPageStart:pageStart,getPageEdition:()=>pageEdition,getTimings:()=>timings,voiceSelection,stopVoice,stopRecording,stopHifz,pauseAllLearningAudio,renderReview,saveProgress,scope,getPreferences:()=>({...prefs,bookmarks:prefs.bookmarks.slice()}),exportConfig,applyPresentation,turnReadingPage,turnVoicePage,getReadingPage:()=>page,getVoicePage:()=>voicePage};
+  window.QuranLearning={micConstraints:recitationInput.constraints,renderReading,getReadingReference,getLastRead,selectPrinted,fallbackPage,followHere,ownsAudio:()=>hifz.active||correctionAudio.active,loadTimings,playVerse,preparePractice,verseContent,ayahMarker,numberedVerse,showRules,getProgress:()=>progress,getBookmarks:()=>prefs.bookmarks.slice(),download,jumpVerse,navigatePage,pageFor,pageVerses,getPageStart:pageStart,getPageEdition:()=>pageEdition,getTimings:()=>timings,voiceSelection,stopVoice,stopRecording,stopHifz,pauseAllLearningAudio,renderReview,saveProgress,hifzRange,recordPractice,scope,getPreferences:()=>({...prefs,bookmarks:prefs.bookmarks.slice()}),exportConfig,applyPresentation,turnReadingPage,turnVoicePage,getReadingPage:()=>page,getVoicePage:()=>voicePage};
 })();
 
 (function(){
@@ -13300,6 +13532,302 @@ const lastKey=scope+'.reading-position.v2';
   try{for(const feature of JSON.parse($('feature-data').textContent).features||[])for(const value of [feature.title,feature.benefit,...(Array.isArray(feature.prerequisites)?feature.prerequisites:[feature.prerequisites])])if(typeof value==='string')arabicDocumentation.add(value.trim());}catch{}
   Object.assign(data.entries,{"فهرس المصحف":["Quran index","Mushaf fihristi","Index du Coran","Оглавление"],"السور":["Surahs","Sureler","Sourates","Суры"],"الأجزاء":["Juz","Cüzler","Juz","Джузы"],"المثبّتة":["Pinned","Sabitlenen","Épinglées","Закреплено"],"ابحث بالاسم أو الرقم":["Find by name or number","İsim veya numara ara","Nom ou numéro","Название или номер"],"ثبّت سورة من الفهرس لتظهر هنا.":["Pin a surah to find it here.","Burada görmek için sure sabitleyin.","Épinglez une sourate pour la retrouver ici.","Закрепите суру, чтобы увидеть её здесь."],"لا توجد نتائج":["No results","Sonuç yok","Aucun résultat","Нет результатов"],"تثبيت السورة":["Pin surah","Sureyi sabitle","Épingler","Закрепить суру"],"تصفّح المصحف":["Browse Quran","Mushafı aç","Lire le Coran","Читать Коран"],"من موضع القراءة":["From reading position","Okuma konumundan","Depuis la lecture","С места чтения"],"المقطع التالي":["Next passage","Sonraki bölüm","Passage suivant","Далее"],"آيات":["verses","ayet","versets","аятов"],"أدوات الآية":["Verse tools","Ayet araçları","Outils","Инструменты аята"],"بدون اتصال":["Offline","Çevrimdışı","Hors ligne","Без сети"],"آخر قراءة":["Last read","Son okuma","Dernière lecture","Последнее чтение"],"احفظ موضعي":["Save position","Konumu kaydet","Marquer ma position","Запомнить позицию"],"اختصارات":["Shortcuts","Kısayollar","Raccourcis","Быстрый доступ"],"تثبيت التطبيق":["Install app","Uygulamayı yükle","Installer","Установить"],"اختر السورة":["Choose surah","Sure seç","Choisir une sourate","Выбрать суру"],"التسميع الصوتي":["Recitation","Sesli okuma","Récitation","Чтение вслух"],"المساعد":["Assistant","Asistan","Assistant","Помощник"],"حجم المقطع":["Passage length","Bölüm uzunluğu","Longueur","Размер отрывка"],"علاماتي":["Bookmarks","İşaretlerim","Mes signets","Закладки"],"فهرس":["Index","Fihrist","Index","Оглавление"],"فتح أدوات القراءة":["Reading options","Okuma seçenekleri","Options de lecture","Параметры чтения"],"العودة للأعلى":["Back to top","Yukarı dön","Retour en haut","Наверх"],"الاستماع بالسورة":["Listen by surah","Sureye göre dinle","Écouter par sourate","Слушать по сурам"]});
   Object.assign(data.entries,{'البث':['Live','Canlı','Direct','Эфир'],'حلقات البث':['Live classes','Canlı dersler','Cours en direct','Прямые эфиры']});
+  Object.assign(data.entries,{
+ "مراجعة ذكية": [
+  "Smart review",
+  "Akıllı tekrar",
+  "Révision guidée",
+  "Умное повторение"
+ ],
+ "ابدأ المراجعة": [
+  "Start review",
+  "Tekrara başla",
+  "Commencer la révision",
+  "Начать повторение"
+ ],
+ "الموعد القادم": [
+  "Next review",
+  "Sonraki tekrar",
+  "Prochaine révision",
+  "Следующий повтор"
+ ],
+ "متابعة الجلسة": [
+  "Resume session",
+  "Devam et",
+  "Reprendre la séance",
+  "Продолжить занятие"
+ ],
+ "عدد الآيات": [
+  "Verses",
+  "Ayet sayısı",
+  "Versets",
+  "Аятов"
+ ],
+ "حان موعدها": [
+  "Due now",
+  "Zamanı geldi",
+  "À revoir maintenant",
+  "Пора повторить"
+ ],
+ "المقطع المختار": [
+  "Selected passage",
+  "Seçilen bölüm",
+  "Passage choisi",
+  "Выбранный отрывок"
+ ],
+ "ما صعُب عليّ": [
+  "Difficult passages",
+  "Zorlandıklarım",
+  "Passages difficiles",
+  "Трудные места"
+ ],
+ "ترتيب عشوائي للمقاطع": [
+  "Shuffle passages",
+  "Bölümleri karıştır",
+  "Mélanger les passages",
+  "Перемешать отрывки"
+ ],
+ "سمّع لنفسك ثم اكشف الآية وقيّم حفظك. لا يلزم ميكروفون.": [
+  "Recite, reveal the verse and rate your recall. No mic needed.",
+  "Ezberden oku, ayeti göster ve kendini değerlendir. Mikrofon gerekmez.",
+  "Récitez, affichez le verset et évaluez votre mémorisation. Pas besoin de micro.",
+  "Прочитайте по памяти, откройте аят и оцените себя. Микрофон не нужен."
+ ],
+ "جولة تثبيت": [
+  "Extra practice",
+  "Pekiştirme",
+  "Consolidation",
+  "Закрепление"
+ ],
+ "المكتمل": [
+  "Completed",
+  "Tamamlanan",
+  "Terminé",
+  "Выполнено"
+ ],
+ "جولة إضافية لا تغيّر موعد المراجعة.": [
+  "Extra practice keeps the review date unchanged.",
+  "Ek alıştırma tekrar tarihini değiştirmez.",
+  "La séance supplémentaire ne change pas la date de révision.",
+  "Дополнительная тренировка не меняет дату повтора."
+ ],
+ "قيّم نفسك بعد كشف الآية.": [
+  "Rate your recall after revealing the verse.",
+  "Ayeti açtıktan sonra kendini değerlendir.",
+  "Évaluez-vous après avoir affiché le verset.",
+  "Оцените себя, открыв аят."
+ ],
+ "يُعتمد أصعب تقييم بعد إكمال المقطع.": [
+  "The lowest rating sets the schedule once you finish the passage.",
+  "Bölüm bittiğinde en düşük puan esas alınır.",
+  "La note la plus basse est retenue à la fin du passage.",
+  "После отрывка засчитывается наименьшая оценка."
+ ],
+ "تلميح بكلمة": [
+  "One more word",
+  "Bir kelime",
+  "Un mot de plus",
+  "Подсказка"
+ ],
+ "استرجع الآية من حفظك": [
+  "Recite the verse from memory",
+  "Ayeti ezberden oku",
+  "Récitez le verset de mémoire",
+  "Прочитайте аят по памяти"
+ ],
+ "أتقنتها": [
+  "Got it",
+  "Bildim",
+  "Acquis",
+  "Помню"
+ ],
+ "اكتملت الجولة": [
+  "Round complete",
+  "Tur tamamlandı",
+  "Séance terminée",
+  "Раунд завершён"
+ ],
+ "آيات قيّمتها بالإتقان": [
+  "Verses you marked as mastered",
+  "Öğrendiğin ayetler",
+  "Versets jugés acquis",
+  "Вы оценили как выученные"
+ ],
+ "بلغ السجل حدّه. لم تُحفظ بعض التقييمات.": [
+  "Review log full. Some ratings could not be saved.",
+  "Kayıt dolu. Bazı puanlar kaydedilemedi.",
+  "Historique plein. Certaines notes n’ont pas été enregistrées.",
+  "Журнал заполнен. Не все оценки сохранены."
+ ],
+ "كرّر ما صعُب": [
+  "Retry difficult verses",
+  "Zor ayetleri tekrarla",
+  "Revoir les versets difficiles",
+  "Повторить трудные аяты"
+ ],
+ "جولة جديدة": [
+  "New round",
+  "Yeni tur",
+  "Nouvelle série",
+  "Новый раунд"
+ ],
+ "تم": [
+  "Done",
+  "Bitti",
+  "Terminé",
+  "Готово"
+ ],
+ "كيف كان استرجاع المقطع؟": [
+  "How well did you recall the passage?",
+  "Bölümü ne kadar hatırladın?",
+  "Comment avez-vous retenu le passage ?",
+  "Как вы запомнили отрывок?"
+ ],
+ "راجع النتائج": [
+  "Review matches",
+  "Sonuçları tekrarla",
+  "Réviser les résultats",
+  "Повторить найденное"
+ ],
+ "مكتبتي": [
+  "My library",
+  "Kütüphanem",
+  "Ma bibliothèque",
+  "Моя библиотека"
+ ],
+ "مواضعي": [
+  "My places",
+  "Yerlerim",
+  "Mes repères",
+  "Мои места"
+ ],
+ "التلاوات": [
+  "Recitations",
+  "Tilavetler",
+  "Récitations",
+  "Чтения"
+ ],
+ "علاماتي": [
+  "Bookmarks",
+  "Yer imlerim",
+  "Signets",
+  "Закладки"
+ ],
+ "صعب": [
+  "Hard",
+  "Zor",
+  "Difficile",
+  "Трудно"
+ ],
+ "إعادة": [
+  "Again",
+  "Tekrar",
+  "Revoir",
+  "Снова"
+ ],
+ "كشف الآية": [
+  "Show verse",
+  "Ayeti göster",
+  "Voir le verset",
+  "Показать аят"
+ ],
+ "سورة أو آية أو صفحة": [
+  "Surah, verse or page",
+  "Sure, ayet veya sayfa",
+  "Sourate, verset ou page",
+  "Сура, аят или страница"
+ ],
+ "البحث في العلامات والسور المثبّتة": [
+  "Search bookmarks and pinned surahs",
+  "Yer imlerinde ve sabitlenmiş surelerde ara",
+  "Rechercher dans les signets et les sourates épinglées",
+  "Поиск по закладкам и закреплённым сурам"
+ ],
+ "راجع علاماتي": [
+  "Review bookmarks",
+  "Yer imlerini tekrarla",
+  "Réviser mes signets",
+  "Повторить закладки"
+ ],
+ "عرض المزيد": [
+  "Show more",
+  "Daha fazla göster",
+  "Afficher plus",
+  "Показать ещё"
+ ],
+ "النتائج": [
+  "Results",
+  "Sonuçlar",
+  "Résultats",
+  "Результаты"
+ ],
+ "لا توجد نتائج": [
+  "No results",
+  "Sonuç yok",
+  "Aucun résultat",
+  "Нет результатов"
+ ],
+ "صفحة": [
+  "Page",
+  "Sayfa",
+  "Page",
+  "Страница"
+ ],
+ "آية": [
+  "Verse",
+  "Ayet",
+  "Verset",
+  "Аят"
+ ],
+ "السور المثبّتة": [
+  "Pinned surahs",
+  "Sabitlenmiş sureler",
+  "Sourates épinglées",
+  "Закреплённые суры"
+ ],
+ "متابعة القراءة": [
+  "Continue reading",
+  "Okumaya devam et",
+  "Reprendre la lecture",
+  "Продолжить чтение"
+ ],
+ "ملاحظاتي": [
+  "My notes",
+  "Notlarım",
+  "Mes notes",
+  "Мои заметки"
+ ],
+ "عند نهاية السورة": [
+  "At the end of the surah",
+  "Sure sonunda",
+  "À la fin de la sourate",
+  "В конце суры"
+ ],
+ "إلغاء مؤقّت النوم": [
+  "Cancel sleep timer",
+  "Uyku zamanlayıcısını iptal et",
+  "Annuler la minuterie de sommeil",
+  "Отменить таймер сна"
+ ],
+ "النهاية": [
+  "End",
+  "Son",
+  "Fin",
+  "Конец"
+ ],
+ "توقفت التلاوة عند انتهاء مؤقّت النوم.": [
+  "Recitation stopped when the sleep timer expired.",
+  "Uyku zamanlayıcısı dolunca tilavet durduruldu.",
+  "La récitation s’est arrêtée à la fin du minuteur.",
+  "Чтение остановлено по таймеру сна."
+ ],
+ "توقفت التلاوة عند نهاية السورة.": [
+  "Recitation stopped at the end of the surah.",
+  "Tilavet sure sonunda durduruldu.",
+  "La récitation s’est arrêtée à la fin de la sourate.",
+  "Чтение остановлено в конце суры."
+ ]
+});
   const patterns=(data.patterns||[]).map(item=>{try{return {...item,re:new RegExp(item.regex,'u')};}catch{return null;}}).filter(Boolean);
   let locale='ar',scheduled=false,processing=false,queue=new Set();
   function reciterName(readerOrCode){
@@ -13550,7 +14078,7 @@ const lastKey=scope+'.reading-position.v2';
   addSelector($('settingsDialog')?.querySelector('.dialog-body'),'interfaceLanguageSettingsSelect',true);
   const roadmapNote=document.createElement('p');roadmapNote.id='roadmapLanguageNote';roadmapNote.className='helper roadmap-language-note';roadmapNote.textContent='نصوص المقترحات في خارطة التطوير معروضة بالعربية.';document.querySelector('.tools-intro')?.append(roadmapNote);
   window.QuranI18n={
-    setLanguage,getLanguage:()=>locale,reciterName,exportConfig:()=>({interfaceLanguage:locale}),
+    setLanguage,getLanguage:()=>locale,reciterName,t15:source=>translate(source,locale).text,exportConfig:()=>({interfaceLanguage:locale}),
     translate:(text,language=locale)=>translate(text,valid(language)?language:locale).text,
     getUnmapped:()=>({language:locale,entries:[...misses.values()].map(item=>({source:item.source,contexts:[...item.contexts],count:item.count})),limit:1000}),
     refresh:()=>enqueue(document.body)
@@ -14695,6 +15223,178 @@ SOFTWARE.
     });
     bar.append(from);
   }
+  // Review a passage one ayah at a time. Only completed passages affect the schedule.
+  (function guidedReview(){
+    const L=window.QuranLearningCore, label=key=>window.QuranI18n.t15(key);
+    const dlg=ignore(el('dialog')),head=el('header','dialog-header'),body=el('div','dialog-body'),foot=el('footer','dialog-footer');
+    dlg.id='practiceDialog';dlg.setAttribute('aria-labelledby','practiceTitle');
+    const title=el('h2'),close=button('icon-button',null,'close',()=>dlg.close());
+    title.id='practiceTitle';head.append(title,close);dlg.append(head,body,foot);document.body.append(dlg);
+    const banner=one('#memorizePane .pane-header'),first=banner.querySelector('.noor-from');
+    const actions=el('div','practice-actions'),launch=button('secondary-button',null,'layers',()=>open());
+    launch.id='practiceLaunch';launch.setAttribute('aria-haspopup','dialog');launch.setAttribute('aria-controls',dlg.id);
+    first.before(actions);actions.append(first,launch);
+    const badge=el('span','practice-count'),caption=el('span');launch.append(caption,badge);
+    const quick=button('secondary-button',null,'clock',()=>open('due'));
+    quick.id='practiceDue';$('reviewSummary').after(quick);
+    const due=()=>L.reviewQueue(H.getProgress()).slice(0,10);
+    const key=r=>L.passageKey(r.surah,r.start,r.end);
+    const unit=(surah,a)=>({surah,start:a,end:a});
+    function marked(filter){
+      const saved=H.getProgress().passages;
+      const refs=[...new Set(H.getBookmarks())].filter(k=>!filter||filter.has(k)).reverse().map(v=>v.split(':').map(Number))
+        .filter(([s,a])=>Number.isInteger(s)&&Number.isInteger(a)&&a>0&&Q[s-1]?.ayahs[a-1]).map(([s,a])=>unit(s,a));
+      // Unseen and overdue ayahs first. For ties retain the most recently added bookmark.
+      const when=r=>saved[key(r)]?.due||0;
+      return refs.sort((a,b)=>when(a)-when(b)).slice(0,10);
+    }
+    const hard=()=>Object.values(H.getProgress().passages).filter(r=>['again','hard'].includes(r.grade)).sort((a,b)=>a.due-b.due).slice(0,10);
+    const total=rows=>rows.reduce((sum,r)=>sum+r.end-r.start+1,0);
+    const ref=(s,a,b=a)=>Q[s-1].name+'  ·  '+(b>a?'\u2066'+num(a)+' – '+num(b)+'\u2069':num(a));
+    const date=at=>new Date(at).toLocaleString(window.QuranI18n.getLanguage(),{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    function refresh(){
+      const n=L.reviewQueue(H.getProgress()).length;
+      caption.textContent=label('مراجعة ذكية');badge.hidden=!n;badge.textContent=num(n);
+      quick.hidden=!n;quick.replaceChildren(icon('clock'),el('span','',label('ابدأ المراجعة')));
+      const old=$('reviewNext');if(old)old.remove();
+      if(!n){
+        const next=Math.min(...Object.values(H.getProgress().passages).map(r=>r.due));
+        if(Number.isFinite(next)){
+          const note=ignore(el('p','practice-next',label('الموعد القادم')+' · '+date(next)));
+          note.id='reviewNext';quick.after(note);
+        }
+      }
+    }
+    // A suspended round lives only in this open app. Grades use the existing local progress store.
+    let round=null,stage='menu',shuffle=false;
+    function top(){
+      body.scrollTop=0;
+      if(dlg.open){title.tabIndex=-1;title.focus({preventScroll:true});motion(body,4);}
+    }
+    function reset(view,heading){
+      stage=view;title.textContent=label(heading);body.replaceChildren();foot.replaceChildren();foot.hidden=true;
+      dlg.dataset.step=view;close.title=t('إغلاق');close.setAttribute('aria-label',close.title);
+    }
+    function choice(id,name,note,glyph,run,main=false){
+      const b=button('practice-choice'+(main?' featured':''),null,glyph,run);
+      b.dataset.round=id;const text=el('span'),detail=el('small','',note);
+      if(id==='resume')detail.dir='ltr';
+      if(id==='range'){detail.dir='rtl';detail.lang='ar';}
+      text.append(el('strong','',label(name)),detail);
+      b.append(text,icon('go'));body.append(b);
+    }
+    function menu(){
+      reset('menu','مراجعة ذكية');
+      const range=H.hifzRange(),today=due(),marks=marked(),weak=hard();
+      if(round&&round.index<round.total)choice('resume','متابعة الجلسة',num(round.index)+' / '+num(round.total),'history',card,true);
+      const size=rows=>label('عدد الآيات')+' · '+num(total(rows));
+      if(today.length)choice('due','حان موعدها',size(today),'clock',()=>begin(today),!round);
+      choice('range','المقطع المختار',ref(range.surah,range.start,range.end),'book',()=>{
+        const rows=Array.from({length:range.end-range.start+1},(_,i)=>unit(range.surah,range.start+i));
+        begin(rows);
+      },!round&&!today.length);
+      if(weak.length)choice('weak','ما صعُب عليّ',size(weak),'repeat',()=>begin(weak));
+      if(marks.length)choice('marks','علاماتي',size(marks),'bookmark',()=>begin(marks));
+      const toggle=el('label','practice-order'),check=el('input');check.type='checkbox';check.checked=shuffle;
+      check.onchange=()=>{shuffle=check.checked;};check.id='practiceShuffle';toggle.append(check,el('span','',label('ترتيب عشوائي للمقاطع')));
+      body.append(toggle,el('p','practice-note',label('سمّع لنفسك ثم اكشف الآية وقيّم حفظك. لا يلزم ميكروفون.')));
+      top();
+    }
+    function begin(rows,extra=false){
+      if(!rows.length){menu();return;}
+      H.pauseAllLearningAudio();
+      const queue=rows.map(({surah,start,end})=>({surah,start,end}));
+      if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
+      round={queue,extra,index:0,total:total(queue),ayah:queue[0].start,weak:new Map(),good:0,hints:0,shown:0,score:2,skipped:0};
+      card();
+    }
+    function card(){
+      reset('card',round.extra?'جولة تثبيت':'مراجعة ذكية');
+      const r=round,p=r.queue[0],s=p.surah,a=r.ayah;
+      const row=el('div','practice-track'),counter=el('b','',num(r.index+1)+' / '+num(r.total)),meter=el('progress');
+      counter.dir='ltr';meter.max=r.total;meter.value=r.index;meter.setAttribute('aria-label',label('المكتمل'));
+      row.append(counter,meter);
+      const board=el('section','practice-board'),prompt=el('h3','',ref(s,a)),reply=el('div','practice-verse');
+      prompt.id='practiceRef';prompt.setAttribute('role','status');prompt.dir='rtl';prompt.lang='ar';
+      reply.dir='rtl';reply.lang='ar';reply.id='practiceVerse';reply.setAttribute('aria-live','polite');
+      const source=Q[s-1].ayahs[a-1],words=L.parts(source,s,a).filter(w=>w.word&&w.ayah>0);
+      board.append(prompt,reply);body.append(row,board);
+      const info=el('p','practice-note',label(r.extra?'جولة إضافية لا تغيّر موعد المراجعة.':p.start===p.end?'قيّم نفسك بعد كشف الآية.':'يُعتمد أصعب تقييم بعد إكمال المقطع.'));
+      body.append(info);
+      foot.hidden=false;
+      const hint=button('secondary-button',label('تلميح بكلمة'),'spark',()=>{
+        if(r!==round||!hint.isConnected||!dlg.open)return;
+        r.shown++;r.hints++;paint();
+        if(r.shown===words.length){body.scrollTop=0;prompt.focus({preventScroll:true});}
+      });
+      hint.id='practiceHint';
+      const reveal=button('primary-button',label('كشف الآية'),'book',()=>{
+        if(r!==round||!reveal.isConnected||!dlg.open)return;
+        r.shown=words.length;paint();body.scrollTop=0;prompt.focus({preventScroll:true});
+      });
+      reveal.id='practiceReveal';prompt.tabIndex=-1;
+      function paint(){
+        const full=r.shown>=words.length;
+        if(full)reply.replaceChildren(H.numberedVerse(s,a));
+        else if(r.shown)reply.replaceChildren(el('span','ayah',source.slice(0,words[r.shown-1].end)));
+        else{
+          const cue=el('div','practice-cue');cue.append(icon('book'),el('span','',label('استرجع الآية من حفظك')));
+          cue.dir='auto';reply.replaceChildren(cue);
+        }
+        if(!full){
+          if(!foot.contains(hint))foot.replaceChildren(hint,reveal);
+          foot.dataset.mode='prompt';
+          if(r.shown)body.scrollTop=Math.max(0,reply.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom+body.scrollTop+10);
+          return;
+        }
+        // A grade takes effect only when the user has seen the complete source ayah.
+        foot.dataset.mode='grade';
+        const grade=(code,txt,glyph,score)=>{
+          const b=button(score===2?'primary-button':'secondary-button',label(txt),glyph,()=>{
+            if(r!==round||!b.isConnected||!dlg.open)return;
+            if(score<2)r.weak.set(s+':'+a,unit(s,a));else r.good++;
+            r.score=Math.min(r.score,score);r.index++;r.shown=0;
+            if(a<p.end)r.ayah++;
+            else{
+              if(!r.extra&&!H.recordPractice(p,['again','hard','good'][r.score],r.hints))r.skipped++;
+              r.queue.shift();r.score=2;r.hints=0;
+              if(r.queue.length)r.ayah=r.queue[0].start;
+            }
+            if(r.queue.length)card();else finish();
+          });
+          b.dataset.grade=code;return b;
+        };
+        foot.replaceChildren(grade('again','إعادة','repeat',0),grade('hard','صعب',null,1),grade('good','أتقنتها','check',2));
+      }
+      paint();top();
+    }
+    function finish(){
+      reset('done','اكتملت الجولة');
+      const r=round,board=el('div','practice-board'),score=el('strong','practice-score',num(r.good)+' / '+num(r.total));
+      score.dir='ltr';board.setAttribute('role','status');board.append(icon('check'),score,el('p','',label('آيات قيّمتها بالإتقان')));body.append(board);
+      const missed=Array.from(r.weak.values());
+      if(r.skipped)body.append(el('p','practice-note',label('بلغ السجل حدّه. لم تُحفظ بعض التقييمات.')));
+      if(missed.length){
+        choice('retry','كرّر ما صعُب',label('عدد الآيات')+' · '+num(missed.length),'repeat',()=>begin(missed,true),true);
+        body.append(el('p','practice-note',label('جولة إضافية لا تغيّر موعد المراجعة.')));
+      }
+      const next=Math.min(...Object.values(H.getProgress().passages).map(p=>p.due).filter(d=>d>Date.now()));
+      if(Number.isFinite(next))body.append(el('p','practice-next',label('الموعد القادم')+' · '+date(next)));
+      foot.dataset.mode='prompt';foot.hidden=false;
+      foot.append(button('secondary-button',label('جولة جديدة'),null,()=>{round=null;menu();}),button('primary-button',label('تم'),'check',()=>dlg.close()));
+      top();
+    }
+    function open(mode,filter){
+      if(dlg.open)return;
+      const rows=mode==='marks'?marked(filter):mode==='due'?due():[];
+      if(rows.length)begin(rows);else menu();
+      dlg.showModal();top();
+    }
+    H.practiceMarks=filter=>open('marks',filter);
+    document.addEventListener('quran:review',refresh);
+    document.addEventListener('quran:language',()=>{refresh();if(dlg.open)({menu,card,done})[stage]();});
+    refresh();
+  })();
   function refresh(view){
     where.hidden=view==='home';audioJump.hidden=true;
     if(view==='home'){today();draw();}
@@ -15839,22 +16539,136 @@ SOFTWARE.
       return line(Q[s-1].name+' · '+t('الآية')+' '+num(a),t('الصفحة')+' '+num(H.pageFor(s,a)),glyph,()=>{panel.close();openRef(s,a);});
     }
     function saved(){
+      const tr=key=>window.QuranI18n.t15(key);
       const last=H.getLastRead(),manual=J.getState().bookmark;
-      if(last||manual)heading('متابعة القراءة');
-      if(last)point(last.surah,last.ayah,'history');
-      if(manual&&(!last||last.ayah!==manual.ayah||last.surah!==manual.surah))point(manual.surah,manual.ayah,'guide');
-      const marks=H.getBookmarks();
-      if(pins.size){
-        heading('السور المثبّتة');
-        for(const sid of pins)point(sid,1,'pin');
+      const pinned=[],marked=[],seen=new Set();
+      function collect(list,s,a){
+        if(!Number.isInteger(s)||!Number.isInteger(a)||!Q[s-1]?.ayahs[a-1])return;
+        list.push({s,a,page:H.pageFor(s,a),text:Q[s-1].ayahs[a-1],name:Q[s-1].name});
       }
-      if(marks.length){
-        heading('علاماتي');
-        for(const entry of marks.slice(-12).reverse())point(...entry.split(':').map(Number),'bookmark');
-      }else hint('اضغط على آية في المصحف ثم اختر رمز العلامة لحفظها هنا.');
+      for(const s of pins)collect(pinned,s,1);
+      for(const entry of H.getBookmarks().reverse()){
+        if(typeof entry!=='string'||!/^\d+:\d+$/.test(entry))continue;
+        const [s,a]=entry.split(':').map(Number),key=s+':'+a;
+        if(!seen.has(key)){seen.add(key);collect(marked,s,a);}
+      }
+      const total=pinned.length+marked.length;
+      const input=el('input','search-input'),count=ignore(el('p','pack-note'));
+      count.setAttribute('role','status');count.setAttribute('aria-atomic','true');
+      let reviewButton,selection=[];
+      if(total){
+        const field=ignore(el('label','saved-find')),summary=el('div','saved-summary');
+        input.type='search';input.maxLength=180;input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='search';
+        input.placeholder=tr('سورة أو آية أو صفحة');input.setAttribute('aria-label',tr('البحث في العلامات والسور المثبّتة'));
+        field.append(icon('search'),input);summary.append(count);
+        if(marked.length){
+          reviewButton=ignore(button('small-button',tr('راجع علاماتي'),'repeat',()=>{
+            panel.close();window.QuranLearning.practiceMarks(selection);
+          }));
+          summary.append(reviewButton);
+        }
+        items.append(field,summary);
+      }
+      const results=el('div','saved-results');
+      if(last||manual){
+        heading(tr('متابعة القراءة'));
+        if(last)point(last.surah,last.ayah,'history');
+        if(manual&&(!last||last.ayah!==manual.ayah||last.surah!==manual.surah))point(manual.surah,manual.ayah,'guide');
+      }
+      const resume=[...items.querySelectorAll('.shelf-heading-text,.shelf-row')];
+      items.append(results);
+      if(!marked.length)hint('اضغط على آية في المصحف ثم اختر رمز العلامة لحفظها هنا.');
       const all=el('div','pack-actions');
-      for(const [id,label,glyph] of [['bookmarks','علاماتي','bookmark'],['notes','ملاحظاتي','notes']])all.append(link(label,glyph,()=>{panel.close();window.QuranTools.openTool(id);}));
+      for(const [id,label,glyph] of [['bookmarks','علاماتي','bookmark'],['notes','ملاحظاتي','notes']])all.append(link(id==='notes'?tr(label):t(label),glyph,()=>{panel.close();window.QuranTools.openTool(id);}));
       items.append(all);
+      if(!total)return;
+
+      // Normalize search copies only. Never rewrite the Uthmani preview or persist typed text.
+      const key=value=>fold(value).toLowerCase().replace(/[\u06d6-\u06ed]/g,'').replace(/ءا/g,'ا').replace(/\s+/g,' ').trim();
+      const pageWords=new Set(['صفحة','الصفحة',t('الصفحة'),tr('صفحة'),'ص'].map(key));
+      const verseWords=new Set(['آية','الآية',t('الآية'),tr('آية')].map(key));
+      const chapterWords=new Set(['سورة',t('سورة')].map(key));
+      function matcher(query){
+        const pair=query.match(/^(\d+)\s*[:：/]\s*(\d+)$/);
+        if(pair)return row=>row.s===Number(pair[1])&&row.a===Number(pair[2]);
+        const named=query.match(/^([^\d:#]+)[:#]?\s*(\d+)$/);
+        if(named){
+          const label=named[1].trim(),n=Number(named[2]);
+          if(pageWords.has(label))return row=>row.page===n;
+          if(verseWords.has(label))return row=>row.a===n;
+          if(chapterWords.has(label))return row=>row.s===n;
+        }
+        if(/^#?\d+$/.test(query)){
+          const n=Number(query.replace('#',''));
+          return row=>row.s===n||row.a===n||row.page===n;
+        }
+        const parts=query.split(/[\s:：/]+/).filter(Boolean);
+        if(parts.length>1&&chapterWords.has(parts[0]))parts.shift();
+        let page,ayah;
+        if(parts.length>1&&/^\d+$/.test(parts[parts.length-1])){
+          const n=Number(parts.pop());
+          if(pageWords.has(parts[parts.length-1])){page=n;parts.pop();}
+          else{ayah=n;if(verseWords.has(parts[parts.length-1]))parts.pop();}
+        }
+        const phrase=parts.join(' ');
+        return row=>{
+          if((page!==undefined&&row.page!==page)||(ayah!==undefined&&row.a!==ayah))return false;
+          if(!phrase)return page!==undefined||ayah!==undefined;
+          if(!row.index){
+            const plain=key(row.text),written=key(row.text.replace(/[وي]\u0670/g,'ا').replace(/\u0670/g,'ا'));
+            row.index={name:key(row.name),plain,written};
+          }
+          const {name,plain,written}=row.index;
+          if(name.includes(phrase)||plain.includes(phrase)||written.includes(phrase))return true;
+          // A phrase such as «ذلك الكتاب» needs both readings of dagger alif within the same verse.
+          if(parts.length<2||plain===written||!parts.every(term=>plain.includes(term)||written.includes(term)))return false;
+          const words=plain.split(' '),alt=written.split(' ');
+          return words.some((_,i)=>parts.every((term,k)=>{
+            const match=w=>k===0?w?.endsWith(term):k===parts.length-1?w?.startsWith(term):w===term;
+            return match(words[i+k])||match(alt[i+k]);
+          }));
+        };
+      }
+      function group(rows,title,glyph){
+        if(!rows.length)return;
+        const heading=ignore(el('h3','shelf-heading-text',title)),list=el('div','saved-list');
+        const more=ignore(button('secondary-button saved-more',tr('عرض المزيد'),'more',()=>append(true)));
+        more.setAttribute('aria-label',tr('عرض المزيد')+' · '+title);
+        results.append(heading,list,more);
+        let offset=0;
+        function append(advance){
+          const batch=document.createDocumentFragment(),end=Math.min(offset+8,rows.length);
+          for(;offset<end;offset++){
+            const {s,a,page,text,name}=rows[offset];
+            const b=ignore(button('shelf-open saved-point',null,null,()=>{panel.close();openRef(s,a);}));
+            const ref=el('strong'),chapter=el('bdi','',name),preview=el('span','saved-verse',text);
+            chapter.lang=preview.lang='ar';chapter.dir=preview.dir='rtl';
+            ref.append(icon(glyph),chapter,el('small','',t('الآية')+' '+num(a)+' · '+t('الصفحة')+' '+num(page)));
+            b.append(ref,preview);batch.append(b);
+          }
+          const first=batch.firstChild;
+          list.append(batch);more.hidden=offset===rows.length;
+          if(advance)first.focus({preventScroll:true});
+        }
+        append(false);
+      }
+      function render(){
+        const query=key(input.value),matches=query?matcher(query):null;
+        const chapters=matches?pinned.filter(matches):pinned,marks=matches?marked.filter(matches):marked;
+        if(reviewButton){
+          selection=matches?new Set(marks.map(r=>r.s+':'+r.a)):null;
+          reviewButton.hidden=!marks.length;
+          reviewButton.lastElementChild.textContent=tr(matches?'راجع النتائج':'راجع علاماتي')+' · '+num(Math.min(10,marks.length));
+        }
+        const n=chapters.length+marks.length;
+        count.textContent=n?tr('النتائج')+' · '+num(n):tr('لا توجد نتائج');
+        for(const node of resume)node.hidden=!!query;
+        results.replaceChildren();
+        group(chapters,tr('السور المثبّتة'),'pin');
+        group(marks,t('علاماتي'),'bookmark');
+      }
+      input.addEventListener('input',render);
+      render();
     }
     async function run(task){
       if(controller)return;
@@ -16603,6 +17417,7 @@ const siteRoot='https://wowmobilya.github.io/al-quran-al-karim/';
       shown(memory.note,due?'عدد المقاطع '+num(due):'استمع وكرّر الآيات');memory.paint(0);
       shown(practice.value,'سمّع لنفسك');shown(practice.note,'أخفِ النص وسجّل صوتك');practice.paint(0);
     }
+    document.addEventListener('quran:review',refreshDeck);
     refreshDeck();document.addEventListener('quran:view',e=>{if(e.detail==='home')refreshDeck();});
     document.addEventListener('close',refreshDeck,true);
     const rtl=()=>getComputedStyle(rail).direction==='rtl';
@@ -16634,13 +17449,13 @@ function createLesson({host:e,room:t,name:n,onState:r,onStream:i,onChat:o,onRef:
   }
   (function updates(){
     const current={
-  "build": 15,
-  "version": "1.0.14",
+  "build": 16,
+  "version": "1.0.15",
   "notes": [
-    "مظهر أخضر موحّد مع زخرفة عثمانية أخفّ في النهار والليل وشاشة البداية.",
-    "مساحة أوضح للمصحف وتنظيم جديد لبطاقات اليوم والمكتبة والقرّاء والحفظ والتسميع والأدوات.",
-    "اختصارات القائمة في صفوف قصيرة، وسهم التمرير بجانب القائمة ليبقى تشغيل السور في متناولك.",
-    "تحديث نوافذ التخصيص والمغادرة مع خيارات البقاء والتصغير والخروج."
+    "مراجعة ذكية من المقطع أو العلامات أو ما حان موعده. استرجع الآية بتلميح كلمة وكرّر ما صعُب عليك.",
+    "ابحث في «مكتبتي» بنص الآية أو اسم السورة أو رقم الصفحة، وانتقل إلى الموضع أو راجع علاماتك.",
+    "مؤقّت النوم يعرض الوقت المتبقي ويتيح التوقف بعد السورة الحالية حتى مع التكرار.",
+    "أصلحنا كشف الكلمات وحدود التنقّل في الحفظ وتحديث مواعيد المراجعة."
   ]
 };
     const dlg=ignore(el('dialog')),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين');

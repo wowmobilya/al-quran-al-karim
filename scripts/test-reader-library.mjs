@@ -14,6 +14,107 @@ async function waitForPage(page, predicate, argument, {timeout=10000}={}) {
   assert.fail('Timed out waiting for '+predicate.toString());
 }
 
+// Exercise review without microphone, downloaded recitations or a network.
+async function verifyGuidedReview(browser,url){
+  const page=await browser.newPage({viewport:{width:360,height:770},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  page.setDefaultTimeout(6500);
+  try {
+    await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+    await page.addInitScript(()=>{
+      const bookmarks=['2:255','2:282',...Array.from({length:17},(_,i)=>'2:'+(i+1)),'1:1','0:0','2:999','2:17'];
+      localStorage.setItem('mark-quran.v1.learning.v1',JSON.stringify({bookmarks,layout:'mushaf',follow:true}));
+    });
+    await page.goto(url);
+    await waitForPage(page,()=>window.QuranApp&&!document.querySelector('#tariqLaunch'));
+    await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(n=>n.close()));
+    await page.tap('#memorizeTab');
+    await page.selectOption('#hifzReveal','full');
+    assert(await page.isDisabled('[data-action=reveal-word]'));
+    assert(await page.isDisabled('[data-action=previous-hifz]'));
+    await page.selectOption('#hifzReveal','hidden');
+    assert(await page.isEnabled('[data-action=reveal-word]'));
+    await page.evaluate(()=>{
+      const L=window.QuranLearning;
+      L.getProgress().passages['1:6-7']={surah:1,start:6,end:7,due:Date.now()+300,last:Date.now()-86400000,interval:1,reviews:1,grade:'good',lapses:0};
+      L.renderReview();
+    });
+    await page.tap('#practiceDue');
+    const history=()=>page.evaluate(()=>QuranLearning.getProgress().history);
+    await page.tap('#practiceHint');
+    assert.equal(await page.locator('#practiceVerse .ayah').innerText(),await page.evaluate(()=>QuranApp.quran.surahs[0].ayahs[5].split(' ')[0]));
+    assert.equal(await page.locator('[data-grade]').count(),0);
+    await page.tap('#practiceReveal');
+    await page.tap('[data-grade=again]');
+    assert.equal((await history()).length,0);
+    await page.goBack();
+    await page.locator('#practiceDialog').waitFor({state:'hidden'});
+    await page.tap('#practiceLaunch');
+    assert.equal(await page.getAttribute('[data-round=resume] small','dir'),'ltr');
+    await page.tap('[data-round=resume]');
+    assert.match(await page.innerText('#practiceRef'),/[7٧]$/);
+    await page.tap('#practiceReveal');
+    await page.tap('[data-grade=good]');
+    const log=await history();
+    assert.deepEqual(log.map(h=>[h.key,h.grade,h.hints]),[['1:6-7','again',1]]);
+    await page.tap('[data-round=retry]');
+    assert.match(await page.innerText('#practiceRef'),/[6٦]$/);
+    await page.tap('#practiceReveal');
+    await page.tap('[data-grade=good]');
+    assert.deepEqual(await history(),log);
+    await page.goBack();
+    await page.locator('#practiceDialog').waitFor({state:'hidden'});
+    await page.selectOption('#hifzSurah','2');
+    await page.fill('#hifzStart','1');
+    await page.fill('#hifzEnd','1');
+    await page.tap('#practiceLaunch');
+    await page.tap('[data-round=range]');
+    await page.tap('#practiceHint');
+    assert.equal(await page.locator('[data-grade]').count(),3,'A one-word ayah is complete after one hint');
+    await page.goBack();
+    await page.locator('#practiceDialog').waitFor({state:'hidden'});
+    await page.tap('#homeTab');
+    await page.tap('.daily-library');
+    const saved=page.locator('.saved-point'),find=page.locator('.saved-find input');
+    assert.equal(await saved.count(),8);
+    await page.tap('.saved-more:visible');
+    assert.equal(await saved.count(),16);
+    await page.tap('.saved-more:visible');
+    assert.equal(await saved.count(),20);
+    for(const query of ['البقرة ٢٥٥','صفحة ٤٢','الحي القيوم','۲:۲۵۵','٢:٢٥٥']){
+      await find.fill(query);
+      assert.equal(await saved.count(),1,query);
+      assert.equal(await saved.locator('.saved-verse').textContent(),await page.evaluate(()=>QuranApp.quran.surahs[1].ayahs[254]));
+    }
+    await page.tap('.saved-summary button');
+    assert.match(await page.innerText('#practiceRef'),/255|٢٥٥/);
+    assert.equal(await page.locator('.practice-track progress').getAttribute('max'),'1');
+    await page.tap('#practiceReveal');
+    await page.tap('[data-grade=good]');
+    assert.equal((await history()).at(-1).key,'2:255-255');
+    await page.goBack();
+    await page.locator('#practiceDialog').waitFor({state:'hidden'});
+    await page.tap('.daily-library');
+    await find.fill('البقرة ٢٨٢');
+    await saved.tap();
+    await waitForPage(page,()=>QuranApp.getState().view==='read'&&QuranLearning.getReadingReference().ayah===282);
+    assert.equal(await page.evaluate(()=>QuranLearning.getReadingReference().surah),2);
+    await page.evaluate(()=>{
+      const select=document.getElementById('sleepSelect');
+      select.value='end';
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    assert.equal(await page.evaluate(()=>document.getElementById('sleepBadge').hidden),false);
+    await page.evaluate(()=>document.getElementById('cancelSleep').click());
+    assert.equal(await page.inputValue('#sleepSelect'),'0');
+    assert.equal(await page.evaluate(()=>document.getElementById('sleepBadge').hidden),true);
+    assert.deepEqual(errors,[]);
+    console.log('Guided review, reminders, filtered bookmarks, exact navigation and sleep controls passed');
+  } finally {await page.close();}
+}
+
+
 // Two isolated browser clients. Signalling is local. No external peers, ICE
 // servers, physical camera or microphone are used in this smoke test.
 async function verifyLiveRooms(browser,url){
@@ -668,6 +769,7 @@ try {
     executablePath: process.env.QURAN_TEST_CHROMIUM || undefined
   });
   await verifyOpening(browser,url);
+  await verifyGuidedReview(browser,url);
   await verifyBundledUpdate(browser);
   await verifyLiveRooms(browser,url);
   for (const width of [320, 390, 1280]) {
