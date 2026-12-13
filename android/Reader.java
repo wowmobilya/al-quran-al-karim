@@ -194,11 +194,12 @@ public final class Reader extends Activity {
         switch (file) {
             case "index.html": case "quran.html": mime = "text/html"; break;
             case "app.webmanifest": mime = "application/manifest+json"; break;
+            case "interiors.webp": mime = "image/webp"; break;
             case "icon-192.png": case "icon-512.png": mime = "image/png"; break;
-            case "sw.js": case "asr/recognize.js": case "asr/ort.wasm.bundle.min.mjs":
+            case "sw.js": case "asr/portrait.js": case "asr/recognize.js": case "asr/ort.wasm.bundle.min.mjs":
                 mime = "text/javascript"; break;
             case "asr/ort-wasm-simd-threaded.wasm": mime = "application/wasm"; break;
-            case "asr/cam.onnx": case "asr/split.onnx": case "asr/model.int8.onnx": mime = "application/octet-stream"; break;
+            case "asr/person.onnx": case "asr/cam.onnx": case "asr/split.onnx": case "asr/model.int8.onnx": mime = "application/octet-stream"; break;
             default: return blocked();
         }
         try {
@@ -457,6 +458,21 @@ public final class Reader extends Activity {
                         answer = "ok";
                     } else if (liveDocument()) {
                         switch (message) {
+                            case "tariq-live-invite":
+                                // Only an invitation ID may cross this bridge. No supplied URLs or packages.
+                                if (resumed && pageReady && pending == 0 && defaultValue != null &&
+                                        defaultValue.matches("[0-9a-f]{32}")) {
+                                    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                                            .putExtra(Intent.EXTRA_TEXT, "دعوة إلى حلقة تلاوة · طريق الدين\n" +
+                                                    PUBLIC + "#room=" + defaultValue);
+                                    try {
+                                        startActivity(Intent.createChooser(send, "مشاركة الدعوة عبر"));
+                                        answer = "ok";
+                                    } catch (ActivityNotFoundException unavailable) {
+                                        answer = "unavailable";
+                                    }
+                                }
+                                break;
                             case "tariq-live-enable": answer = enableLiveAlert(false); break;
                             case "tariq-live-continue": answer = enableLiveAlert(true); break;
                             case "tariq-live-notify": answer = postLiveAlert(); break;
@@ -513,6 +529,7 @@ public final class Reader extends Activity {
             String accept = String.join(",", params.getAcceptTypes()).toLowerCase(Locale.ROOT);
             Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
             if (accept.contains("audio")) open.setType("audio/*");
+            else if (accept.contains("image")) open.setType("image/*");
             else if (accept.contains("json")) open.setType("application/json");
             else open.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
                     "font/*", "application/x-font-ttf", "application/x-font-opentype", "application/font-woff",
