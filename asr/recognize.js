@@ -76,7 +76,7 @@ async function transcribe(samples,timed=false){
   return timed?words:result.trim().replace(/ +/g,' ');
 }
 // Speaker selection is optional. Keep the reference and audio inside the
-// practice view and its worker. No templates are stored or sent to a server.
+// local view and its worker. No templates are stored or sent to a server.
 const checksums={
   'model.int8.onnx':'88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0',
   'cam.onnx':'1068e4ac3a76bb9c769e6816ef30bf89363f6e966f1d938210cb8ed4038f8e93',
@@ -117,7 +117,7 @@ async function enroll(samples){
   let active=0;
   for(let i=0;i<samples.length;i+=1600)if(rms(samples.subarray(i,i+1600))>floor)active++;
   if(active<26||!Number.isFinite(floor))return null;
-  encoder=await model('cam.onnx');
+  if(!encoder)encoder=await model('cam.onnx');
   const a=await vector(samples.subarray(0,48000)),b=await vector(samples.subarray(48000));
   const agreement=dot(a,b);
   if(agreement<.18)return null;
@@ -349,9 +349,67 @@ async function preview(pcm,end){
   postMessage({preview:words});
 }
 
+// Only the selected, consenting reader's track enters this short-lived worker.
+// A rejected or ambiguous overlap never falls through to mixed-audio ASR.
+let liveGuard=false;
+// Keep at most four seconds of accepted speech. A rejected window, a
+// manual change of verse or a non-overlapping chunk breaks continuity.
+let verified=null,verifiedAt=null;
+async function decodeReader(signal,step,position){
+  let lead=0;
+  if(verified&&verified.length>=signal.length&&Number.isInteger(step)&&step>0&&step<=signal.length-3200&&position===verifiedAt){
+    const overlap=signal.length-step;
+    const left=verified.subarray(-overlap),right=signal.subarray(0,overlap);
+    const strength=Math.sqrt(dot(left,left)*dot(right,right));
+    if(strength>1e-6&&dot(left,right)>.65*strength)lead=Math.min(64000-signal.length,verified.length-overlap);
+  }
+  const pcm=new Float32Array(lead+signal.length+1920);
+  if(lead)pcm.set(verified.subarray(verified.length-(signal.length-step)-lead,verified.length-(signal.length-step)));
+  pcm.set(signal,lead);
+  verified=pcm.subarray(0,lead+signal.length);verifiedAt=position;
+  return transcribe(pcm);
+}
+async function liveWindow(mix,step,position){
+  if(!reference||!liveGuard||!(mix instanceof Float32Array)||![28672,51200].includes(mix.length))throw Error('guard');
+  const energy=rms(mix);
+  if(!Number.isFinite(energy)||energy<.0008||rms(mix.subarray(-8000))<.0006)return {speaker:'quiet',transcript:''};
+  const split=await separate(mix);
+  if(split.length!==mix.length*2)return {speaker:'unclear',transcript:''};
+  const choices=[];
+  for(const wave of [split.subarray(0,mix.length),split.subarray(mix.length)]){
+    const scale=dot(wave,mix)/Math.max(1e-10,dot(wave,wave));
+    const signal=wave.map(x=>x*scale);
+    const ratio=rms(signal)/energy;
+    if(!Number.isFinite(ratio)||ratio<.12)continue;
+    const score=dot(reference,await vector(signal));
+    choices.push({signal,score,ratio});
+  }
+  choices.sort((a,b)=>b.score-a.score);
+  const [best,next]=choices;
+  if(!best||!Number.isFinite(best.score))return {speaker:'other',transcript:''};
+  const margin=best.score-(next?.score??-1);
+  const clean=best.ratio>.96&&(!next||next.ratio<.34);
+  if(margin<.105&&!(clean&&margin>.07))return {speaker:'unclear',transcript:''};
+  if(best.score<.39){
+    if(!clean||best.score<.32||margin<.12)return {speaker:'other',transcript:''};
+    const confirmation=await vector(mix);
+    if(dot(reference,confirmation)<.36)return {speaker:'other',transcript:''};
+  }
+  return {speaker:'match',transcript:await decodeReader(best.signal,step,position)};
+}
 self.onmessage=async({data})=>{
   try{
-    if(data.splitOnly){
+    if(data.liveEnroll){
+      if(!liveGuard||reference)throw Error('guard');
+      reference=await enroll(data.liveEnroll);
+      data.liveEnroll.fill(0);
+      postMessage(reference?{liveEnrolled:true}:{retry:true});
+    }else if(data.liveWindow){
+      const result=await liveWindow(data.liveWindow,data.step,data.position);
+      if(result.speaker!=='match')verified=null;
+      data.liveWindow.fill(0);
+      postMessage(result);
+    }else if(data.splitOnly){
       separator=await model('split.onnx');
       postMessage({splitReady:true});
     }else if(data.separate){
@@ -365,7 +423,11 @@ self.onmessage=async({data})=>{
       if(profile)postMessage({profile},[profile.buffer]);
       else postMessage({retry:true});
     }else if(data.load){
-      if(data.profile){
+      if(data.liveGuard){
+        liveGuard=true;
+        encoder=await model('cam.onnx');
+        separator=await model('split.onnx');
+      }else if(data.profile){
         if(!(data.profile instanceof Float32Array)||data.profile.length!==512)throw Error('profile');
         reference=unit(data.profile);
         // An enrollment worker can be handed directly to the first session.

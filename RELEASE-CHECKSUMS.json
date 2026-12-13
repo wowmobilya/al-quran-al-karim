@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 13246433,
-      "sha256": "0fb3f8cca2d11ab32432f1f516d9bdfcd691b076e9f48d3da5447ef97eab5ea2"
+      "bytes": 13252056,
+      "sha256": "9414f8b19097b1fdd0e366043975f7861844805a7bffbadc3bc8167428ad465a"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,7 +103,7 @@
     },
     "sw.js": {
       "bytes": 3756,
-      "sha256": "3ea5d81941a92acf73539506ff15422d0f2ee8af4113d86340e5a88c26b6e71e"
+      "sha256": "f050279ecdf26ca30c8d6323e50618d3505e1d33ca60fd4ec443c82cf0684d9e"
     },
     "app.webmanifest": {
       "bytes": 735,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 1364,
-      "sha256": "98578601105b67b17bf6aa5a6ee4c88944d7bc54168ec15cb865e117a8175b7f"
+      "bytes": 1089,
+      "sha256": "1dfe070839cb8184bcaf1537c9c496990aa31f61537b9fac927c1018bd0b382c"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -146,8 +146,8 @@
       "sha256": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd"
     },
     "asr/recognize.js": {
-      "bytes": 21662,
-      "sha256": "52cc2abf92b92386d49dcd69d16953f8773e00bff4b2e75e534c77c000d7df31"
+      "bytes": 24835,
+      "sha256": "4b49f00ec7fb3453cf2817d3e24fd966026ddb95387f55dea9698969d42c0fc2"
     },
     "asr/ThirdPartyNotices.txt": {
       "bytes": 338088,
@@ -159,7 +159,7 @@
     },
     "android/AndroidManifest.xml": {
       "bytes": 3211,
-      "sha256": "ab48364090c231fd58af7a509d8a2b371c6b802aed66d705a9268ca022aa8039"
+      "sha256": "ed72aabd4849df8d7cb8ad4e84e8f0f7d35d45e6706e188ac5ce92a3a795b506"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
@@ -178,12 +178,12 @@
       "sha256": "edc62ddf93b6c0598b59f569d04d88fa75b8b42a46f6cb6c3bad005b94f131fe"
     },
     "downloads/Tariq-Al-Deen.apk": {
-      "bytes": 86431688,
-      "sha256": "eb52b0564913710197bac9e3a744925a998de6018bced694e43d4d9d26bb8b32"
+      "bytes": 86435784,
+      "sha256": "6b873fc7fbf24cda883ecd4ef92495f2f48abe83c701a490719e0c4936ecbdf0"
     },
     "README.md": {
-      "bytes": 36717,
-      "sha256": "f6ffffd513d88185a86ef8e24cfc799a98a15636a8bdfd1cedef3d7e55b99bd2"
+      "bytes": 38616,
+      "sha256": "4f8004962340dec55f7558fdd34bede153dcc99888c2c415376ca4e453de60d4"
     },
     "scripts/test-reader-library.mjs": {
       "bytes": 60698,
@@ -234,8 +234,8 @@
       "sha256": "9886e51da37e873cc9eef8d31f5846b4173fdc61d65c965386895fdf8f2138dc"
     },
     "downloads/Tariq-Al-Deen.delta": {
-      "bytes": 7771610,
-      "sha256": "4ce939d07d3bc354af644d60f42a18227c50e281a614c8287d82f0594dfe176d"
+      "bytes": 7775706,
+      "sha256": "7a95727120ff265f4a58e3adbf5c7dfc218abc6023bb0e22a31b29fcd416e8de"
     },
     "downloads/index.html": {
       "bytes": 6631,
@@ -246,8 +246,8 @@
       "sha256": "cb5ab0519ad1635101343659f4263b4461795c343730988c3c3f082a5b7753bf"
     },
     "asr/portrait.js": {
-      "bytes": 3291,
-      "sha256": "e6b9cf4f31d1d8e2a2303cc452c7c0f146d53ffd745831ebc033a4f6188a29e6"
+      "bytes": 5014,
+      "sha256": "060ea0dc4bd92ac8ebf5fe482ec4f4e53ff41c4a8947cacb876582b42ff317e4"
     },
     "asr/person.onnx": {
       "bytes": 462352,
@@ -271,8 +271,8 @@
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-circle-1.0.20",
-  "app_version": "1.0.20",
+  "interface_revision": "tariq-circle-1.0.21",
+  "app_version": "1.0.21",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-VT1BU6J3e1zQmD24JDyqXryZhF9TlUTBPk12nS4/VFw='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8gor/T7weP08jrrl8t9dIaM+HVQ+zrYSt21eBOMjY5k=' 'sha256-9bvErXemKCN03jaPnk7arEdKpF7bd3mOKFK4NVtnHq4='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>(function(){
@@ -7815,6 +7815,8 @@ body.reduce-motion #livePane #lessonWorkspace .ls-code-strip .ls-code-value{anim
 #livePane #lessonWorkspace .ls-invite-panel .invite-card.expanded{width:min(100%,286px,43dvh);padding:2px}
 #livePane #lessonWorkspace .ls-invite-panel .invite-card.expanded canvas{border-radius:14px}
 #livePane .room-invite-code .invite-card.expanded{width:min(100%,270px)}
+#lessonWorkspace #lessonVoiceFocus{grid-column:1/-1;min-height:44px;width:100%;line-height:1.6;white-space:normal}
+#lessonWorkspace #lessonVoiceFocus[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -10957,7 +10959,7 @@ const lastKey=scope+'.reading-position.v2';
       "model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0",
       "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
       "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd",
-      "recognize.js": "52cc2abf92b92386d49dcd69d16953f8773e00bff4b2e75e534c77c000d7df31",
+      "recognize.js": "4b49f00ec7fb3453cf2817d3e24fd966026ddb95387f55dea9698969d42c0fc2",
       "cam.onnx": "1068e4ac3a76bb9c769e6816ef30bf89363f6e966f1d938210cb8ed4038f8e93",
       "split.onnx": "3dd8ec15dbfe53049bddcd2c5550ce0ed1fd0c41d21f17e0302890c9113d5239"
     };
@@ -17350,7 +17352,7 @@ SOFTWARE.
   function installLocalVoice(host,onResult,dialog){
     const embedded=location.origin==='https://appassets.androidplatform.net';
     if(!window.isSecureContext||!embedded&&(!('caches' in window)||!navigator.serviceWorker)||!window.Worker||!window.OfflineAudioContext||location.protocol==='file:')return;
-    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "52cc2abf92b92386d49dcd69d16953f8773e00bff4b2e75e534c77c000d7df31"};
+    const assets={"model.int8.onnx": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "ort-wasm-simd-threaded.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d", "ort.wasm.bundle.min.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd", "recognize.js": "4b49f00ec7fb3453cf2817d3e24fd966026ddb95387f55dea9698969d42c0fc2"};
     const base=new URL('./',location.href).href, cacheName='noor-speech-v1:'+base;
     const note=el('p','pack-note'),actions=el('div','pack-actions');
     let installed=false,job=null,engine=null,stream=null,rec=null,timer=0,epoch=0;
@@ -21618,7 +21620,7 @@ function privatePicture(encoded,name){
   ctx.putImageData(data,0,0);
   return tile;
 }
-function createLesson({host:e,room:t,name:n,photo="",onState:r,onStream:i,onChat:o,onRef:a,onEnd:s,admin=null}){const roomToken=t,recurring=classroomKeys.recurring(t);const l=(e,t)=>typeof e==="string"?e.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,t):"";const c=l(n,24)||(e?"المعلّم":"طالب");const d=e=>Array.from(new Uint8Array(e),(e=>e.toString(16).padStart(2,"0"))).join("");const u=()=>d(crypto.getRandomValues(new Uint8Array(16)));const f=async e=>d(await crypto.subtle.digest("SHA-256",(new TextEncoder).encode(e)));const p=e=>typeof e==="string"&&/^td-[a-f0-9]{32}$/.test(e);const h=(e,t)=>Number.isInteger(e)&&e>=1&&e<=114&&Number.isInteger(t)&&t>=1&&t<=286&&(typeof Q==="undefined"||!!(Q.surahs||Q)[e-1]?.ayahs?.[t-1]);const m=e=>e?.getTracks().forEach(releaseCapture);const v=new Map,g=new Map,y=new Map,b=new Set;let roomTitle="",assistant="",assistTerm=0,w,k="",x="",C="",T=false,S=false,A=0,L="",E;let M=null,q=null,R=null,j,I,z=-Infinity,N="";let P=false,D=false,O=false,B=false,H=0;let U=false,V=e,$=false,W,F=0;let G,J=0;const K="تعذّر الاتصال بالحلقة. تحقّق من الشبكة ورابط الدعوة ثم أعد المحاولة.";
+function createLesson({host:e,room:t,name:n,photo="",onVoice=()=>{},onState:r,onStream:i,onChat:o,onRef:a,onEnd:s,admin=null}){const roomToken=t,recurring=classroomKeys.recurring(t);const l=(e,t)=>typeof e==="string"?e.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,t):"";const c=l(n,24)||(e?"المعلّم":"طالب");const d=e=>Array.from(new Uint8Array(e),(e=>e.toString(16).padStart(2,"0"))).join("");const u=()=>d(crypto.getRandomValues(new Uint8Array(16)));const f=async e=>d(await crypto.subtle.digest("SHA-256",(new TextEncoder).encode(e)));const p=e=>typeof e==="string"&&/^td-[a-f0-9]{32}$/.test(e);const h=(e,t)=>Number.isInteger(e)&&e>=1&&e<=114&&Number.isInteger(t)&&t>=1&&t<=286&&(typeof Q==="undefined"||!!(Q.surahs||Q)[e-1]?.ayahs?.[t-1]);const m=e=>e?.getTracks().forEach(releaseCapture);const v=new Map,g=new Map,y=new Map,b=new Set;let roomTitle="",assistant="",assistTerm=0,w,k="",x="",C="",T=false,S=false,A=0,L="",E;let M=null,q=null,R=null,j,I,z=-Infinity,N="";let P=false,D=false,O=false,B=false,H=0;let U=false,V=e,$=false,W,F=0;let G,J=0;const K="تعذّر الاتصال بالحلقة. تحقّق من الشبكة ورابط الدعوة ثم أعد المحاولة.";
 // Pending guests are intentionally absent from the roster and all broadcasts.
 
   // Session-only limits. The owner is not counted as a student.
@@ -22240,7 +22242,20 @@ function ue(e){M=e;gateVideo();for(const t of e.getTracks())t.addEventListener("
         if(t.has(id)&&id!==k&&(kind==="gold"||kind==="silver"))lessonMedals.set(id,kind);
       }
     }
-    exampleData=validExample(e.example)?e.example:null;if(validTeacherView(e.teacherView))teacherView=e.teacherView;allowHands=e.allowHands!==false;studentVideo=e.studentVideo!==false;studentLimit=validCap(e.studentLimit)?e.studentLimit:6;U=e.chatMuted===true;V=e.canLower===true;P=e.locked===true;D=e.recording===true;O=e.muted===true;B=e.hiddenCamera===true;if(L&&L===N)clearTimeout(I);g.clear();t.forEach(((e,t)=>g.set(t,e)));T=true;reconcileFeeds(e.feeds);dataReady();if(!$)clearTimeout(j);X();if(n)de();if(Array.isArray(e.ref)&&(e.ref.length===2||e.ref.length===3&&Number.isInteger(e.ref[2])&&e.ref[2]>0&&e.ref[2]<512)&&h(...e.ref)&&String(E)!==String(e.ref)){E=e.ref;a(...e.ref)}}function ge(t,n){const r={id:t,name:g.get(t).name,text:n};if(e)Z({t:"chat",id:t,text:n});o(r)}function ye(t){const n=l(t,300),r=performance.now();if(!T||!e&&U||!n||r-z<800)return false;z=r;if(!e)return Y(v.get(k),{t:"chat",text:n});ge(x,n);return true}function be(t,n){if(circle&&circleMessage(t,n))return;const r=t.conn.peer,i=performance.now();if(!e){
+    exampleData=validExample(e.example)?e.example:null;if(validTeacherView(e.teacherView))teacherView=e.teacherView;allowHands=e.allowHands!==false;studentVideo=e.studentVideo!==false;studentLimit=validCap(e.studentLimit)?e.studentLimit:6;U=e.chatMuted===true;V=e.canLower===true;P=e.locked===true;D=e.recording===true;O=e.muted===true;B=e.hiddenCamera===true;if(L&&L===N)clearTimeout(I);g.clear();t.forEach(((e,t)=>g.set(t,e)));T=true;reconcileFeeds(e.feeds);dataReady();if(!$)clearTimeout(j);X();if(n)de();if(Array.isArray(e.ref)&&(e.ref.length===2||e.ref.length===3&&Number.isInteger(e.ref[2])&&e.ref[2]>0&&e.ref[2]<512)&&h(...e.ref)&&String(E)!==String(e.ref)){E=e.ref;a(...e.ref)}}function ge(t,n){const r={id:t,name:g.get(t).name,text:n};if(e)Z({t:"chat",id:t,text:n});o(r)}function ye(t){const n=l(t,300),r=performance.now();if(!T||!e&&U||!n||r-z<800)return false;z=r;if(!e)return Y(v.get(k),{t:"chat",text:n});ge(x,n);return true}
+function voice(cmd,id){
+  if(!T||S||$||C===k||!e&&C!==x)return false;
+  return Y(v.get(e?C:k),{t:"voiceGate",cmd,id,epoch:A});
+}
+function be(t,n){
+  if(n.t==="voiceGate"){
+    const peer=t.conn.peer;
+    if(T&&!S&&!$&&t.ready&&v.get(peer)===t&&C!==k&&n.epoch===A&&Number.isSafeInteger(n.id)&&n.id>0&&
+      (e?peer===C&&["on","off"].includes(n.cmd):peer===k&&C===x&&["sample","active","off","failed"].includes(n.cmd)))
+      onVoice(n.cmd,n.id);
+    return;
+  }
+  if(circle&&circleMessage(t,n))return;const r=t.conn.peer,i=performance.now();if(!e){
 if(n.t==="ended"){re("أنهى المعلّم الحلقة.");return}if(n.t==="removed"){re("أنهى المعلّم مشاركتك في الحلقة.");return}if(!T&&n.t==="full"&&r===k&&v.get(k)===t&&t.ready){re("اكتمل عدد الطلاب. حاول لاحقًا.");return}
 if(recurring&&!T){
   if(n.t==="blocked"){re("حظر المعلّم هذا الجهاز من الحلقة. تواصل معه لطلب رفع الحظر.");return}
@@ -22346,7 +22361,7 @@ if(rejectFull(i))return;i.ready=true;g.set(r,{id:r,name:l(t.name,24)||"طالب"
     W=null;
     const reopening=T||restoringData;
     if(!reopening){if(ke>=3){ie();return}ke++;Se="opening";X()}
-    let t;try{t=new Peer(x,{host:"0.peerjs.com",secure:true,port:443,path:"/",key:"peerjs",config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}})}catch{ie();return}w=t;const n=()=>!S&&w===t;const r=()=>{if(!n())return;if(!T&&!restoringData)Le();else signalLost()};if(!reopening)xe=setTimeout((()=>{if(n()&&!T)Le()}),[5500,7e3,8500][ke-1]);t.on("connection",(t=>n()&&e&&T?we(t):t.close()));t.on("call",(e=>n()?pe(e):e.close()));t.on("disconnected",r);t.on("close",r);t.on("error",(t=>{if(!n())return;if(["network","socket-error","socket-closed","server-error"].includes(t.type)){queueMicrotask(()=>{if(n()&&!t.open&&!W)r()});return}if((T||restoringData)&&["unavailable-id","peer-unavailable","webrtc","disconnected"].includes(t.type))return;if(!e&&t.type==="peer-unavailable"&&!T){re("الحلقة غير متاحة الآن. تأكّد من رابط المعلّم وأن الحلقة ما زالت مفتوحة.");return}if(!T&&t.type==="unavailable-id"&&ke>1){Le();return}ie()}));t.on("open",(()=>{if(!n())return;clearTimeout(xe);clearTimeout(W);W=null;if(T||restoringData){signalReady();return}if(e){T=true;clearTimeout(j);g.set(x,{id:x,name:c,raised:false});X()}else{Se="joining";X();clearTimeout(j);j=setTimeout(ie,2e4);try{we(t.connect(k,{reliable:true,serialization:"json"}))}catch{Le()}}}))}async function Re(){if(typeof Peer!=="function"||!window.RTCPeerConnection||!/^[a-f0-9]{32}$/.test(t)){re("الاتصال المباشر غير متاح هنا. افتح رابط الحلقة في متصفح حديث وآمن.");return}if(e&&recurring&&(!admin||admin.id!==t)){ie();return}k="td-"+(await f("lesson|"+t)).slice(0,32);if(S)return;x=e?k:"td-"+u();C=k;qe()}window.addEventListener("pagehide",re);window.addEventListener("offline",Me);window.addEventListener("online",Ee);net?.addEventListener?.("change",networkHint);window.addEventListener("tariq-resume",networkHint);window.addEventListener("tariq-network",networkHint);j=setTimeout(ie,3e4);Promise.resolve().then(Re).catch(ie);return{leave:re,permitCode,setConversation,grant,assist,approve,deny,setPolicy,setExample,setTeacherView,setViewAudience,setMedal,stop:le,broadcast:he,routeAudio,switchSender,chat:ye,request(){if(!allowHands||!T||e||x===C)return false;const t=g.get(x).raised;return(!t||V)&&Y(v.get(k),{t:t?"lower":"raise"})},muteChat(t){if(!T||!e||typeof t!=="boolean")return false;if(U!==t){U=t;ee()}return true},async block(peer){
+    let t;try{t=new Peer(x,{host:"0.peerjs.com",secure:true,port:443,path:"/",key:"peerjs",config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}})}catch{ie();return}w=t;const n=()=>!S&&w===t;const r=()=>{if(!n())return;if(!T&&!restoringData)Le();else signalLost()};if(!reopening)xe=setTimeout((()=>{if(n()&&!T)Le()}),[5500,7e3,8500][ke-1]);t.on("connection",(t=>n()&&e&&T?we(t):t.close()));t.on("call",(e=>n()?pe(e):e.close()));t.on("disconnected",r);t.on("close",r);t.on("error",(t=>{if(!n())return;if(["network","socket-error","socket-closed","server-error"].includes(t.type)){queueMicrotask(()=>{if(n()&&!t.open&&!W)r()});return}if((T||restoringData)&&["unavailable-id","peer-unavailable","webrtc","disconnected"].includes(t.type))return;if(!e&&t.type==="peer-unavailable"&&!T){re("الحلقة غير متاحة الآن. تأكّد من رابط المعلّم وأن الحلقة ما زالت مفتوحة.");return}if(!T&&t.type==="unavailable-id"&&ke>1){Le();return}ie()}));t.on("open",(()=>{if(!n())return;clearTimeout(xe);clearTimeout(W);W=null;if(T||restoringData){signalReady();return}if(e){T=true;clearTimeout(j);g.set(x,{id:x,name:c,raised:false});X()}else{Se="joining";X();clearTimeout(j);j=setTimeout(ie,2e4);try{we(t.connect(k,{reliable:true,serialization:"json"}))}catch{Le()}}}))}async function Re(){if(typeof Peer!=="function"||!window.RTCPeerConnection||!/^[a-f0-9]{32}$/.test(t)){re("الاتصال المباشر غير متاح هنا. افتح رابط الحلقة في متصفح حديث وآمن.");return}if(e&&recurring&&(!admin||admin.id!==t)){ie();return}k="td-"+(await f("lesson|"+t)).slice(0,32);if(S)return;x=e?k:"td-"+u();C=k;qe()}window.addEventListener("pagehide",re);window.addEventListener("offline",Me);window.addEventListener("online",Ee);net?.addEventListener?.("change",networkHint);window.addEventListener("tariq-resume",networkHint);window.addEventListener("tariq-network",networkHint);j=setTimeout(ie,3e4);Promise.resolve().then(Re).catch(ie);return{leave:re,voice,permitCode,setConversation,grant,assist,approve,deny,setPolicy,setExample,setTeacherView,setViewAudience,setMedal,stop:le,broadcast:he,routeAudio,switchSender,chat:ye,request(){if(!allowHands||!T||e||x===C)return false;const t=g.get(x).raised;return(!t||V)&&Y(v.get(k),{t:t?"lower":"raise"})},muteChat(t){if(!T||!e||typeof t!=="boolean")return false;if(U!==t){U=t;ee()}return true},async block(peer){
   if(!e||!admin||!T||peer===x)return false;
   const member=g.get(peer),entry=v.get(peer);
   if(!member||!entry?.key||!entry.ready)return false;
@@ -22365,11 +22380,22 @@ if(rejectFull(i))return;i.ready=true;g.set(r,{id:r,name:l(t.name,24)||"طالب"
   }
   for(const conn of v.values())if(conn.key===item.key){b.add(conn.conn.peer);Y(conn,{t:"removed"});se(conn)}
   return true;
-},kick(t){if(!T||!e||t===x||!v.has(t))return false;b.add(t);Y(v.get(t),{t:"removed"});se(v.get(t));return true},lock(t){if(!e||!T||typeof t!=="boolean")return false;P=t;if(P){transientAdmissions.clear();shortPermits.clear()}if(P)for(const e of v.values())if(!e.ready)se(e);ee();return true},status(t){if(circle){updateLocal(t);return}if(!T||!R||C!==x)return;D=!!t;O=R.getAudioTracks()[0]?.enabled===false;B=!R.getVideoTracks()[0]?.enabled;if(e)ee();else Y(v.get(k),{t:"controls",epoch:A,offer:N,recording:D,muted:O,hiddenCamera:B})},reference(t,n,r=0){if(!e||!T||!h(t,n))return false;E=Number.isInteger(r)&&r>0&&r<512?[t,n,r]:[t,n];_();return true}}}function lessonTracker(e,t,press){const n=button("ls-track","تتبّع","wave",press);const r=["recognize.js","ort.wasm.bundle.min.mjs","ort-wasm-simd-threaded.wasm","model.int8.onnx"];const i=window.QuranLearningCore;let o=null,a=null,s=null,l=null,c,d;let u=null,f=null,p=null,h=0,m=false,v=false,g=false;let y=null,b=0,w=false,k=-1,x=false,C=null;const T=16e3;let hop=3072,sentAt=0;let S=null,A=0,L=0;const E=t=>{if(e.textContent!==t)e.textContent=t};
-let armed=false;
+},kick(t){if(!T||!e||t===x||!v.has(t))return false;b.add(t);Y(v.get(t),{t:"removed"});se(v.get(t));return true},lock(t){if(!e||!T||typeof t!=="boolean")return false;P=t;if(P){transientAdmissions.clear();shortPermits.clear()}if(P)for(const e of v.values())if(!e.ready)se(e);ee();return true},status(t){if(circle){updateLocal(t);return}if(!T||!R||C!==x)return;D=!!t;O=R.getAudioTracks()[0]?.enabled===false;B=!R.getVideoTracks()[0]?.enabled;if(e)ee();else Y(v.get(k),{t:"controls",epoch:A,offer:N,recording:D,muted:O,hiddenCamera:B})},reference(t,n,r=0){if(!e||!T||!h(t,n))return false;E=Number.isInteger(r)&&r>0&&r<512?[t,n,r]:[t,n];_();return true}}}function lessonTracker(e,t,press,notify){const n=button("ls-track","تتبّع","wave",press);const r=["recognize.js","ort.wasm.bundle.min.mjs","ort-wasm-simd-threaded.wasm","model.int8.onnx"];const i=window.QuranLearningCore;let o=null,a=null,s=null,l=null,c,d;let u=null,f=null,p=null,h=0,m=false,v=false,g=false;let y=null,b=0,w=false,k=-1,x=false,C=null;const T=16e3;let hop=2048,sentAt=0;let S=null,A=0,L=0;const E=t=>{if(e.textContent!==t)e.textContent=t};
+let armed=false,guard=0,phase="",elapsed=0;
+function protect(on,id){
+  if(!on){
+    if(guard===id){P();E("انتهى تمييز الصوت. اضغط للتتبّع العادي.");}
+    return;
+  }
+  if(!armed||!o||guard||document.hidden){notify("failed",id);return}
+  P(true);
+  guard=id;
+  phase="loading";
+  startReader();
+}
 function M(){
   const state=!armed?"off":!m?"waiting":!g?"loading":"tracking";
-  const label={off:"تتبّع",waiting:"بانتظار",loading:"تجهيز",tracking:"يتتبّع"}[state];
+  const label={off:"تتبّع",waiting:"بانتظار",loading:"تجهيز",tracking:guard?(phase==="active"?"تمييز":"عيّنة"):"يتتبّع"}[state];
   const hint={off:"تتبّع كلمات القارئ تلقائيًا على هذا الجهاز",waiting:"بانتظار صوت القارئ · اضغط لإلغاء التتبّع",loading:"تجهيز تتبّع القارئ · اضغط للإلغاء",tracking:"إيقاف تتبّع كلمات القارئ"}[state];
   n.dataset.state=state;
   n.setAttribute("aria-pressed",String(armed));
@@ -22474,7 +22500,7 @@ function q(e,t,manual=false,word=0){if(!Number.isInteger(e)||!Number.isInteger(t
     if(token!==h||position!==b||typeof text!=='string')return;
     const raw=text.trim().split(/\s+/u).slice(-18),query=raw.map(R).filter(v=>v.length);
     let hit=y&&locate(query,y);
-    if(!hit&&!x&&query.length>=4){
+    if(!hit&&!x&&!guard&&query.length>=4){
       const found=await openIdentifier.match(raw.join(' '));
       if(!found||token!==h||position!==b||x)return;
       hit=locate(query,found);
@@ -22490,7 +22516,7 @@ function q(e,t,manual=false,word=0){if(!Number.isInteger(e)||!Number.isInteger(t
     if(!hit||token!==h||position!==b)return;
     // A remote match can find the initial verse. Once a word is anchored,
     // hold at a missing word instead of broadcasting unobserved positions.
-    if(hit.gap&&(y?.word||x&&y?.s===hit.s&&y.a===hit.a)){E('أعِد من الكلمة المعلّمة، أو حدّد الآية من «الآيات».');return;}
+    if(hit.gap&&(guard||y?.word||x&&y)){E('أعِد من الكلمة المعلّمة، أو حدّد الآية من «الآيات».');return;}
     const trail=hit.path.filter(word=>!y||forward(word,y));
     if(!trail.length)return;
     for(let j=0;j<trail.length;j++){
@@ -22507,7 +22533,15 @@ function q(e,t,manual=false,word=0){if(!Number.isInteger(e)||!Number.isInteger(t
       }finally{w=false}
     }
   }
-function P(keep=false){armed=keep;h++;b++;m=v=g=false;hop=3072;C=null;clearTimeout(c);clearTimeout(d);if(l){l.ondataavailable=l.onstop=l.onerror=null;if(l.state!=="inactive")try{l.stop()}catch{}l=null}if(p){p.onaudioprocess=null;p.disconnect();p=null}f?.disconnect();f=null;u?.close().catch((()=>{}));u=null;S?.fill(0);S=null;A=L=0;s?.terminate();s=null;a?.removeEventListener("ended",readerEnded);a=null;document.removeEventListener("visibilitychange",B);window.removeEventListener("pagehide",D);window.removeEventListener("noor-native-pause",D);M()}function D(){P();E("")}function O(){P();o=null;y=null;x=false;E("")}function B(){if(document.hidden)D()}
+function P(keep=false,reason="off"){
+  if(guard){
+    const id=guard;
+    guard=0;phase="";elapsed=0;
+    notify(reason,id);
+    // A guarded stream must never silently fall back to the mixed signal.
+    keep=false;
+  }
+  armed=keep;h++;b++;m=v=g=false;hop=2048;C=null;clearTimeout(c);clearTimeout(d);if(l){l.ondataavailable=l.onstop=l.onerror=null;if(l.state!=="inactive")try{l.stop()}catch{}l=null}if(p){p.onaudioprocess=null;p.disconnect();p=null}f?.disconnect();f=null;u?.close().catch((()=>{}));u=null;S?.fill(0);S=null;A=L=0;s?.terminate();s=null;a?.removeEventListener("ended",readerEnded);a=null;document.removeEventListener("visibilitychange",B);window.removeEventListener("pagehide",D);window.removeEventListener("noor-native-pause",D);M()}function D(){P();E("")}function O(){P();o=null;y=null;x=false;E("")}function B(){if(document.hidden)D()}
 // Only an explicit tap can arm the host. A muted or replaced reader
 // invalidates both the pending transcript and its audio windows.
 function readerEnded(){
@@ -22524,7 +22558,7 @@ function H(stream){
   if(stream&&!document.hidden)startReader();
   else E("بانتظار صوت القارئ لبدء التتبّع.");
 }
-async function U(){if(location.origin==="https://appassets.androidplatform.net")return true;if(!window.caches||!navigator.serviceWorker?.controller)return false;const e=new URL("./",location.href).href;const t=await(await caches.open("noor-speech-v1:"+e)).keys();return r.every((n=>t.some((t=>t.url===e+"asr/"+n))))}
+async function U(){if(location.origin==="https://appassets.androidplatform.net")return true;if(!window.caches||!navigator.serviceWorker?.controller)return false;const e=new URL("./",location.href).href;const t=await(await caches.open("noor-speech-v1:"+e)).keys();return (guard?r.concat("cam.onnx","split.onnx"):r).every((n=>t.some((t=>t.url===e+"asr/"+n))))}
 function V(){
   if(armed){D();return}
   if(document.hidden)return;
@@ -22538,10 +22572,50 @@ function V(){
 }
 async function startReader(){
   a=o?.getAudioTracks().find(track=>track.enabled&&track.readyState==="live");
-  if(!a){E("بانتظار صوت القارئ لبدء التتبّع.");return}
-  const e=++h;m=true;M();a.addEventListener("ended",readerEnded,{once:true});document.addEventListener("visibilitychange",B);window.addEventListener("pagehide",D);window.addEventListener("noor-native-pause",D);const t=()=>{if(e===h){P();E("تعذّر تتبّع التلاوة محليًا. يمكنك تحديد الآية يدويًا.")}};const n=()=>{clearTimeout(d);d=setTimeout(t,45e3)};function r(t){if(e!==h||!S)return;const r=Math.max(0,A+t.length-S.length);if(r){S.copyWithin(0,r,A);A-=r}S.set(t,A);A+=t.length;L+=t.length;if(!g||v||A<14336||L<hop)return;L=0;let i=0;for(let e=Math.max(0,A-T);e<A;e++)i=Math.max(i,Math.abs(S[e]));if(i<.002)return;const o=new Float32Array(A+1920);o.set(S.subarray(0,A));k=b;v=true;sentAt=performance.now();n();s.postMessage({samples:o},[o.buffer])}try{E("جارٍ تجهيز التتبّع التقريبي على جهازك…");n();const y=new MediaStream([a]);if(window.AudioContext){try{u=new AudioContext({sampleRate:T});if(u.sampleRate!==T||!u.createScriptProcessor)throw Error("rate");f=u.createMediaStreamSource(y);p=u.createScriptProcessor(1024,1,1);await u.resume();if(e!==h)return}catch{if(e!==h)return;f?.disconnect();f=null;p=null;u?.close().catch((()=>{}));u=null}}const w=await U();if(e!==h)return;if(!w){P();E("نزّل حزمة الصوت من «تعرّف على السورة» ثم أعد فتح التطبيق.");return}s=new Worker("./asr/recognize.js",{type:"module"});s.onerror=s.onmessageerror=t;s.onmessage=async({data:n})=>{if(e!==h)return;if(n.error){t();return}if(n.ready){g=true;clearTimeout(d);M();E("");return}try{const cost=performance.now()-sentAt;
-    hop=Math.min(12288,Math.max(3072,Math.ceil(cost*T/740)));
-    if(k===b&&n.transcript)await N(n.transcript,e,k);if(e===h){clearTimeout(d);v=false}}catch{t()}};s.postMessage({load:true});S=new Float32Array(6*T);if(p){p.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);try{r(e.inputBuffer.getChannelData(0))}catch{t()}};f.connect(p);p.connect(u.destination)}else{function i(){if(e!==h)return;const n=l=new MediaRecorder(y),o=[],s=b;n.onerror=t;n.ondataavailable=t=>{if(e===h&&t.data.size)o.push(t.data)};n.onstop=async()=>{if(e!==h)return;try{if(a.readyState!=="live"){readerEnded();return}if(o.length&&s===b){const t=new OfflineAudioContext(1,T,T);const i=await t.decodeAudioData(await new Blob(o,{type:n.mimeType}).arrayBuffer());if(e!==h)return;if(s===b)r(i.getChannelData(0).subarray(-T*3))}i()}catch{t()}};n.start();c=setTimeout((()=>{if(e===h&&n.state==="recording")n.stop()}),2200)}i()}if(!g)E("جارٍ تجهيز التتبّع على جهازك…")}catch{t()}}M();return{setStream:H,setReference:q,toggle:V,reset:O,button:n}}function liveArchive({root:e,flash:t,changed:n}){const r=typeof window.MediaRecorder==="function"&&!!window.crypto?.subtle,i=64*1024*1024;const o=1024*1024,a=new TextEncoder;const s=el("details","live-archive"),l=el("summary"),c=el("span","clip-count");const d=el("div","clip-list"),u=el("p","clip-note"),f=new Map;const p=new Intl.DateTimeFormat("ar",{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});const h=e=>String(e).padStart(2,"0").replace(/\d/g,(e=>"٠١٢٣٤٥٦٧٨٩"[e]));const m=e=>h(Math.floor(e/60))+":"+h(e%60);let v=null,g=false,y=null,b=null,w=0,k;document.addEventListener("tariq:before-close",(e=>{if(v||g){e.preventDefault();window.alert("انتظر اكتمال حفظ تسجيل البث قبل المغادرة.")}else if(y&&!window.confirm("تسجيل البث الأخير لم يُحفظ بعد. هل تريد المتابعة وفقدان التسجيل المؤقت؟"))e.preventDefault()}));l.append(icon("library"),el("strong","","تسجيلاتي"),c,icon("left"));u.setAttribute("role","status");s.hidden=true;s.append(l,u,d);e.append(s);
+  if(!a){if(guard)P(false,"failed");E("بانتظار صوت القارئ لبدء التتبّع.");return}
+  const e=++h;m=true;M();a.addEventListener("ended",readerEnded,{once:true});document.addEventListener("visibilitychange",B);window.addEventListener("pagehide",D);window.addEventListener("noor-native-pause",D);const t=()=>{if(e===h){P(false,"failed");E("تعذّر تتبّع التلاوة محليًا. يمكنك تحديد الآية يدويًا.")}};const n=()=>{clearTimeout(d);d=setTimeout(t,45e3)};function r(t){if(e!==h||!S)return;const r=Math.max(0,A+t.length-S.length);if(r){S.copyWithin(0,r,A);A-=r}S.set(t,A);A+=t.length;L+=t.length;
+  if(guard){
+    if(!g||v)return;
+    if(phase==="enroll"){
+      elapsed+=t.length;
+      if(elapsed<7*T||A<S.length)return;
+      const liveEnroll=S.slice();
+      S.fill(0);A=L=0;
+      v=true;phase="checking";n();
+      s.postMessage({liveEnroll},[liveEnroll.buffer]);
+      return;
+    }
+    if(phase!=="active"||A<28672||L<hop)return;
+    const size=A>=51200?51200:28672;
+    const liveWindow=S.slice(A-size,A),step=L;
+    L=0;k=b;v=true;sentAt=performance.now();n();
+    s.postMessage({liveWindow,step,position:b},[liveWindow.buffer]);
+    return;
+  }
+  if(!g||v||A<12800||L<hop)return;L=0;let i=0;for(let e=Math.max(0,A-T);e<A;e++)i=Math.max(i,Math.abs(S[e]));if(i<.002)return;const o=new Float32Array(Math.max(T,A+1920));o.set(S.subarray(0,A));k=b;v=true;sentAt=performance.now();n();s.postMessage({samples:o},[o.buffer])}try{E("جارٍ تجهيز التتبّع التقريبي على جهازك…");n();const y=new MediaStream([a]);if(window.AudioContext){try{u=new AudioContext({sampleRate:T});if(u.sampleRate!==T||!u.createScriptProcessor)throw Error("rate");f=u.createMediaStreamSource(y);p=u.createScriptProcessor(512,1,1);await u.resume();if(e!==h)return}catch{if(e!==h)return;f?.disconnect();f=null;p=null;u?.close().catch((()=>{}));u=null}}const w=await U();if(e!==h)return;if(!w){const full=!!guard;P(false,"failed");if(full){E("نزّل حزمة تمييز الصوت من قسم التسميع أولًا.");return}E("نزّل حزمة الصوت من «تعرّف على السورة» ثم أعد فتح التطبيق.");return}s=new Worker("./asr/recognize.js",{type:"module"});s.onerror=s.onmessageerror=t;s.onmessage=async({data:n})=>{if(e!==h)return;if(n.error){t();return}if(n.ready){
+      g=true;clearTimeout(d);M();
+      if(guard){
+        phase="enroll";elapsed=A=L=0;S.fill(0);
+        if(!notify("sample",guard)){t();return}
+        E("ليقرأ الطالب وحده ٦ ثوانٍ لتمييز صوته…");
+        d=setTimeout(t,18000);
+      }else E("");
+      return;
+    }
+    if(guard){
+      if(n.retry){P(false,"failed");E("العينة غير واضحة. فعّل التتبّع واطلب من الطالب المحاولة في هدوء.");return}
+      if(n.liveEnrolled){
+        if(phase!=="checking"||!notify("active",guard)){t();return}
+        phase="active";M();S.fill(0);A=L=0;v=false;
+        clearTimeout(d);E("تمييز صوت الطالب مفعّل.");return;
+      }
+      if(phase!=="active"||n.speaker!=="match"){
+        clearTimeout(d);v=false;E("بانتظار صوت الطالب المختار…");return;
+      }
+      E("");
+    }try{const cost=performance.now()-sentAt;
+    hop=guard?Math.min(12288,Math.max(4096,Math.ceil(cost*T/940))):Math.min(12288,Math.max(2048,Math.ceil(cost*T/840)));
+    if(k===b&&n.transcript)await N(n.transcript,e,k);if(e===h){clearTimeout(d);v=false}}catch{t()}};s.postMessage({load:true,liveGuard:!!guard});S=new Float32Array(6*T);if(p){p.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);try{r(e.inputBuffer.getChannelData(0))}catch{t()}};f.connect(p);p.connect(u.destination)}else{function i(){if(e!==h)return;const n=l=new MediaRecorder(y),o=[],s=b;n.onerror=t;n.ondataavailable=t=>{if(e===h&&t.data.size)o.push(t.data)};n.onstop=async()=>{if(e!==h)return;try{if(a.readyState!=="live"){readerEnded();return}if(o.length&&s===b){const t=new OfflineAudioContext(1,T,T);const i=await t.decodeAudioData(await new Blob(o,{type:n.mimeType}).arrayBuffer());if(e!==h)return;if(s===b)r(i.getChannelData(0).subarray(-T*3))}i()}catch{t()}};n.start();c=setTimeout((()=>{if(e===h&&n.state==="recording")n.stop()}),2200)}i()}if(!g)E("جارٍ تجهيز التتبّع على جهازك…")}catch{t()}}M();return{protect,setStream:H,setReference:q,toggle:V,reset:O,button:n}}function liveArchive({root:e,flash:t,changed:n}){const r=typeof window.MediaRecorder==="function"&&!!window.crypto?.subtle,i=64*1024*1024;const o=1024*1024,a=new TextEncoder;const s=el("details","live-archive"),l=el("summary"),c=el("span","clip-count");const d=el("div","clip-list"),u=el("p","clip-note"),f=new Map;const p=new Intl.DateTimeFormat("ar",{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});const h=e=>String(e).padStart(2,"0").replace(/\d/g,(e=>"٠١٢٣٤٥٦٧٨٩"[e]));const m=e=>h(Math.floor(e/60))+":"+h(e%60);let v=null,g=false,y=null,b=null,w=0,k;document.addEventListener("tariq:before-close",(e=>{if(v||g){e.preventDefault();window.alert("انتظر اكتمال حفظ تسجيل البث قبل المغادرة.")}else if(y&&!window.confirm("تسجيل البث الأخير لم يُحفظ بعد. هل تريد المتابعة وفقدان التسجيل المؤقت؟"))e.preventDefault()}));l.append(icon("library"),el("strong","","تسجيلاتي"),c,icon("left"));u.setAttribute("role","status");s.hidden=true;s.append(l,u,d);e.append(s);
   // Each mark describes the displayed verse, not a claim about what was said.
   // It travels only in the same authenticated metadata as the recording.
   function validMark(ref){
@@ -23290,7 +23364,7 @@ const he=el("div","ls-drawer"),me=el("strong");const ve=y("Back","رجوع","arr
     if(!a||f!=="picker"||Le.disabled||!Se.value)return;
     if(Ct(+Se.value,pickNumber(Ae)))wt();
   });
-  const Ee=lessonTracker(t,Ct,toggleTracking);
+  const Ee=lessonTracker(t,Ct,toggleTracking,(cmd,id)=>i?.voice(cmd,id));
 
   let activeExample=null,ignoredExample="",exampleSeed;
   const exampleButton=y("Example","اسمعوا الآية بصوت العفاسي","wave",startAyahExample);
@@ -23941,7 +24015,48 @@ const aliases=shortInvitations(invitePanel,()=>a&&i&&o?.connected&&!o.locked&&!o
   });
   resetMix.id="lessonResetMix";
   titled(resetMix,"إعادة ضبط رنين القاعة والإيكو");
-  soundPanel.append(soundName,soundRow,soundWet,echoWet,resetMix,soundHint);
+
+  let voiceId=0,voiceTimer,voiceSeq=0;
+  const guardButton=y("VoiceFocus","تمييز صوتي للتتبّع","wave",()=>{
+    if(guardButton.hidden||!i||!g()||a)return;
+    if(voiceId){resetVoice(true);return}
+    if(!window.confirm("سيحلّل جهاز المعلّم صوتك مؤقتًا للتتبّع. اقرأ وحدك ٦ ثوانٍ عند ظهور الإشارة. تُحذف عيّنة التمييز عند التوقّف. لا يغيّر هذا ما يسمعه المشاركون أو تسجيل الحلقة. متابعة؟"))return;
+    voiceId=++voiceSeq;
+    if(!i.voice("on",voiceId)){resetVoice();w("تعذّر الاتصال بالمعلّم.");return}
+    guardButton.setAttribute("aria-pressed","true");
+    b(guardButton,"تجهيز التمييز · إلغاء");
+    voiceTimer=setTimeout(()=>{resetVoice(true);w("تعذّر تفعيل التمييز. تحقّق من تشغيل المعلّم للتتبّع.")},50000);
+  },"ls-sound-pick");
+  guardButton.hidden=true;
+  guardButton.setAttribute("aria-pressed","false");
+  guardButton.setAttribute("aria-live","polite");
+  function resetVoice(revoke=false){
+    if(revoke&&voiceId)i?.voice("off",voiceId);
+    voiceId=0;clearTimeout(voiceTimer);
+    b(guardButton,"تمييز صوتي للتتبّع");
+    guardButton.setAttribute("aria-pressed","false");
+  }
+  function voiceAction(cmd,id){
+    if(!i||!o?.connected)return;
+    if(a){
+      if(cmd==="on"&&!trackerSource()){i.voice("failed",id);return}
+      Ee.protect(cmd==="on",id);
+      return;
+    }
+    if(id!==voiceId||!g())return;
+    if(cmd==="sample"){
+      b(guardButton,"اقرأ الآن وحدك ٦ ثوانٍ · إلغاء");
+      w("اقرأ الآن وحدك ٦ ثوانٍ ثم انتظر إشارة البدء.");
+    }else if(cmd==="active"){
+      clearTimeout(voiceTimer);
+      b(guardButton,"إيقاف تمييز صوتي");
+      w("تمّ تمييز صوتك. ابدأ التلاوة الآن.");
+    }else{
+      resetVoice();
+      w(cmd==="failed"?"تعذّر التمييز. تأكّد من تشغيل المعلّم للتتبّع وحاول في هدوء.":"توقّف تمييز صوتك.");
+    }
+  }
+  soundPanel.append(soundName,soundRow,soundWet,echoWet,resetMix,soundHint,guardButton);
 
   sizePanel.append(soundPanel);
   const soundContext=window.AudioContext||window.webkitAudioContext;
@@ -24038,15 +24153,21 @@ const aliases=shortInvitations(invitePanel,()=>a&&i&&o?.connected&&!o.locked&&!o
     for(let n=0;n<samples.length;n++)power+=samples[n]*samples[n];
     return Math.sqrt(power/samples.length);
   }
-  let quietSince=0,monitor,pending,room,impulse,taps;
+  let quietSince=0,monitor,pending,room,impulse,taps,floor=.001;
   function adapt(){
     if(!mic.enabled||engine.state!=="running")return;
     const now=engine.currentTime,voice=rms(meterIn),brightness=rms(sizzle);
     // Do not gate quiet syllables. Attenuate the floor only after a pause,
     // and ease back to unity at once on the next onset.
-    if(voice>.004)quietSince=now;
-    const pause=now-quietSince>.26&&voice<.003;
-    const attenuate=pause?.46+.54*voice/.003:1;
+    // Follow steady background hum only during quiet intervals. Any
+    // speech onset immediately reopens the path, with no hard cutoff.
+    const threshold=Math.max(.002,Math.min(.0055,floor*2.3));
+    if(voice>threshold)quietSince=now;
+    if(voice<floor||now-quietSince>.18&&voice<.003){
+      floor+=(voice-floor)*(voice<floor ? .16 : .035);
+    }
+    const pause=now-quietSince>.25&&voice<threshold;
+    const attenuate=pause ? .27+.73*(voice/threshold)**2 : 1;
     soften.gain.setTargetAtTime(attenuate,now,pause?.09:.004);
     const harsh=brightness>.005?Math.max(0,Math.min(1,(brightness/(voice+.00001)-.28)*2)):0;
     tone.gain.setTargetAtTime(-5*harsh,now,harsh?.012:.11);
@@ -24742,18 +24863,21 @@ if(typeof i?.block==="function"&&roomLabel.textContent){
   helper.setAttribute("aria-pressed",String(promoted));
   o.append(helper);
 }
-}ye.append(o)}}function Et(){if(cleanRoom&&cleanSpeaker!==o?.speaker&&g())setClean(false,false);Ee.setStream(trackerSource());guestControl();if(!o?.connected)return;const t=canTalk(),n=o.people.find((e=>e.id===o.speaker)),r=o.people.find((e=>e.id===o.me));const i=!!s&&(o.group||o.live!==false),l=s?.getVideoTracks()[0],d=s?.getAudioTracks()[0];e.dataset.host=String(a);e.dataset.live=String(i);B.textContent=n?.name||"";O.textContent=o.reconnecting?"إعادة الاتصال":i?"مباشر":s?"جارٍ البث":"متصل";V.textContent=(n?.id===o.teacher?"المعلّم":"القارئ")+" · "+(s?t&&!d?.enabled?"الصوت مكتوم":"بث صوتي":t?"دورك الآن":"بانتظار البث");S.muted=t;const u=t?d?.enabled===false:o.muted;e.dataset.muted=String(!!u);S.hidden=!l||!l.enabled||!t&&o.hiddenCamera;adjustIncoming(!t&&!S.hidden&&i);A.hidden=T.hidden=!S.hidden;if(s&&!S.hidden&&!u)V.textContent="فيديو وصوت";if(s&&u)V.textContent="الصوت مكتوم";if(ht.active())O.textContent=mt();else if(o.recording&&!t&&o.live)O.textContent="يسجّل";else if(i&&u)O.textContent="مكتوم";else if(!i&&o.locked)O.textContent="مقفلة";b(gt,o.locked?"فتح الدخول":"قفل الدخول");gt.setAttribute("aria-pressed",String(o.locked));Ge.hidden=t;pt.hidden=!t||!s||!ht.supported;if(i)B.after(L);else L.remove();if(o.reconnecting)O.textContent="إعادة الاتصال";N();$e();ct();se.hidden=!t||!!s;le.hidden=se.hidden||!a&&!o.studentVideo;se.disabled=le.disabled=c||!!o.reconnecting;ce.hidden=de.hidden=!t||!s;ue.hidden=ce.hidden||!l||!a&&!o.studentVideo;reflectMedia(l);b(de,d?.enabled?"كتم الصوت":"فتح الصوت");b(ue,l?.enabled?"إخفاء الفيديو":"إظهار الفيديو");de.setAttribute("aria-pressed",String(!d?.enabled));ue.setAttribute("aria-pressed",String(!l?.enabled));fe.hidden=a||g();showWaiting();syncHands(r);if(!a&&g()&&!o.group&&!s){b(se,"فتح الميكروفون");titled(se,"فتح ميكروفوني للتلاوة أمام الحلقة")}else if(se.lastChild.textContent!=="بث صوتي")b(se,"بث صوتي");if(o.group&&!a)pe.hidden=true;K.hidden=X.hidden=ie.hidden=re.hidden=!a;b(ge,o.chatMuted?"فتح الدردشة":"كتم الدردشة");ke.disabled=Ce.disabled=!!o.chatMuted&&!a;ke.placeholder=ke.disabled?"أوقف المعلّم الدردشة":"رسالة للحلقة";Lt();renderFeeds()}function Mt(){if(o?.group){J.hidden=true;for(const audio of players.values())playOne(audio);return}const e=s;if(!e)return;J.hidden=true;S.play().catch((()=>{if(s===e)J.hidden=false}))}function qt(e){if(s===e)return;dt=0;if(ht.active())ht.stop();s=e;bindSound(e);D(e);S.muted=!!activeExample?.playing||canTalk();S.srcObject=o?.group?null:e;if(!o?.group)J.hidden=true;if(e)Mt();else S.pause();Et()}function Rt(e){if(!canTalk()||!s||e==="video"&&!a&&!o.studentVideo)return;const t=s.getTracks().find((t=>t.kind===e));if(!t||t.readyState!=="live")return;t.enabled=!t.enabled;if(e==="video")captureJobs.get(t)?.enable(t.enabled);if(e==="audio")studio?.sync();ht.sourceChanged(u);i?.status(ht.active());Et()}function jt(){l++;c=false;se.disabled=le.disabled=false;w("")}function It(){jt();if(ht.active())ht.stop();if(canTalk())i?.stop()}async function zt(e){if(e&&pendingBackdrop())return;if(!i||!canTalk()||c||s||document.hidden||o.reconnecting||e&&!a&&!o.studentVideo)return;const t=++l,n=o.epoch;c=true;Et();w("بانتظار إذن الجهاز…");let r=null;try{document.dispatchEvent(new Event("quran:microphone-before-start"));r=await navigator.mediaDevices.getUserMedia({audio:H.micConstraints(),video:e?{width:{ideal:540},height:{ideal:720},frameRate:{ideal:20},facingMode:"user"}:false});
+}ye.append(o)}}function Et(){if(cleanRoom&&cleanSpeaker!==o?.speaker&&g())setClean(false,false);Ee.setStream(trackerSource());guestControl();
+  guardButton.hidden=a||!g()||o.reconnecting||!ownLive()||!s?.getAudioTracks().some(track=>track.enabled&&track.readyState==="live");
+  if(guardButton.hidden&&voiceId)resetVoice(true);
+  if(!o?.connected)return;const t=canTalk(),n=o.people.find((e=>e.id===o.speaker)),r=o.people.find((e=>e.id===o.me));const i=!!s&&(o.group||o.live!==false),l=s?.getVideoTracks()[0],d=s?.getAudioTracks()[0];e.dataset.host=String(a);e.dataset.live=String(i);B.textContent=n?.name||"";O.textContent=o.reconnecting?"إعادة الاتصال":i?"مباشر":s?"جارٍ البث":"متصل";V.textContent=(n?.id===o.teacher?"المعلّم":"القارئ")+" · "+(s?t&&!d?.enabled?"الصوت مكتوم":"بث صوتي":t?"دورك الآن":"بانتظار البث");S.muted=t;const u=t?d?.enabled===false:o.muted;e.dataset.muted=String(!!u);S.hidden=!l||!l.enabled||!t&&o.hiddenCamera;adjustIncoming(!t&&!S.hidden&&i);A.hidden=T.hidden=!S.hidden;if(s&&!S.hidden&&!u)V.textContent="فيديو وصوت";if(s&&u)V.textContent="الصوت مكتوم";if(ht.active())O.textContent=mt();else if(o.recording&&!t&&o.live)O.textContent="يسجّل";else if(i&&u)O.textContent="مكتوم";else if(!i&&o.locked)O.textContent="مقفلة";b(gt,o.locked?"فتح الدخول":"قفل الدخول");gt.setAttribute("aria-pressed",String(o.locked));Ge.hidden=t;pt.hidden=!t||!s||!ht.supported;if(i)B.after(L);else L.remove();if(o.reconnecting)O.textContent="إعادة الاتصال";N();$e();ct();se.hidden=!t||!!s;le.hidden=se.hidden||!a&&!o.studentVideo;se.disabled=le.disabled=c||!!o.reconnecting;ce.hidden=de.hidden=!t||!s;ue.hidden=ce.hidden||!l||!a&&!o.studentVideo;reflectMedia(l);b(de,d?.enabled?"كتم الصوت":"فتح الصوت");b(ue,l?.enabled?"إخفاء الفيديو":"إظهار الفيديو");de.setAttribute("aria-pressed",String(!d?.enabled));ue.setAttribute("aria-pressed",String(!l?.enabled));fe.hidden=a||g();showWaiting();syncHands(r);if(!a&&g()&&!o.group&&!s){b(se,"فتح الميكروفون");titled(se,"فتح ميكروفوني للتلاوة أمام الحلقة")}else if(se.lastChild.textContent!=="بث صوتي")b(se,"بث صوتي");if(o.group&&!a)pe.hidden=true;K.hidden=X.hidden=ie.hidden=re.hidden=!a;b(ge,o.chatMuted?"فتح الدردشة":"كتم الدردشة");ke.disabled=Ce.disabled=!!o.chatMuted&&!a;ke.placeholder=ke.disabled?"أوقف المعلّم الدردشة":"رسالة للحلقة";Lt();renderFeeds()}function Mt(){if(o?.group){J.hidden=true;for(const audio of players.values())playOne(audio);return}const e=s;if(!e)return;J.hidden=true;S.play().catch((()=>{if(s===e)J.hidden=false}))}function qt(e){if(s===e)return;dt=0;if(ht.active())ht.stop();s=e;bindSound(e);D(e);S.muted=!!activeExample?.playing||canTalk();S.srcObject=o?.group?null:e;if(!o?.group)J.hidden=true;if(e)Mt();else S.pause();Et()}function Rt(e){if(!canTalk()||!s||e==="video"&&!a&&!o.studentVideo)return;const t=s.getTracks().find((t=>t.kind===e));if(!t||t.readyState!=="live")return;t.enabled=!t.enabled;if(e==="video")captureJobs.get(t)?.enable(t.enabled);if(e==="audio")studio?.sync();ht.sourceChanged(u);i?.status(ht.active());Et()}function jt(){l++;c=false;se.disabled=le.disabled=false;w("")}function It(){jt();if(ht.active())ht.stop();if(canTalk())i?.stop()}async function zt(e){if(e&&pendingBackdrop())return;if(!i||!canTalk()||c||s||document.hidden||o.reconnecting||e&&!a&&!o.studentVideo)return;const t=++l,n=o.epoch;c=true;Et();w("بانتظار إذن الجهاز…");let r=null;try{document.dispatchEvent(new Event("quran:microphone-before-start"));r=await navigator.mediaDevices.getUserMedia({audio:{...H.micConstraints(),channelCount:{ideal:1},latency:{ideal:.02},echoCancellation:{ideal:true},noiseSuppression:{ideal:true}},video:e?{width:{ideal:540},height:{ideal:720},frameRate:{ideal:20},facingMode:"user"}:false});
     if(e&&sceneMode&&t===l)await applyScene(r,()=>t===l&&canTalk()&&n===o?.epoch&&!document.hidden);
     if(t!==l||!canTalk()||n!==o.epoch||document.hidden||!i)return;ownBroadcasts.add(r);if(!i.broadcast(r,n)){w("تعذّر بدء البث، تحقّق من الاتصال.");return}r=null;w("")}catch{if(t===l)w(e&&sceneMode?"تعذّر بدء الفيديو المعزول. جرّب البث الصوتي أو راجع إذن الكاميرا.":e?"راجع إذن الكاميرا والميكروفون أو اختر البث الصوتي.":"راجع إذن الميكروفون ثم أعد المحاولة.")}finally{r?.getTracks().forEach(releaseCapture);if(t===l){c=false;Et()}}}async function Nt(){if(!a||!we.value)return;const e=d;try{await navigator.clipboard.writeText(we.value);if(e===d){we.hidden=true;w("نُسخ رابط الحلقة. أرسله إلى طلابك فقط.")}}catch{if(e===d){we.hidden=false;we.select();w("انسخ رابط الدعوة المحدّد.")}}}function Pt(e){
   if(e.locked||e.reconnecting||!e.connected)aliases.stop();
   const changedRole=o&&(o.epoch!==e.epoch||o.speaker!==e.speaker);
-  if(changedRole&&(!e.group||!o.group))jt();
+  if(changedRole){resetVoice();if(a)Ee.setStream(null);if(!e.group||!o.group)jt()}
   if(o&&o.group!==e.group){listenOnly=false;J.hidden=true;Oe=null;if(!e.group){S.pause();S.srcObject=null;if(De){De.srcObject=null;De.hidden=true}}}const wasVideo=o?.studentVideo; o=e;syncExample();refreshView();if(!a&&i&&o.connected&&canTalk()&&!o.studentVideo){if(wasVideo&&c)jt();if(ownLive()&&s?.getVideoTracks().length&&!c)toggleMedia()}
   if(!e.connected||!e.group&&(changedRole||e.speaker!==e.me||!e.live)){
     dt=0;
     if(ht.active())ht.stop();
   }
-if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){stopExample();It();Ee.reset();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}const e=$("noorBack");if(e)e.click();else A.setView("home")})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>$("openHelp")?.click())),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");k.innerHTML=`<svg viewBox="0 0 320 256" focusable="false" xmlns="http://www.w3.org/2000/svg">\n      <defs>\n        <linearGradient id="live13Voice" x1=".25" y1="0" x2=".8" y2="1">\n          <stop stop-color="#75eed2"/><stop offset=".46" stop-color="#18a58e"/><stop offset="1" stop-color="#086961"/>\n        </linearGradient>\n        <linearGradient id="live13Lens" x1=".3" x2=".8" y2="1">\n          <stop stop-color="#ffffff"/><stop offset="1" stop-color="#c2fff2"/>\n        </linearGradient>\n      </defs>\n      <g fill="none" stroke="currentColor">\n        <circle cx="157" cy="126" r="118" stroke-opacity=".12" stroke-dasharray="3 7" stroke-width="2"/>\n        <circle cx="157" cy="126" r="101" stroke-opacity=".23" stroke-width="1.5"/>\n        <circle cx="157" cy="126" r="84" stroke-opacity=".11" stroke-width="14"/>\n        <path stroke-linecap="round" stroke-width="6" d="M10 122v8m12-17v26m12-42v58m12-46v34m12-25v16m196-28v38m12-61v84m12-69v54m12-38v22m12-14v6"/>\n      </g>\n      <circle cx="157" cy="131" r="71" fill="#005c51" fill-opacity=".25"/>\n      <circle cx="157" cy="126" r="71" fill="url(#live13Voice)" stroke="#b2ffef" stroke-width="2"/>\n      <path fill="url(#live13Lens)" d="M147 83a10 10 0 1 1 20 0v16a10 10 0 0 1-20 0z"/>\n      <path d="M139 98a18 18 0 0 0 36 0m-18 18v8" stroke="white" stroke-linecap="round" fill="none" stroke-width="5"/>\n      <path fill="url(#live13Lens)" d="M154 137q-16-15-40-14v34q20-1 40 12zm6 0q16-15 40-14v34q-20-1-40 12z"/>\n      <path d="M107 131v33q27-1 50 13 23-14 50-13v-33" stroke="#bcffeb" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="4"/>\n      <g transform="rotate(12 227 66)">\n        <rect x="193" y="37" width="66" height="64" rx="22" fill="#08645e" opacity=".18"/>\n        <rect x="193" y="32" width="66" height="64" rx="22" fill="url(#live13Lens)" stroke="#f3fffa" stroke-width="2"/>\n        <path fill="#09746e" d="M207 58a6 6 0 0 1 6-6h13a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-13a6 6 0 0 1-6-6zm28 3 8-6q3-2 3 2v14q0 4-3 2l-8-6z"/>\n      </g>\n      <g transform="rotate(-10 80 189)">\n        <rect x="43" y="173" width="74" height="40" rx="20" fill="#073e35" opacity=".17"/>\n        <rect x="43" y="170" width="74" height="40" rx="20" fill="#0d5047"/>\n        <path stroke="#90ffe2" stroke-width="4" stroke-linecap="round" d="M60 187v6m10-11v16m10-20v24m10-18v12m10-10v8"/>\n      </g>\n      <circle cx="237" cy="188" r="6" fill="#36bfa5"/><circle cx="97" cy="44" r="5" fill="#52b49e"/>\n    </svg>`;const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم وستة طلاب · دون حساب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
+if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){resetVoice(true);stopExample();It();Ee.reset();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){resetVoice(true);stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,voice:voiceAction,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}const e=$("noorBack");if(e)e.click();else A.setView("home")})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>$("openHelp")?.click())),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");k.innerHTML=`<svg viewBox="0 0 320 256" focusable="false" xmlns="http://www.w3.org/2000/svg">\n      <defs>\n        <linearGradient id="live13Voice" x1=".25" y1="0" x2=".8" y2="1">\n          <stop stop-color="#75eed2"/><stop offset=".46" stop-color="#18a58e"/><stop offset="1" stop-color="#086961"/>\n        </linearGradient>\n        <linearGradient id="live13Lens" x1=".3" x2=".8" y2="1">\n          <stop stop-color="#ffffff"/><stop offset="1" stop-color="#c2fff2"/>\n        </linearGradient>\n      </defs>\n      <g fill="none" stroke="currentColor">\n        <circle cx="157" cy="126" r="118" stroke-opacity=".12" stroke-dasharray="3 7" stroke-width="2"/>\n        <circle cx="157" cy="126" r="101" stroke-opacity=".23" stroke-width="1.5"/>\n        <circle cx="157" cy="126" r="84" stroke-opacity=".11" stroke-width="14"/>\n        <path stroke-linecap="round" stroke-width="6" d="M10 122v8m12-17v26m12-42v58m12-46v34m12-25v16m196-28v38m12-61v84m12-69v54m12-38v22m12-14v6"/>\n      </g>\n      <circle cx="157" cy="131" r="71" fill="#005c51" fill-opacity=".25"/>\n      <circle cx="157" cy="126" r="71" fill="url(#live13Voice)" stroke="#b2ffef" stroke-width="2"/>\n      <path fill="url(#live13Lens)" d="M147 83a10 10 0 1 1 20 0v16a10 10 0 0 1-20 0z"/>\n      <path d="M139 98a18 18 0 0 0 36 0m-18 18v8" stroke="white" stroke-linecap="round" fill="none" stroke-width="5"/>\n      <path fill="url(#live13Lens)" d="M154 137q-16-15-40-14v34q20-1 40 12zm6 0q16-15 40-14v34q-20-1-40 12z"/>\n      <path d="M107 131v33q27-1 50 13 23-14 50-13v-33" stroke="#bcffeb" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="4"/>\n      <g transform="rotate(12 227 66)">\n        <rect x="193" y="37" width="66" height="64" rx="22" fill="#08645e" opacity=".18"/>\n        <rect x="193" y="32" width="66" height="64" rx="22" fill="url(#live13Lens)" stroke="#f3fffa" stroke-width="2"/>\n        <path fill="#09746e" d="M207 58a6 6 0 0 1 6-6h13a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-13a6 6 0 0 1-6-6zm28 3 8-6q3-2 3 2v14q0 4-3 2l-8-6z"/>\n      </g>\n      <g transform="rotate(-10 80 189)">\n        <rect x="43" y="173" width="74" height="40" rx="20" fill="#073e35" opacity=".17"/>\n        <rect x="43" y="170" width="74" height="40" rx="20" fill="#0d5047"/>\n        <path stroke="#90ffe2" stroke-width="4" stroke-linecap="round" d="M60 187v6m10-11v16m10-20v24m10-18v12m10-10v8"/>\n      </g>\n      <circle cx="237" cy="188" r="6" fill="#36bfa5"/><circle cx="97" cy="44" r="5" fill="#52b49e"/>\n    </svg>`;const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم وستة طلاب · دون حساب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
 const M=L(s,"اسمك في الحلقة","people"),q=L(l,"دعوة المعلّم","share");const R=el("span","live-ready","دعوة جاهزة");R.prepend(icon("check"));R.hidden=true;const j=titled(button("live-remove",null,"close",(()=>{l.value="";N();l.focus()})),"مسح الدعوة");j.hidden=true;const I=q.lastChild;const z=button("live-paste","لصق",null,(async()=>{const e=p;try{const t=await navigator.clipboard.readText();if(e!==p||h||m||A.getState().view!=="live")return;if(!E(t)&&!parseShort(t)){i.textContent="الحافظة لا تحتوي على دعوة صالحة.";return}l.value=E(t)||parseShort(t);N()}catch{if(e===p){i.textContent="الصق الدعوة مباشرة في الحقل.";l.focus()}}}));if(navigator.clipboard?.readText)q.lastChild.append(z);I.append(R,j);function N(){if(h)return;i.textContent="";l.removeAttribute("aria-invalid");const e=!!E(l.value);if(!e&&parseShort(l.value))i.textContent="رمز قصير · سيظهر اسمك للمعلّم عند طلب الدخول.";q.querySelectorAll(".invite-card,.invite-show").forEach(item=>item.remove());if(e)q.append(showInviteKey(siteRoot+"quran.html#room="+E(l.value),q));q.classList.toggle("ready",e);R.hidden=j.hidden=!e;z.hidden=e;l.tabIndex=e?-1:0;if(e)l.blur()}l.addEventListener("input",N);l.addEventListener("focus",(()=>{if(E(l.value))j.focus()}));const P=button("primary-button","إنشاء حلقة خاصة","radio",(()=>_(true)));const D=button("primary-button","دخول الحلقة","left",(()=>_(false)));const O=button("secondary-button","إلغاء الاتصال","close",(()=>Z("")));P.id="lessonStart";D.id="lessonJoin";O.id="lessonCancel";O.hidden=true;const B=el("p","live-guidance");const Q=el("details","live-privacy");Q.append(el("summary","","خصوصية الحلقة"),el("p","","شارك الدعوة مع من تثق به فقط. يظهر اسمك ورسائلك للجميع. يستخدم الاتصال PeerJS وWebRTC وقد يظهر عنوان شبكتك للمشاركين. عند البث يسمعك الحضور ويرون الفيديو إن اخترته، ويمكن للمعلّم مطابقة تلاوتك بالآيات على جهازه. يمكن للقارئ تسجيل بثّه الشخصي فقط بالضغط مرتين. تُحفَظ المقاطع مشفّرة محليًا، وملفات التنزيل العادية غير مشفّرة. قد يسجل الآخرون عبر أدوات خارجية."));const U=el("div","live-actions");U.append(D,P,O);Q.append(el("p","","للحلقات المحفوظة، يحتفظ هذا الجهاز بمفتاح خاص لكل حلقة. يستطيع المعلّم حظر مفتاح جهازك حتى لو غيّرت اسمك. قد يتيح مسح البيانات أو تغيير الجهاز العودة. استخدم الإصدار 1.0.18 أو أحدث."));Q.firstChild.prepend(icon("info"));Q.firstChild.append(icon("left"));s.enterKeyHint="next";l.enterKeyHint="go";
   const portraitPicker=el("div","join-pick"),portraitFile=el("input");
   let joinPhoto="",photoRev=0;
@@ -24829,7 +24953,7 @@ if(r&&(existing||title)){
   shelf.name.value="";
 }
 const l=r?(admin?.id||classroomKeys.temporary()):o;
-const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,name:s.value,photo:r?"":joinPhoto,onStream:c(W.onStream),onChat:c(W.onChat),onRef:c(W.showRef),onEnd:c(Z),onState:c((o=>{if(!o.connected){const e=num(o.attempts);i.textContent=o.offline?"بانتظار عودة الشبكة…":o.phase==="approval"?"بانتظار موافقة المعلّم على طلب دخولك…":o.phase==="joining"?"جارٍ التحقّق من دعوة المعلّم…":o.phase==="retry"?"تأخّر الاتصال. نعيد المحاولة…":o.attempts>1?"محاولة الاتصال "+e+" من "+num(3)+"…":r?"جارٍ إنشاء حلقة خاصة…":"جارٍ الاتصال بالحلقة…";return}if(n.hidden){clearPhoto();if(!r)J(l,o);t.hidden=true;n.hidden=false;e.dataset.live="room";document.body.classList.add("live-connected");i.textContent="";e.scrollTop=main.scrollTop=0;n.focus({preventScroll:true})}listing.update(admin,o);W.onState(o)}))});if(a!==p){d.leave();return}h.api=d;W.bind(d,r,siteRoot+"quran.html#room="+l)}catch{Z("تعذّر بدء الاتصال. أعد المحاولة من التطبيق أو متصفح يدعم البث.")}}function ee(){if(h?.api)W.pause()}function te(){Z("",false);clearPhoto();shelf.name.value=s.value=l.value="";f.clear();Q.open=false;e.scrollTop=0;K(false)}document.addEventListener("quran:before-view",(()=>{if(A.getState().view==="live")te()}));document.addEventListener("visibilitychange",(()=>{if(document.hidden)ee()}));window.addEventListener("noor-native-pause",ee);window.addEventListener("pagehide",te);window.addEventListener("online",X);window.addEventListener("offline",X);document.addEventListener("keydown",(e=>{if(!finder.panel.hidden&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();finder.close(true);return}if(h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();if(!W.back())Z("")}else if(!h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")&&A.getState().view==="live"){e.preventDefault();b.click()}}));document.addEventListener("quran:view",(()=>{if(A.getState().view==="live"&&!h&&!one("dialog[open]"))b.focus({preventScroll:true})}));const ne=location.hash.match(/^#room=([a-f0-9]{32})$/i);const re=location.hash==="#host";if(ne||re){if(ne)l.value=ne[1].toLowerCase();try{history.replaceState(null,"","#live")}catch{}}K(re);e.dataset.live="lobby";return Object.assign((()=>A.setView("live")),{
+const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,name:s.value,photo:r?"":joinPhoto,onVoice:c(W.voice),onStream:c(W.onStream),onChat:c(W.onChat),onRef:c(W.showRef),onEnd:c(Z),onState:c((o=>{if(!o.connected){const e=num(o.attempts);i.textContent=o.offline?"بانتظار عودة الشبكة…":o.phase==="approval"?"بانتظار موافقة المعلّم على طلب دخولك…":o.phase==="joining"?"جارٍ التحقّق من دعوة المعلّم…":o.phase==="retry"?"تأخّر الاتصال. نعيد المحاولة…":o.attempts>1?"محاولة الاتصال "+e+" من "+num(3)+"…":r?"جارٍ إنشاء حلقة خاصة…":"جارٍ الاتصال بالحلقة…";return}if(n.hidden){clearPhoto();if(!r)J(l,o);t.hidden=true;n.hidden=false;e.dataset.live="room";document.body.classList.add("live-connected");i.textContent="";e.scrollTop=main.scrollTop=0;n.focus({preventScroll:true})}listing.update(admin,o);W.onState(o)}))});if(a!==p){d.leave();return}h.api=d;W.bind(d,r,siteRoot+"quran.html#room="+l)}catch{Z("تعذّر بدء الاتصال. أعد المحاولة من التطبيق أو متصفح يدعم البث.")}}function ee(){if(h?.api)W.pause()}function te(){Z("",false);clearPhoto();shelf.name.value=s.value=l.value="";f.clear();Q.open=false;e.scrollTop=0;K(false)}document.addEventListener("quran:before-view",(()=>{if(A.getState().view==="live")te()}));document.addEventListener("visibilitychange",(()=>{if(document.hidden)ee()}));window.addEventListener("noor-native-pause",ee);window.addEventListener("pagehide",te);window.addEventListener("online",X);window.addEventListener("offline",X);document.addEventListener("keydown",(e=>{if(!finder.panel.hidden&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();finder.close(true);return}if(h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();if(!W.back())Z("")}else if(!h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")&&A.getState().view==="live"){e.preventDefault();b.click()}}));document.addEventListener("quran:view",(()=>{if(A.getState().view==="live"&&!h&&!one("dialog[open]"))b.focus({preventScroll:true})}));const ne=location.hash.match(/^#room=([a-f0-9]{32})$/i);const re=location.hash==="#host";if(ne||re){if(ne)l.value=ne[1].toLowerCase();try{history.replaceState(null,"","#live")}catch{}}K(re);e.dataset.live="lobby";return Object.assign((()=>A.setView("live")),{
     rooms(){
       if(h||!finder.panel.hidden||one("dialog[open]"))return;
       if(A.getState().view!=="live"&&A.setView("live")===false)return;
@@ -24842,15 +24966,13 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
     const current={
-  "build": 21,
-  "version": "1.0.20",
+  "build": 22,
+  "version": "1.0.21",
   "notes": [
-    "قسم الغرف يجمع حلقاتك ودعواتك مع البحث العام. شارك رابطًا ورمزًا مؤقتًا من حرف و٧ أرقام أو اعرض QR عند الحاجة.",
-    "يرى المعلّم طلب الدخول باسم الطالب وصورته الاختيارية، ويمكنه منح وسام ذهبي أو فضي.",
-    "اضغط دائرة الطالب لإسناد التتبّع. يفتح الطالب ميكروفونه بنفسه ويشاهد الباقون النص كاملًا أثناء التسميع. يمكنك أيضًا فتح الحوار الجماعي.",
-    "ابحث في ١١٤ سورة أو انتقل برقم الصفحة وشغّل تلاوة العفاسي للآية مع الطلاب.",
-    "خلفيات مساجد جديدة، وعزل أكثر ثباتًا، وتحسين التتبّع وصوت الاستوديو والصدى.",
-    "محاولة استعادة الاتصال بعد تبدّل الشبكة مع الحفاظ على خصوصية الميكروفون والكاميرا."
+    "تحديث أسرع لمؤشر الكلمات من صوت القارئ الذي يختاره المعلّم في الحلقة.",
+    "للطالب المختار خيار «تمييز صوتي للتتبّع» ضمن إعدادات الصوت. بعد تشغيل المعلّم للتتبّع، اقرأ وحدك ٦ ثوانٍ عند الإشارة. تُحلّل العينة مؤقتًا على جهاز المعلّم.",
+    "يتوقّف المؤشر عند التباس الأصوات. قد يبطؤ التمييز أو يفوّت كلمات عند تداخل القرّاء. استخدم سماعة بميكروفون قريب لأفضل نتيجة.",
+    "حواف أكثر ثباتًا للخلفيات، وتحسين طلب تقليل الضوضاء والصدى في البث."
   ]
 };
     const dlg=ignore(el('dialog')),header=el('div','dialog-header'),title=el('h2','','تحديثات طريق الدين');
