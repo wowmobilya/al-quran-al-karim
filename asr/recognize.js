@@ -177,6 +177,16 @@ async function recover(mix,best,other,start){
   if(!distinct&&score<.40)return {speaker:'other'};
   const left=await vector(samples.subarray(0,51200)),right=await vector(samples.subarray(-51200));
   const a=dot(reference,left),b=dot(reference,right),same=dot(left,right);
+  // A competing reader can mask the leading edge of the long retry.
+  // Demand agreement with the fixed enrollment, a recent strong *separated*
+  // match, and a fresh section of this very channel. Do not train the
+  // anchor or carry the voice forward from a recovered window.
+  if(!single&&anchor&&age<=4&&other&&score>=.44&&score-other.score>=.115&&
+      best.ratio>.55&&dot(anchor,best.embedding)>=.50&&
+      dot(anchor,best.embedding)-dot(anchor,other.embedding)>=.20&&
+      a>=.28&&same>=.45&&b>=.365&&dot(anchor,right)>=.43&&dot(right,best.embedding)>=.55){
+    return {speaker:'match',samples,recovered:true};
+  }
   const hold=()=>{
     if(distinct&&a>=.16&&b>=.35&&same>=.50){
       deferred={samples,embedding:best.embedding,next:start+51200};
@@ -225,7 +235,29 @@ async function focus(mix,data,early,start){
   sources.sort((a,b)=>b.score-a.score);
   const [best,other]=sources;
   if(!best)return {speaker:'unclear'};
-  if(n===76800)return recover(mix,best,other,start);
+  if(n===76800){
+    const result=await recover(mix,best,other,start);
+    if(result.samples){
+      // A previously trusted speaker can re-establish continuity after
+      // a pause only with independent evidence on the new end of the clip.
+      if(anchor&&best.score>=.48&&(!other||best.score-other.score>.14)&&dot(anchor,best.embedding)>.54){
+        const fresh=await vector(result.samples.subarray(-51200));
+        if(dot(reference,fresh)>.44&&dot(anchor,fresh)>.50&&dot(fresh,best.embedding)>.55){
+          anchor=fresh;age=0;
+        }
+      }
+      return result;
+    }
+    if(!anchor||!other||best.score<.32||
+       best.score-other.score<.09||dot(anchor,best.embedding)<.43)return result;
+    const tail=best.samples.subarray(25600);
+    const emb=await vector(tail);
+    const otherTail=await vector(other.samples.subarray(25600));
+    if(dot(reference,emb)<.45||dot(anchor,emb)<.48||
+       dot(reference,emb)-dot(reference,otherTail)<.14||dot(emb,best.embedding)<.55)return result;
+    deferred=null;
+    return {speaker:'match',samples:tail,recovered:true,tailOnly:true};
+  }
   if(n===51200&&corroborates(prior,best,other,start)){
     return {speaker:'match',samples:prior.samples,recovered:true,delayed:true};
   }
@@ -239,11 +271,32 @@ async function focus(mix,data,early,start){
     const strong=clean>=.54&&best.score>=.50;
     const initial=early&&onsetChecks>=2&&clean>=.445&&best.score>=.455;
     const known=anchor&&dot(anchor,embedding)>.31;
+
+    // Independently check the tail of a solo recording whose separated
+    // copy scored poorly at a breath. Require waveform continuity as well.
+    if(!early&&known&&clean>=.36&&best.ratio>.97&&best.score<.28&&continues(mix)&&
+       dot(anchor,embedding)>.45&&(!other||other.score<.23)){
+      const tail=await vector(mix.subarray(12800));
+      if(dot(reference,tail)>.37&&dot(anchor,tail)>.38&&dot(tail,embedding)>.53)
+        return {speaker:'match',samples:mix,recovered:true};
+    }
     if(initial||strong||(clean>=.34&&best.score>=.28&&(known||continues(mix))))return accept(mix,embedding,strong);
     return {speaker:'other'};
   }
   const known=anchor&&dot(anchor,best.embedding)>.31;
   const strong=best.score>=.44;
+  // Recheck a borderline split at a different duration. A tiny shift in
+  // alignment used to discard both the end of a word and the next onset.
+  // Only a separated channel may pass, never the raw mix. Both views must
+  // beat the competing channel and agree with a prior strong speaker.
+  if(!early&&known&&!strong&&other&&best.score>=.335&&other.score<=.29&&
+     best.score-other.score>=.055&&best.ratio>.55&&
+     dot(anchor,best.embedding)>.44&&dot(anchor,best.embedding)-dot(anchor,other.embedding)>.21){
+    const tail=await vector(best.samples.subarray(12800));
+    if(dot(reference,tail)>=.415&&dot(anchor,tail)>.41&&dot(tail,best.embedding)>.58){
+      return {speaker:'match',samples:best.samples,recovered:true};
+    }
+  }
   if(other&&best.score-other.score<.07)return {speaker:'unclear'};
   if(!strong&&(!(known||continues(best.samples))||best.score<.32)){
     // Short phrases give less context to the separator. A dominant source
@@ -324,7 +377,7 @@ self.onmessage=async({data})=>{
     }else if(reference){
       const early=[24576,28672].includes(data.samples?.length);
       if(!(data.samples instanceof Float32Array)||(!early&&![51200,76800].includes(data.samples.length)))throw Error('window');
-      const {speaker,samples,corroborate,recovered,delayed}=await focus(data.samples,data.channels||await separate(data.samples),early,data.start);
+      const {speaker,samples,corroborate,recovered,delayed,tailOnly}=await focus(data.samples,data.channels||await separate(data.samples),early,data.start);
       let words=[],context=[],retryWords=[];
       if(samples){
         // Re-decode clipped words with preceding audio only when the same
@@ -362,6 +415,10 @@ self.onmessage=async({data})=>{
             w.start=Math.max(0,(w.start*recheck.length-pad)/samples.length);
             w.end=Math.min(1,(w.end*recheck.length-pad)/samples.length);
           }
+        }
+        if(tailOnly)for(const word of [...words,...context,...retryWords]){
+          word.start=(word.start*samples.length+25600)/data.samples.length;
+          word.end=(word.end*samples.length+25600)/data.samples.length;
         }
         // Translate the earlier clip back onto the current job's clock.
         if(delayed)for(const w of [...words,...context,...retryWords]){

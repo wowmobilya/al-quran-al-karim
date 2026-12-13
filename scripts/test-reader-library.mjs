@@ -115,7 +115,7 @@ async function verifyGuidedReview(browser,url){
 }
 
 
-// Two isolated browser clients. Signalling is local. No external peers, ICE
+// Isolated browser clients. Signalling is local. No external peers, ICE
 // servers, physical camera or microphone are used in this smoke test.
 async function verifyLiveRooms(browser,url){
   const sockets=new Map(),pages=[],errors=[];
@@ -186,6 +186,19 @@ async function verifyLiveRooms(browser,url){
     assert.equal(await h.locator('.lesson-cover svg').count(),0);
     await h.locator('.ls-paper .ls-current').waitFor();
     assert(await h.locator('.ls-paper').evaluate(n=>n.clientHeight>innerHeight*.45));
+    // Resizing must not capture media, change position or reset the other control.
+    const room=h.locator('#lessonWorkspace');
+    await h.tap('#lessonSizes');
+    await h.tap('#lessonFontUp');
+    assert.equal(await room.getAttribute('data-font-step'),'1');
+    assert.equal(await room.getAttribute('data-circle-step'),'0');
+    await h.tap('#lessonCircleUp');
+    assert.equal(await room.getAttribute('data-circle-step'),'1');
+    assert.equal(await room.getAttribute('data-font-step'),'1');
+    await h.tap('#lessonSizeReset');
+    assert.equal(await room.getAttribute('data-circle-step'),'0');
+    assert.equal(await room.getAttribute('data-font-step'),'0');
+    await h.tap('#lessonBack');
     // A tap can arm local tracking in advance without opening any device.
     const track=h.locator('.ls-reference #lessonTracker');
     await track.tap();
@@ -259,7 +272,7 @@ async function verifyLiveRooms(browser,url){
     await h.locator('.lesson-person small').filter({hasText:'طلب التلاوة'}).waitFor({state:'hidden'});
     await g.tap('#lessonRaise');
     await h.locator('.lesson-person small').filter({hasText:'طلب التلاوة'}).waitFor();
-    await h.getByText('منح الدور',{exact:true}).click();
+    await h.locator('.lesson-person.has-hand .ls-grant').click();
     await g.locator('#lessonMic').waitFor();
     assert(await h.evaluate(()=>window.demoTracks.every(t=>t.readyState==='ended')));
     await g.tap('#lessonMic');
@@ -279,6 +292,59 @@ async function verifyLiveRooms(browser,url){
     assert(await h.locator('#liveArchive .clip-list').isVisible());
     assert.deepEqual(errors,[]);
     console.log('Live section, two peers, ayah sync, chat, role transfer, media cleanup and Back passed');
+
+    // A saved room must keep access control separate from the reading turn.
+    await h.fill('#lessonRoomName','حلقة الفجر');
+    await h.tap('#lessonStart');
+    await h.locator('#lessonCopy').waitFor();
+    const saved=new URL(await h.inputValue('#lessonInvite')).hash;
+    await h.tap('#lessonMembers');
+    const helper=await client(saved,320);
+    await helper.fill('#lessonName','مساعد');
+    await helper.tap('#lessonJoin');
+    await h.locator('.room-accept').waitFor();
+    assert.equal(await helper.locator('.ls-peer').count(),0);
+    assert(await helper.isHidden('#lessonRaise'));
+    await h.tap('.room-deny');
+    await helper.tap('#lessonJoin');
+    await h.tap('.room-accept');
+    await helper.locator('#lessonRaise').waitFor();
+    h.once('dialog',dialog=>dialog.accept());
+    await h.tap('.room-assist');
+    await helper.tap('#lessonMembers');
+    await helper.locator('.room-owner').waitFor();
+    await helper.locator('.room-helper').waitFor();
+    assert.equal(await helper.locator('.ls-ban,.room-assist').count(),0);
+    const student=await client(saved,360);
+    await student.fill('#lessonName','ليث');
+    await student.tap('#lessonJoin');
+    await h.locator('.room-accept').waitFor();
+    assert.equal(await helper.locator('.room-request').count(),0);
+    await h.tap('.room-accept');
+    await helper.tap('#lessonBack');
+    await student.tap('#lessonRaise');
+    await helper.locator('.ls-hand-strip bdi').filter({hasText:'ليث'}).waitFor();
+    await helper.tap('.ls-hand-accept');
+    await student.locator('#lessonMic').waitFor();
+    assert.equal(await student.evaluate(()=>window.demoTracks.length),0);
+    await helper.tap('#lessonTake');
+    await student.locator('#lessonRaise').waitFor();
+    await h.locator('.lesson-person').filter({has:h.locator('.room-helper')}).locator('.room-assist').tap();
+    await helper.tap('#lessonMembers');
+    await helper.locator('.room-helper').waitFor({state:'detached'});
+    await student.tap('#lessonRaise');
+    await h.locator('.lesson-person.has-hand').waitFor();
+    assert.equal(await helper.locator('.ls-grant').count(),0);
+    await h.tap('#lessonExit');
+    await h.tap('.room-config');
+    await h.fill('.room-edit input','حلقة العصر');
+    await h.tap('.room-save');
+    await h.getByText('حلقة العصر',{exact:true}).waitFor();
+    await h.tap('.room-open');
+    await h.locator('#lessonCopy').waitFor();
+    assert.equal(new URL(await h.inputValue('#lessonInvite')).hash,saved);
+    assert.deepEqual(errors,[]);
+    console.log('Saved invite, admission, named request, delegation, revocation and rename passed');
   }finally{await Promise.all(pages.map(p=>p.close()));}
 }
 
