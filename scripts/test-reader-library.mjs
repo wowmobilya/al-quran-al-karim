@@ -33,7 +33,7 @@ async function verifyOpening(browser,url){
       const turns=launch.getAnimations({subtree:true}).filter(a=>a.animationName==='dawn-open');
       return {front,turns:turns.length,paper:paint.backgroundColor,tile:paint.backgroundImage.includes('data:image/svg+xml')};
     });
-    assert.deepEqual(result,{front:true,turns:dark?0:7,paper:dark?'rgb(9, 35, 37)':'rgb(255, 253, 246)',tile:true});
+    assert.deepEqual(result,{front:true,turns:dark?0:7,paper:dark?'rgb(16, 43, 45)':'rgb(255, 254, 250)',tile:true});
     await page.evaluate(()=>localStorage.setItem('mark-quran.v1',JSON.stringify({settings:{theme:'dark'}})));
   }
   await page.close();
@@ -197,7 +197,7 @@ async function verifyPrivatePractice(browser) {
     const button = id('ownSample'),value=()=>id('voiceProgress').value;
     const tracks=[],ctx=new AudioContext();
     let requests=0,providers=0,node,decoder,split;
-    const windows=[];
+    const windows=[],starts=[];
     let previews=0;
     const settle = ()=>new Promise(r=>setTimeout(r,50));
     navigator.mediaDevices.getUserMedia=async()=>{
@@ -225,6 +225,8 @@ async function verifyPrivatePractice(browser) {
         else if(data.separate){
           windows.push(data.separate.length);
           this.onmessage({data:{samples:data.separate,channels:new Float32Array()}});
+        }else if(data.samples){
+          starts.push(data.start);
         }else if(data.preview){
           previews++;
           this.onmessage({data:{preview:[{text:'بس',start:.3,end:.9}]}});
@@ -241,9 +243,16 @@ async function verifyPrivatePractice(browser) {
     feed(94,0);
     const silent=id('ownLine').hidden&&tracks[0].readyState==='ended'&&id('ownNote').textContent.includes('لم يصل صوت');
     button.click();await settle();
-    feed(94);
+    // Startup silence and one tap must not consume part of the sample.
+    feed(10,0);feed(1);feed(12,0);
+    const delayed=id('ownProgress').value===0&&tracks[1].readyState==='live';
+    feed(93);
+    const completeWindow=id('ownProgress').value===93*1024&&id('ownLine').hidden;
+    feed(1);
     const enrolled=!id('ownLine').hidden&&tracks[1].readyState==='ended';
+    const warmSplit=split,warmDecoder=decoder;
     start();await settle();
+    const prepared=!!split&&!!decoder&&warmSplit===split&&warmDecoder===decoder&&requests===3;
     feed(60,0);
     const idle=!previews&&!windows.length;
     feed(15); // plus one retained block before speech
@@ -267,10 +276,11 @@ async function verifyPrivatePractice(browser) {
     emit('match','الرحمن');
     const cleared=id('ownLine').hidden&&decoder.dead&&split.dead&&tracks.every(t=>t.readyState==='ended');
     await ctx.close();
-    return {silent,enrolled,idle,capturing,waiting,provisional,faded,windows,progress,after:value(),cleared,requests,providers};
+    return {silent,delayed,completeWindow,enrolled,prepared,idle,capturing,waiting,provisional,faded,windows,starts,progress,after:value(),cleared,requests,providers};
   });
-  assert.deepEqual(results,{silent:true,enrolled:true,idle:true,capturing:true,waiting:true,provisional:true,faded:true,
-    windows:[24576,51200,76800,51200,51200],progress:[0,0,0,1,1,2],after:2,cleared:true,requests:3,providers:0});
+  assert.deepEqual(results,{silent:true,delayed:true,completeWindow:true,enrolled:true,prepared:true,idle:true,capturing:true,waiting:true,provisional:true,faded:true,
+    windows:[24576,51200,76800,51200,51200],starts:[0,0,0,51200,76800],
+    progress:[0,0,0,1,1,2],after:2,cleared:true,requests:3,providers:0});
   await page.close();
 }
 
@@ -426,6 +436,23 @@ try {
     }
     await page.locator('#homeTab').click();
     await waitForPage(page, () => document.body.dataset.view === 'home');
+    assert.equal(await page.locator('#openCommandCenter').isVisible(),false);
+    assert(await page.locator('#indexSearch').isVisible());
+    if(width<1024){
+      const top=page.locator('.app-header');
+      const height=await top.evaluate(node=>node.offsetHeight);
+      await page.evaluate(()=>{
+        const main=document.getElementById('mainContent');
+        main.scrollTop+=document.getElementById('noorList').getBoundingClientRect().top-main.getBoundingClientRect().top+76;
+      });
+      await page.locator('.index-pinned .noor-tabs').waitFor();
+      assert.equal(await top.evaluate(node=>node.offsetHeight),height);
+      assert.equal(await page.locator('.noor-segment[data-mode=parts]').count(),1);
+      await page.locator('.index-pinned [data-mode=parts]').tap();
+      await page.locator('#mushafIndex [data-mode=parts][aria-pressed=true]').waitFor();
+      await page.locator('#mushafIndex [data-mode=chapters]').tap();
+      await page.evaluate(()=>document.getElementById('mainContent').scrollTop=0);
+    }
     await page.setViewportSize({width: Math.max(320, width - 70), height: 800});
     await page.setViewportSize({width, height: 844});
     if (width === 390) { await verifyFolio(page); await verifyMicGuard(page); await verifyPrivatePractice(browser); }
@@ -437,6 +464,8 @@ try {
     await page.locator('.header-actions > .mobile-reciters').click();
     await panel.waitFor({state: 'visible'});
     assert.equal(await readers.count(), count);
+    assert.equal(await page.locator('#openCommandCenter').isVisible(),false);
+    assert(await page.locator('#reciterSearch').isVisible());
     assert.equal(await panel.evaluate(node => getComputedStyle(node).position), 'static');
     assert.equal(await page.locator('#reciterOverlay, dialog[open]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'reciterPanel');
@@ -473,6 +502,8 @@ try {
     await panel.locator('.reciter-surah-link').click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'surahIndexHeading');
     assert.equal(await page.locator('#surahIndexHeading').isVisible(), true);
+    assert.equal(await page.locator('#openCommandCenter').isVisible(),false);
+    assert(await page.locator('#surahSearch').isVisible());
     await page.goBack();
     await panel.waitFor({state: 'visible'});
     assert.equal(await page.locator('#reciterSearch').inputValue(), String(count));
@@ -497,6 +528,11 @@ try {
     await page.locator('#listenTab').click();
     assert.equal(await readers.count(), count);
     assert.equal(await panel.isVisible(), true);
+    await page.locator('#referenceMenu').click();
+    await page.locator('#drawerSearch').click();
+    await page.locator('#commandDialog[open] #commandQuery').waitFor();
+    await page.goBack();
+    await waitForPage(page,()=>!document.querySelector('dialog[open]'));
     assert.deepEqual(errors, []);
     console.log('Pages, drawer and reader library passed', width, count);
     await page.close();

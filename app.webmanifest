@@ -7,7 +7,7 @@
   "start_url": "./quran.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eff7f7",
+  "background_color": "#fffefa",
   "theme_color": "#006e6c",
   "icons": [
     {

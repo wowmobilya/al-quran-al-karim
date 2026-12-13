@@ -119,13 +119,30 @@ async function enroll(samples){
   if(active<26||!Number.isFinite(floor))return null;
   encoder=await model('cam.onnx');
   const a=await vector(samples.subarray(0,48000)),b=await vector(samples.subarray(48000));
-  if(dot(a,b)<.24)return null;
+  const agreement=dot(a,b);
+  if(agreement<.18)return null;
+  // The middle often contains the clearest sustained speech, with neither
+  // the microphone's startup transient nor the pause before stopping. Give
+  // it a vote only when the two disjoint halves both support it.
+  const center=await vector(samples.subarray(24000,72000));
+  const supported=Math.min(dot(center,a),dot(center,b))>=.32;
+  // An unfortunate cut at a breath can make the two halves disagree.
+  // Recheck the existing recording, without reopening the microphone.
+  // All three disjoint sections must agree, not just the loudest two.
+  if(agreement<.24){
+    if(!supported)return null;
+    const first=await vector(samples.subarray(0,32000));
+    const last=await vector(samples.subarray(64000));
+    if(dot(first,last)<.30)return null;
+    const mid=await vector(samples.subarray(32000,64000));
+    if(Math.min(dot(first,mid),dot(last,mid))<.30)return null;
+  }
   const full=await vector(samples);
-  return unit(full.map((x,i)=>x*2+a[i]+b[i]));
+  return unit(full.map((x,i)=>x*2+a[i]+b[i]+(supported?center[i]:0)));
 }
 // A shared, energetic 1.6 s overlap can sustain a match but cannot start
 // one. Never adapt the reference itself to the bystander's voice.
-let overlap=null,anchor=null,age=0,preceding=null;
+let overlap=null,anchor=null,age=0,preceding=null,deferred=null;
 function accept(samples,embedding,strong){
   // An auxiliary anchor expires after 6.4 s. Weak matches can never
   // refresh it or change the enrolled speaker.
@@ -137,22 +154,60 @@ function continues(x){
   const a=x.subarray(0,25600);
   return rms(a)>.0015&&dot(a,overlap)>.85*Math.sqrt(dot(a,a)*dot(overlap,overlap));
 }
+// A masked start may be clearer at the next hop. Revisit it just once.
+// Check time, the actual shared waveform and the speaker independently.
+// Never let this provisional source train the anchor or sustain a chain.
+function corroborates(prior,best,other,start){
+  if(!prior||prior.next!==start||!other||best.score<.37||
+     best.score-other.score<.12||dot(prior.embedding,best.embedding)<.55)return false;
+  const a=prior.samples.subarray(-25600),b=best.samples.subarray(0,25600);
+  if(rms(a)<.0015||rms(b)<.0015)return false;
+  return dot(a,b)>.84*Math.sqrt(dot(a,a)*dot(b,b));
+}
 // A missed onset may become clear when another hop arrives. Compare two
 // views of the same separated channel. Do not chain a weak recovery into
 // the normal speaker gate or merge words from different channels.
-async function recover(mix,best,other){
+async function recover(mix,best,other,start){
   const single=best.ratio>.965;
-  if(best.score<.38||(!single&&(!other||best.score-other.score<.12)))return {speaker:'unclear'};
+  const distinct=!single&&other&&best.score>=.31&&other.score<=.22&&
+    best.score-other.score>=.15&&Number.isSafeInteger(start)&&start>=0;
+  if(!distinct&&(best.score<.38||(!single&&(!other||best.score-other.score<.12))))return {speaker:'unclear'};
   const samples=single?mix:best.samples;
   const score=single?dot(reference,await vector(samples)):best.score;
-  if(score<.40)return {speaker:'other'};
+  if(!distinct&&score<.40)return {speaker:'other'};
   const left=await vector(samples.subarray(0,51200)),right=await vector(samples.subarray(-51200));
-  const a=dot(reference,left),b=dot(reference,right);
-  if(dot(left,right)<.45||a<.32||b<.32)return {speaker:'unclear'};
-  if(score<.45&&(a<.36||b<.36||dot(left,right)<.60))return {speaker:'unclear'};
+  const a=dot(reference,left),b=dot(reference,right),same=dot(left,right);
+  const hold=()=>{
+    if(distinct&&a>=.16&&b>=.35&&same>=.50){
+      deferred={samples,embedding:best.embedding,next:start+51200};
+    }
+    return {speaker:'unclear'};
+  };
+  // A much quieter or less similar competitor lets us check the source
+  // across both longer views even if the masked onset lowered its score.
+  const clearTail=distinct&&score>=.38&&score-other.score>=.24&&
+    a>=.18&&b>=.38&&same>=.55;
+  if(score<.40&&!clearTail)return hold();
+  const stable=same>=.45&&a>=.32&&b>=.32&&(score>=.45||(a>=.36&&b>=.36&&same>=.60));
+  if(!stable){
+    // An onset masked by another reader can make the first 3.2 s
+    // unreliable. Require a distinct winner, a stable source through
+    // the overlap, and agreement across two longer views. Do not stitch
+    // the beginning of one source onto the end of the other.
+    if(!clearTail&&(same<.50||b<.34||a<.15||
+       (!single&&(b<.39||best.score-other.score<.18))))return hold();
+    const front=await vector(samples.subarray(0,64000));
+    const back=await vector(samples.subarray(-64000));
+    const minScore=Math.min(dot(reference,front),dot(reference,back));
+    const consistency=dot(front,back);
+    if(!(score>=.40&&minScore>=.355&&consistency>=.73)&&
+       !(clearTail&&minScore>=.32&&consistency>=.80))return hold();
+  }
   return {speaker:'match',samples,recovered:true};
 }
-async function focus(mix,data,early){
+async function focus(mix,data,early,start){
+  const prior=deferred;
+  deferred=null;
   if(!early&&++age>4)anchor=null;
   const n=mix.length,energy=rms(mix);
   if(!Number.isFinite(energy)||energy<.0008)return {speaker:'quiet'};
@@ -170,7 +225,10 @@ async function focus(mix,data,early){
   sources.sort((a,b)=>b.score-a.score);
   const [best,other]=sources;
   if(!best)return {speaker:'unclear'};
-  if(n===76800)return recover(mix,best,other);
+  if(n===76800)return recover(mix,best,other,start);
+  if(n===51200&&corroborates(prior,best,other,start)){
+    return {speaker:'match',samples:prior.samples,recovered:true,delayed:true};
+  }
   if(best.ratio>.965){
     // Near-unity correlation means there was very little to separate.
     const embedding=await vector(mix),clean=dot(reference,embedding);
@@ -212,7 +270,7 @@ async function separate(samples){
 }
 let lastProbe,onsetChecks=0;
 async function preview(pcm,end){
-  if(!(pcm instanceof Float32Array)||pcm.length<16384||pcm.length>35840)throw Error('preview');
+  if(!(pcm instanceof Float32Array)||pcm.length<12288||pcm.length>35840)throw Error('preview');
   if(rms(pcm.subarray(-5600))<.001){lastProbe=null;return postMessage({preview:[]});}
   const embedding=await vector(pcm);
   const score=dot(reference,embedding);
@@ -221,13 +279,13 @@ async function preview(pcm,end){
   const recent=anchor&&age<=1&&dot(anchor,embedding)>.40;
   const stable=lastProbe&&end>lastProbe.end&&end-lastProbe.end<=4608&&
       lastProbe.score>=.32&&dot(embedding,lastProbe.embedding)>.70;
-  if(end<=24576)onsetChecks=score>=.40?onsetChecks+1:0;
+  if(end>=16384&&end<=24576)onsetChecks=score>=.40?onsetChecks+1:0;
   lastProbe={end,score,embedding};
-  const threshold=recent ? .355 : stable ? .38 : .405;
+  const threshold=pcm.length<16384 ? .44 : recent ? .355 : stable ? .38 : .405;
   if(score<threshold)return postMessage({preview:[]});
   // A small zero tail lets the CTC decoder finalize a boundary without
   // waiting for the next block of live audio. Keep real sample coordinates.
-  const padded=new Float32Array(pcm.length+1920);
+  const padded=new Float32Array(Math.max(16000,pcm.length+1920));
   padded.set(pcm);
   const words=await transcribe(padded,true);
   const scale=padded.length/pcm.length;
@@ -257,7 +315,8 @@ self.onmessage=async({data})=>{
       if(data.profile){
         if(!(data.profile instanceof Float32Array)||data.profile.length!==512)throw Error('profile');
         reference=unit(data.profile);
-        encoder=await model('cam.onnx');
+        // An enrollment worker can be handed directly to the first session.
+        if(!encoder)encoder=await model('cam.onnx');
         if(!data.pipeline)separator=await model('split.onnx');
       }
       session=await model('model.int8.onnx');
@@ -265,8 +324,8 @@ self.onmessage=async({data})=>{
     }else if(reference){
       const early=[24576,28672].includes(data.samples?.length);
       if(!(data.samples instanceof Float32Array)||(!early&&![51200,76800].includes(data.samples.length)))throw Error('window');
-      const {speaker,samples,corroborate,recovered}=await focus(data.samples,data.channels||await separate(data.samples),early);
-      let words=[],context=[];
+      const {speaker,samples,corroborate,recovered,delayed}=await focus(data.samples,data.channels||await separate(data.samples),early,data.start);
+      let words=[],context=[],retryWords=[];
       if(samples){
         // Re-decode clipped words with preceding audio only when the same
         // waveform continues through the overlap. Both paths are acoustic.
@@ -291,12 +350,30 @@ self.onmessage=async({data})=>{
           w.start=(w.start*extended.length-lead)/samples.length;
           w.end=(w.end*extended.length-lead)/samples.length;
         }
+        // Separation can clip the first consonant. Recheck only a verified
+        // recovered phrase, at a bounded gain and a different CTC offset.
+        if(recovered){
+          const pad=3200,recheck=new Float32Array(samples.length+pad+2400);
+          const scale=Math.min(4,.05/rms(samples));
+          for(let i=0;i<samples.length;i++)recheck[pad+i]=samples[i]*scale;
+          retryWords=(await transcribe(recheck,true)).filter(w=>
+            w.end*recheck.length>pad&&w.start*recheck.length<pad+samples.length);
+          for(const w of retryWords){
+            w.start=Math.max(0,(w.start*recheck.length-pad)/samples.length);
+            w.end=Math.min(1,(w.end*recheck.length-pad)/samples.length);
+          }
+        }
+        // Translate the earlier clip back onto the current job's clock.
+        if(delayed)for(const w of [...words,...context,...retryWords]){
+          w.start=(w.start*samples.length-51200)/data.samples.length;
+          w.end=(w.end*samples.length-51200)/data.samples.length;
+        }
       }
       if(!early){
         overlap=samples&&!recovered?samples.slice(25600):null;
         preceding=samples&&!recovered?samples.slice(0,25600):null;
       }
-      postMessage({speaker,early,words,context,transcript:words.map(w=>w.text).join(' ')});
+      postMessage({speaker,early,words,context,retryWords,transcript:words.map(w=>w.text).join(' ')});
     }else postMessage({transcript:await transcribe(data.samples)});
   }catch{postMessage({error:true});}
 };

@@ -94,8 +94,8 @@
       "sha256": "d868841f47b300afd26be8cfa14d7e00700e86d63b64748288c86709069dbeb7"
     },
     "quran.html": {
-      "bytes": 12730154,
-      "sha256": "b9a8106b4e4ffb4d8b166bac05df4d7c6f43512ab367282bf326e037c9314813"
+      "bytes": 12734910,
+      "sha256": "be6c30c865278a2c41414c788c4d606c7e61481ed45b3a0e83917c67549b7597"
     },
     "scripts/protect-source.py": {
       "bytes": 10828,
@@ -103,11 +103,11 @@
     },
     "sw.js": {
       "bytes": 3134,
-      "sha256": "1a0170b43dde44115709856c287b9b96b6646f299fc7fbc22267d15bb59313bf"
+      "sha256": "ff1532028fcdf8790e897c395c8497de8fa36ad0ab029931f03c439714f36eac"
     },
     "app.webmanifest": {
       "bytes": 735,
-      "sha256": "f9d22fe45c410715efc5ec2acae82e16ce93a7986d9555d6e4df4f5910a1637b"
+      "sha256": "4613f566908c9a9ff5830753f52de76bd97d4fafc90bb3a09ef67b09507ed232"
     },
     "icon-192.png": {
       "bytes": 68907,
@@ -122,8 +122,8 @@
       "sha256": "b5de49c6c1006ea242221c9471816af3a3364d0dcc941190a15f02581870da42"
     },
     "version.json": {
-      "bytes": 692,
-      "sha256": "a36dd756113b3cb2e75da8adba18190f31f923dbc33c87f9c3bac7387e309db2"
+      "bytes": 966,
+      "sha256": "3d3fb975cadaf06ef2f0bfb4ce7049a8827f49dc7643ce766f5930c87c0b8721"
     },
     "asr/LICENSE": {
       "bytes": 1062,
@@ -146,8 +146,8 @@
       "sha256": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd"
     },
     "asr/recognize.js": {
-      "bytes": 14237,
-      "sha256": "f128ad214b9bc11ee5ceb6330f940216ca38c60c7fb6a63889ee2923585dff8a"
+      "bytes": 18515,
+      "sha256": "7d2e5074023d2d05f3e2a4d397fb655e2a7f8ecdc9b17ad3e4619a7343d21528"
     },
     "asr/ThirdPartyNotices.txt": {
       "bytes": 338088,
@@ -158,8 +158,8 @@
       "sha256": "75b53814499cee84a07c7b7a318524d30bcaf84273c0f8b28a04176023e8c74f"
     },
     "android/AndroidManifest.xml": {
-      "bytes": 2427,
-      "sha256": "c98d38040e6adf63904dccc237b1a363c0a26fd91ad358bf6b11379324a01749"
+      "bytes": 2428,
+      "sha256": "6712f880b3d36a04c44e885dedf69a3dae863ceeb82079e4589ddf14138e4441"
     },
     "licenses/motion-LICENSE.txt": {
       "bytes": 4454,
@@ -167,7 +167,7 @@
     },
     "android/Reader.java": {
       "bytes": 22496,
-      "sha256": "9a432e6f3882eb1206db480d9b3d133df8337f7b9bea6db99c07c1a1c18ded2d"
+      "sha256": "3d15f484fc9fda26433b1669213241e9019c3368381c66bdf3240f70a765e692"
     },
     "android/build.py": {
       "bytes": 8102,
@@ -178,16 +178,16 @@
       "sha256": "521ce579258f8da0c482df6d5e9d8f50e7b8c3f984300c0a921f36b79f12d691"
     },
     "downloads/Tariq-Al-Deen.apk": {
-      "bytes": 85161585,
-      "sha256": "958168eecfa5a53bac8890d58488b8f24c8a31fee31f8a03211a0abb3f4d1e2a"
+      "bytes": 85165681,
+      "sha256": "21a9f628cae1e4e0d14d631112f14b92a93ecc99846b2a1aa26ddcfc9a6dd569"
     },
     "README.md": {
-      "bytes": 11087,
-      "sha256": "b2f037524a16aa400556262a5ebab0cb6ca1e0e2031eae291e907b60a7157470"
+      "bytes": 12610,
+      "sha256": "e54e152ba5ce9007c405eb05e535b1455c42e26cc7c3fc0a60b0cff256d35b7a"
     },
     "scripts/test-reader-library.mjs": {
-      "bytes": 26035,
-      "sha256": "6736d18fd9268d098c1df2b1dd5e519090849b89b4cbf901c849af8ac05ac2ac"
+      "bytes": 28227,
+      "sha256": "3e3a259dbb0c0400b724608239fa8589763a52cf97c32da77ec981cedf1866b8"
     },
     "licenses/adhan-LICENSE.txt": {
       "bytes": 1078,
@@ -215,8 +215,8 @@
     }
   },
   "protected_source_matches_updated_interface": false,
-  "interface_revision": "tariq-live-1.0.9",
-  "app_version": "1.0.9",
+  "interface_revision": "tariq-live-1.0.10",
+  "app_version": "1.0.10",
   "runtime_files": [
     "README.md",
     "android/AndroidManifest.xml",
