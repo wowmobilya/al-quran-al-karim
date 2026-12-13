@@ -38,9 +38,11 @@ import org.json.JSONObject;
 /** Only a verified private copy can be handed to the system installer. */
 public final class Updates extends BroadcastReceiver {
     private static final String URL = "https://wowmobilya.github.io/al-quran-al-karim/downloads/Tariq-Al-Deen.apk?v=";
+    private static final String DELTA_URL = "https://wowmobilya.github.io/al-quran-al-karim/downloads/Tariq-Al-Deen.delta?v=";
     private static final String CHANNEL = "reader_updates";
     private static final int NOTICE = 41052;
     private static final String FAILURE = "تعذّر تنزيل التحديث أو التحقق منه. أعد المحاولة.";
+    private static final String FULL_REQUIRED = "تعذّر استخدام التحديث المختصر. تأكّد من حجم الحزمة الكاملة قبل بدء التنزيل.";
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     // Guarded by Updates.class. At most one refresh and one cancel are pending.
     // Disk, package manager and download service calls run on WORK.
@@ -58,6 +60,17 @@ public final class Updates extends BroadcastReceiver {
         final long bytes;
         final boolean wifi, alerts, automatic;
         long id;
+        private int deltaBytes;
+        private String deltaSha;
+        boolean compact() { return deltaBytes > 0; }
+        long transfer() { return compact() ? deltaBytes : bytes; }
+        String url() { return (compact() ? DELTA_URL : URL) + version; }
+        void fullSize() { deltaBytes = 0; deltaSha = null; }
+        Job fullCopy() throws JSONException {
+            return new Job(new JSONObject().put("version", version).put("build", build)
+                    .put("bytes", bytes).put("sha256", sha).put("wifiOnly", wifi)
+                    .put("alerts", alerts), false, automatic);
+        }
         Job(JSONObject value, boolean restored) throws JSONException {
             this(value, restored, false);
         }
@@ -76,6 +89,14 @@ public final class Updates extends BroadcastReceiver {
             if (!version.matches("(?:0|[1-9][0-9]{0,5})(?:\\.(?:0|[1-9][0-9]{0,5})){2}")
                     || !sha.matches("[a-f0-9]{64}") || build < 1 || bytes < 1 || bytes > 256L * 1024 * 1024
                     || !filename.matches("tariq-[0-9a-f-]{36}\\.bin") || id < 0) throw new JSONException("metadata");
+            JSONObject slice = value.optJSONObject("delta");
+            if (slice != null && slice.opt("format") instanceof Integer && slice.optInt("format") == UpdateSlice.FORMAT
+                    && slice.opt("bytes") instanceof Integer && slice.optInt("bytes") > 16
+                    && slice.optInt("bytes") <= UpdateSlice.MAX_BYTES && slice.optInt("bytes") < bytes
+                    && slice.optString("sha256").matches("[0-9a-f]{64}")) {
+                deltaBytes = slice.getInt("bytes");
+                deltaSha = slice.getString("sha256");
+            } else if (restored && value.has("delta")) throw new JSONException("delta");
         }
         void persist(Context c) throws JSONException, IOException {
             persist(c, null);
@@ -84,6 +105,8 @@ public final class Updates extends BroadcastReceiver {
             JSONObject job = new JSONObject().put("version", version).put("build", build)
                     .put("sha256", sha).put("bytes", bytes).put("wifiOnly", wifi)
                     .put("alerts", alerts).put("automatic", automatic).put("filename", filename).put("id", id);
+            if (compact()) job.put("delta", new JSONObject().put("format", UpdateSlice.FORMAT)
+                    .put("bytes", deltaBytes).put("sha256", deltaSha));
             SharedPreferences.Editor edit = prefs(c).edit().putString("job", job.toString());
             if (previous != null) edit.putString("previous", previous);
             if (!edit.commit()) throw new IOException();
@@ -98,7 +121,8 @@ public final class Updates extends BroadcastReceiver {
         try {
             JSONObject value = new JSONObject().put("state", state);
             if (job != null) value.put("version", job.version).put("build", job.build)
-                    .put("total", job.bytes).put("received", Math.max(0L, Math.min(job.bytes, received)))
+                    .put("total", job.transfer()).put("received", Math.max(0L, Math.min(job.transfer(), received)))
+                    .put("compact", job.compact()).put("packageBytes", job.bytes)
                     .put("wifiOnly", job.wifi);
             if (message != null) value.put("message", message);
             return value.toString();
@@ -247,7 +271,7 @@ public final class Updates extends BroadcastReceiver {
         String url = row.getString(row.getColumnIndexOrThrow(DownloadManager.COLUMN_URI));
         String path = row.getString(row.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
         File dir = c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (!(URL + job.version).equals(url)) return false;
+        if (!job.url().equals(url)) return false;
         // DownloadProvider may not have allocated a local file while waiting
         // for Wi-Fi. An exact persisted row ID and original URL still bind it.
         if (path == null) return job.id > 0;
@@ -298,7 +322,7 @@ public final class Updates extends BroadcastReceiver {
 
     private static void enqueue(Context c, Job job, String previous) throws Exception {
         job.persist(c, previous);
-        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(URL + job.version))
+        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(job.url()))
                 .setTitle("تحديث طريق الدين " + job.version)
                 .setDescription("سيُفحص الملف قبل إتاحة التثبيت.")
                 .setMimeType("application/octet-stream")
@@ -311,8 +335,13 @@ public final class Updates extends BroadcastReceiver {
         job.persist(c);
     }
 
+    private static File installedApk(Context c) {
+        return new File(c.getApplicationInfo().sourceDir);
+    }
+
     private static void run(Context c, Job request, boolean cancel, long requiredId, int ticket) {
         Job job = null;
+        boolean allowFull = false;
         File target = UpdatePackage.file(c);
         File temp = new File(target.getParentFile(), "private-update-check.apk");
         try {
@@ -343,6 +372,15 @@ public final class Updates extends BroadcastReceiver {
                 UpdatePackage.revoke();
                 if (previous == null) target.delete();
                 job = request;
+                if (job.compact() && (job.sha.equals(prefs(c).getString("skipDelta", ""))
+                        || !UpdateSlice.compatible(installedApk(c), job.bytes, job.transfer()))) {
+                    job.fullSize();
+                    if (!job.wifi) {
+                        publish(ticket, "failed", job, 0, FULL_REQUIRED);
+                        return;
+                    }
+                }
+                if (!current(ticket)) return;
                 enqueue(c, job, previous);
                 publish(ticket, "queued", job, 0, null);
                 return;
@@ -372,7 +410,12 @@ public final class Updates extends BroadcastReceiver {
                 int status = row.getInt(row.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 long total = row.getLong(row.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                 long received = row.getLong(row.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                if (status == DownloadManager.STATUS_FAILED || received > job.bytes || total > job.bytes) throw new IOException();
+                if (status == DownloadManager.STATUS_FAILED) {
+                    int reason = row.getInt(row.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                    allowFull = reason == 404 || reason == 410 || reason == 416;
+                    throw new IOException();
+                }
+                if (received > job.transfer() || total > job.transfer()) throw new IOException();
                 if (status != DownloadManager.STATUS_SUCCESSFUL) {
                     boolean running = status == DownloadManager.STATUS_RUNNING;
                     String waiting = job.wifi ? "بانتظار شبكة واي فاي متاحة." : "بانتظار اتصال متاح.";
@@ -384,19 +427,25 @@ public final class Updates extends BroadcastReceiver {
             DownloadManager manager = c.getSystemService(DownloadManager.class);
             try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(job.id));
                  FileOutputStream out = new FileOutputStream(temp)) {
-                byte[] buffer = new byte[65536];
-                long count = 0;
-                int n;
-                while ((n = in.read(buffer)) != -1) {
-                    if (!current(ticket)) return;
-                    count += n;
-                    if (count > job.bytes) throw new IOException();
-                    out.write(buffer, 0, n);
+                if (job.compact()) {
+                    UpdateSlice.join(installedApk(c), job.bytes, job.deltaBytes, job.deltaSha, in, out,
+                            () -> current(ticket));
+                } else {
+                    byte[] buffer = new byte[131072];
+                    long count = 0;
+                    int n;
+                    while ((n = in.read(buffer)) != -1) {
+                        if (!current(ticket)) return;
+                        count += n;
+                        if (count > job.bytes) throw new IOException();
+                        out.write(buffer, 0, n);
+                    }
+                    if (count != job.bytes) throw new IOException();
                 }
-                if (count != job.bytes) throw new IOException();
                 out.getFD().sync();
             }
             UpdatePackage.verify(c, temp, job.build, job.version, job.bytes, job.sha);
+            allowFull = false;
             if (!current(ticket)) return;
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             prefs(c).edit().remove("previous").commit();
@@ -406,9 +455,29 @@ public final class Updates extends BroadcastReceiver {
             notifyReady(c, job);
         } catch (Exception e) {
             if (current(ticket)) {
+                // A missing slice or changed source must never produce an install.
+                // Only unmetered Wi-Fi can automatically fall back to a full transfer.
+                allowFull |= e instanceof UpdateSlice.InvalidSlice || e instanceof UpdatePackage.HashMismatch;
+                if (allowFull && job != null && job.compact()) {
+                    prefs(c).edit().putString("skipDelta", job.sha).apply();
+                    if (job.wifi && (!job.automatic || UpdateCheck.enabled(c))) {
+                        try {
+                            temp.delete();
+                            removeDownload(c, job);
+                            if (!current(ticket)) return;
+                            job = job.fullCopy();
+                            enqueue(c, job, null);
+                            publish(ticket, "queued", job, 0, "جارٍ تنزيل الحزمة الكاملة عبر واي فاي.");
+                            return;
+                        } catch (Exception failed) { /* Preserve the last verified file if possible. */ }
+                    }
+                }
                 if (restorePrevious(c, job, ticket)) return;
                 clear(c, job);
-                publish(ticket, "failed", job, 0, FAILURE);
+                if (allowFull && job != null && job.compact()) {
+                    job.fullSize();
+                    publish(ticket, "failed", job, 0, FULL_REQUIRED);
+                } else publish(ticket, "failed", job, 0, FAILURE);
             }
         } finally {
             temp.delete();

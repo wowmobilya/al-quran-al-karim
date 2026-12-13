@@ -41,6 +41,12 @@ jobs:
           assert int(android.get(ns + "versionCode")) == release["build"]
           assert release["bytes"] == Path(apk).stat().st_size
           assert release["sha256"] == hashlib.sha256(Path(apk).read_bytes()).hexdigest()
+          import sys
+          sys.path.insert(0, "android")
+          from update_slice import make_slice
+          delta = Path(apk).with_suffix(".delta").read_bytes()
+          assert release["delta"] == {"format": 1, "bytes": len(delta), "sha256": hashlib.sha256(delta).hexdigest()}
+          assert delta == make_slice(Path(apk))
           with ZipFile(apk) as archive:
               assert archive.read("assets/quran.html") == Path("quran.html").read_bytes()
           public = Path("public")
@@ -59,6 +65,9 @@ jobs:
               "asr/split.onnx",
               "asr/tokens.txt",
               "downloads/Tariq-Al-Deen.apk",
+              "downloads/Tariq-Al-Deen.delta",
+              "downloads/index.html",
+              "downloads/fast.js",
               "icon-192.png",
               "icon-512.png",
               "index.html",
@@ -82,10 +91,14 @@ jobs:
                   dest = public / src
                   dest.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copyfile(src, dest)
-          for name in ("quran.html","index.html","version.json",apk,"asr/model.int8.onnx"):
+          for name in ("quran.html","index.html","version.json",apk,"downloads/Tariq-Al-Deen.delta","downloads/index.html","downloads/fast.js","asr/model.int8.onnx"):
               assert (public/name).is_file(), f"Missing file {name}"
           PY
           touch public/.nojekyll
+      - name: Validate reconstruction and rejection of damaged downloads
+        run: |
+          javac -d "$RUNNER_TEMP" android/UpdateSlice.java scripts/CheckUpdateSlice.java
+          java -cp "$RUNNER_TEMP" com.wowmobilya.tariqaldeen.CheckUpdateSlice downloads/Tariq-Al-Deen.apk downloads/Tariq-Al-Deen.apk downloads/Tariq-Al-Deen.delta
       - name: Install browser test runner
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1

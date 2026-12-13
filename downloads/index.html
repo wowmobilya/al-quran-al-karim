@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-10qlvz4Ap1mLWEqUBkHzRayLayQiN2ARU/OcLWB2NTY='; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#09746e">
+<link rel="icon" href="../icon-192.png">
+<title>تنزيل طريق الدين لأندرويد</title>
+<style>
+/* The update dialog's jade palette and lattice, without loading the app or voice models. */
+:root {
+  color-scheme:light dark;
+  --td-paper:#fff;--td-line:#dce9e4;--td-ink:#192c2b;--td-muted:#506762;
+  --td-wash:#fafcfb;--td-accent:#08665e;--td-soft:#e5f4f0;--td-ring:#159788;
+  --td-primary:#09746e;--ottoman-lattice:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.1%22%3E%3Cg%20id%3D%22s%22%3E%3Cpath%20d%3D%22M48%2020%2056%2040%2076%2048%2056%2056%2048%2076%2040%2056%2020%2048%2040%2040Z%22/%3E%3Cpath%20d%3D%22M28.2%2028.2%2048%2036.4%2067.8%2028.2%2059.6%2048%2067.8%2067.8%2048%2059.6%2028.2%2067.8%2036.4%2048Z%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2248%22%20r%3D%227%22/%3E%3C/g%3E%3Cpath%20d%3D%22M0%200%2020%2020M96%200%2076%2020M0%2096%2020%2076M96%2096%2076%2076M48%200v20M48%2076v20M0%2048h20M76%2048h20%22/%3E%3Cpath%20d%3D%22M0%2012%2012%200M84%200%2096%2012M0%2084%2012%2096M84%2096%2096%2084%22/%3E%3C/svg%3E");
+}
+@media(prefers-color-scheme:dark){
+  :root {
+    --td-paper:#142522;--td-line:#324b46;--td-ink:#f4faf8;--td-muted:#b6cec8;
+    --td-wash:#0f211f;--td-accent:#84e3d4;--td-soft:#1d4640;--td-ring:#72ddd2;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  color:var(--td-ink);background:var(--td-wash);font:1rem/1.8 "Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;
+}
+body::before,.up-card::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.1;
+  -webkit-mask:var(--ottoman-lattice) center/100px;mask:var(--ottoman-lattice) center/100px;
+}
+body::before{position:fixed;color:var(--td-accent);opacity:.075}
+main{
+  width:min(100%,450px);min-width:0;background:var(--td-paper);border:1px solid var(--td-line);
+  border-radius:26px;padding:clamp(14px,4vw,24px);box-shadow:0 12px 48px #123b3512;
+}
+.up-card{
+  display:flex;gap:14px;align-items:center;padding:18px;position:relative;isolation:isolate;overflow:hidden;
+  border-radius:19px;color:#fffef6;background:linear-gradient(115deg,#064852,#027d79 72%,#006766);
+}
+img{width:clamp(52px,16vw,68px);height:auto;border-radius:22%;box-shadow:0 4px 14px #001f253b}
+h1,h2,p{margin:0}
+h1{font-size:1.45rem;line-height:1.6}
+h2{font-size:1.13rem;margin-top:22px}
+#release,.up-meter{font-variant-numeric:tabular-nums;font-size:.9rem}
+#status,.up-meter{font-size:.94rem;color:var(--td-muted)}
+#status{margin:6px 0 18px;min-height:3.6em}
+.up-meter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#percent{font-weight:bold;color:var(--td-accent)}
+progress{display:block;appearance:none;accent-color:var(--td-primary);width:100%;height:9px;border:0;border-radius:10px;overflow:hidden;background:var(--td-line);margin:9px 0 18px}
+progress::-webkit-progress-bar{background:var(--td-line)}
+progress::-webkit-progress-value{background:var(--td-primary);border-radius:10px}
+progress::-moz-progress-bar{background:var(--td-primary);border-radius:10px}
+button,a{
+  display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;min-height:49px;border:1px solid var(--td-line);
+  border-radius:15px;text-decoration:none;cursor:pointer;background:var(--td-paper);color:var(--td-accent);font:inherit;font-weight:600;text-align:center;
+}
+button{width:100%}
+.primary{border:0;background:var(--td-primary);color:white}
+.controls{display:flex;gap:9px}.controls button{width:auto;flex:1}#cancel{flex:0 0 auto;min-width:70px}
+#direct{margin-top:10px}
+#open{margin:10px auto -6px;border:0;font-size:.9rem;width:fit-content}
+button:focus-visible,a:focus-visible{outline:3px solid var(--td-ring);outline-offset:3px}
+button:active,a:active{opacity:.82}
+@media(hover:hover){a:not(.primary):hover{background:var(--td-soft)}.primary:hover{background:#055e59}}
+@media(prefers-reduced-motion:no-preference){button,a{transition:background-color .16s,opacity .12s}}
+@media(max-height:490px) and (min-width:660px){
+  main{width:min(100%,780px);display:grid;grid-template-columns:2fr 3fr;column-gap:22px;align-items:center}
+  .up-card{display:grid;text-align:center;justify-items:center;gap:8px;align-self:stretch}
+  h2{margin-top:0}#open{grid-column:1/-1}
+}
+</style>
+<script src="./fast.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="up-card">
+    <img src="../icon-192.png" width="68" height="68" alt="">
+    <div><h1>طريق الدين</h1><p id="release">تطبيق أندرويد</p></div>
+  </header>
+  <section>
+    <h2>تنزيل التطبيق لأندرويد</h2>
+    <p role="status" id="status">استخدم الرابط المباشر لتنزيل ملف التطبيق.</p>
+    <div id="meter" hidden>
+      <div class="up-meter"><bdi id="percent"></bdi><span id="rate"></span></div>
+      <progress id="progress" aria-label="تقدّم التنزيل" max="1" value="0"></progress>
+    </div>
+    <div class="controls">
+    <button class="primary" type="button" id="start" hidden>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+      <span>تنزيل سريع</span>
+    </button>
+    <button type="button" id="stop" hidden>إيقاف مؤقت</button>
+    <button type="button" id="cancel" hidden>إلغاء</button>
+    </div>
+    <a class="primary" id="save" download="Tariq-Al-Deen.apk" hidden>حفظ ملف التطبيق</a>
+    <a id="direct" href="./Tariq-Al-Deen.apk" download>تنزيل مباشر</a>
+  </section>
+  <a id="open" href="../quran.html">فتح نسخة الويب</a>
+</main>
+</body>
+</html>

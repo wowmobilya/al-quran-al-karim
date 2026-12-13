@@ -673,7 +673,8 @@ async function verifyBundledUpdate(browser){
       if(cmd.startsWith('tariq-app-')){window.testCalls.push(cmd);return 'ok';}
       if(cmd==='tariq-update-download'){
         const job=JSON.parse(data);window.testCalls.push(job);
-        window.testJob={...job,state:'downloading',total:job.bytes,received:Math.floor(job.bytes/2)};
+        const total=job.delta?.bytes||job.bytes;
+        window.testJob={...job,state:'downloading',compact:!!job.delta,total,received:Math.floor(total/2)};
       }
       if(cmd==='tariq-update-cancel')window.testJob={state:'cancelled'};
       if(cmd==='tariq-update-install')window.testCalls.push(cmd);
@@ -684,6 +685,7 @@ async function verifyBundledUpdate(browser){
     await page.goto(local,{waitUntil:'domcontentloaded'});
     await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
     await page.locator('#updateDownload').waitFor();
+    assert.match(await page.locator('#updateDownload').innerText(),/المختصر/);
     assert.equal(await page.locator('#updateDialog li b').count(),0);
     assert.equal(await page.locator('#updateDialog li').textContent(),next.notes[0]);
     const automatic=page.locator('#automaticUpdates');
@@ -699,7 +701,7 @@ async function verifyBundledUpdate(browser){
     await page.locator('#updateWifiOnly').check();
     await page.tap('#updateDownload');
     assert.deepEqual(await page.evaluate(()=>window.testCalls),[
-      {version:next.version,build:next.build,bytes:next.bytes,sha256:next.sha256,wifiOnly:true,alerts:true}
+      {version:next.version,build:next.build,bytes:next.bytes,sha256:next.sha256,delta:next.delta,wifiOnly:true,alerts:true}
     ]);
     await page.locator('#updateBackground').waitFor();
     assert(await page.locator('#updateDialog progress').evaluate(n=>n.position>.49&&n.position<=.5));
@@ -746,7 +748,21 @@ async function verifyBundledUpdate(browser){
     await page.locator('#lessonStart').waitFor();
     await waitForPage(page,()=>!history.state.layers);
     assert.deepEqual(errors,[]);
-    console.log('Bundled update, inert release text, background download, Back and exit passed');
+    // On metered networks a compact failure must require a second explicit action.
+    await page.goBack();
+    await waitForPage(page,()=>document.body.dataset.view==='home');
+    await page.evaluate(job=>{
+      window.testJob={state:'failed',build:job.build,version:job.version,total:job.bytes,compact:false};
+      window.dispatchEvent(new Event('tariq-open-updates'));
+    },next);
+    await page.locator('#updateDownload').waitFor();
+    assert.match(await page.innerText('#updateDownload'),/الحزمة الكاملة/);
+    await page.uncheck('#updateWifiOnly');
+    await page.tap('#updateDownload');
+    const retry=await page.evaluate(()=>window.testCalls.at(-1));
+    assert.equal(retry.wifiOnly,false);
+    assert.equal(retry.delta,undefined);
+    console.log('Compact and full updates, inert release text, background download, Back and exit passed');
   }finally{await page.close();}
 }
 

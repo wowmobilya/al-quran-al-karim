@@ -30,6 +30,9 @@ public final class UpdatePackage extends ContentProvider {
     private static final String NAME = "Tariq-Al-Deen.apk";
     private static Uri shared;
     private static long expires;
+    static final class HashMismatch extends SecurityException {
+        private static final long serialVersionUID = 1L;
+    }
 
     static File file(Context c) {
         return new File(c.getFilesDir(), "verified-update.apk");
@@ -68,7 +71,7 @@ public final class UpdatePackage extends ContentProvider {
             int n;
             while ((n = input.read(buffer)) != -1) digest.update(buffer, 0, n);
         }
-        if (!hex(digest.digest()).equalsIgnoreCase(sha256)) throw new SecurityException("APK SHA-256");
+        if (!hex(digest.digest()).equalsIgnoreCase(sha256)) throw new HashMismatch();
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageManager pm = c.getPackageManager();
         PackageInfo local = pm.getPackageInfo(c.getPackageName(), flags);
