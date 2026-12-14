@@ -1,0 +1,174 @@
+"""Build the independent Tilawa Live APK using the reader's verified toolchain.
+
+Run node live/build.cjs, then python live/build_android.py from the repo.
+Keep apk-private/ outside Git, next to the checkout. Pass --unsigned to build
+without release credentials.
+"""
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
+
+LIVE = Path(__file__).resolve().parent
+ROOT = LIVE.parent
+WORK = ROOT.parent
+RELEASE = json.loads((LIVE / 'src' / 'release.json').read_text(encoding='utf-8'))
+VERSION, BUILD = RELEASE['version'], RELEASE['build']
+if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', VERSION) or type(BUILD) is not int or BUILD < 1:
+    raise ValueError('Invalid live release version or build')
+PACKAGE = 'com.wowmobilya.tilawalive'
+PUBLIC = 'https://wowmobilya.github.io/al-quran-al-karim/live/'
+ENDPOINTS = {
+    'Reader.java': ('quran.html',),
+    'UpdateCheck.java': ('version.json',),
+    'Updates.java': ('downloads/Tariq-Al-Deen.apk?v=', 'downloads/Tariq-Al-Deen.delta?v='),
+}
+SOURCES = ('AndroidManifest.xml', 'Reader.java', 'Updates.java', 'UpdateCheck.java',
+           'UpdateSlice.java', 'UpdatePackage.java')
+
+
+def once(text, before, after):
+    if text.count(before) != 1:
+        raise ValueError('Review changed Android source at: ' + before)
+    return text.replace(before, after)
+
+
+def brand(text):
+    return (text.replace('com.wowmobilya.tariqaldeen', PACKAGE)
+            .replace('/al-quran-al-karim/', '/al-quran-al-karim/live/')
+            .replace('طريق الدين', 'تلاوة لايف'))
+
+
+def manifest(text):
+    text = once(text, 'android:icon="@drawable/icon"', 'android:icon="@mipmap/tilawa"')
+    old = re.search(r'android:versionCode="[0-9]+" android:versionName="[^"]+"', text)
+    if not old:
+        raise ValueError('Missing Android version')
+    text = once(text, old[0], f'android:versionCode="{BUILD}" android:versionName="{VERSION}"')
+    text = ''.join(line for line in text.splitlines(True)
+                   if 'ACCESS_COARSE_LOCATION' not in line and 'android.hardware.location' not in line)
+    if ('LOCATION' in text or f'android:authorities="{PACKAGE}.update"' not in text
+            or 'android:path="/al-quran-al-karim/live/quran.html"' not in text):
+        raise ValueError('Check live permissions, update authority and invitation URL')
+    return text
+
+
+def reader(text):
+    text = text.replace('0xfffafcfb', '0xfff4faf8')
+    text = once(text, 'root.setBackgroundColor(0xff114b46);',
+                'root.setBackgroundColor(night ? 0xff102522 : 0xff09746e);')
+    # The standalone app has no prayer-time location feature.
+    text = once(text, 'setGeolocationEnabled(true)', 'setGeolocationEnabled(false)')
+    start = text.index('        @Override public void onGeolocationPermissionsShowPrompt(')
+    end = text.index('        @Override public boolean onShowFileChooser(', start)
+    text = text[:start] + text[end:]
+    text = once(text, ' LOCATION = 2,', '')
+    text = ''.join(line for line in text.splitlines(True) if not any(
+        part in line for part in ('GeolocationPermissions.Callback', 'String locationOrigin;',
+                                  'location = null;', 'geo.invoke(')))
+    if 'ACCESS_COARSE_LOCATION' in text or 'GeolocationPermissions' in text:
+        raise ValueError('Check location permission callbacks')
+
+    # Do not let a launch URL or page bootstrap trigger a runtime permission
+    # sheet. The bundled document still binds each request to its own control.
+    text = once(text, '    private boolean resumed;', '''    private boolean resumed, interacted;
+    @Override public void onUserInteraction() {
+        super.onUserInteraction();
+        if (resumed && pageReady) interacted = true;
+    }''')
+    text = once(text, '                pageReady = false;', '''                pageReady = false;
+                interacted = false;''')
+    for line in ('            waitingLiveGrant = true;', '            pending = UPDATE_ALERT;'):
+        text = once(text, line, '            if (!interacted) return "denied";\n' + line)
+    # Only the active live room may capture media. Check again after returning
+    # from the system permission dialog, in case the room closed meanwhile.
+    text = once(text, '!trusted() || !local(request.getOrigin())',
+                '!interacted || !liveDocument() || !local(request.getOrigin())')
+    text = once(text, 'grant && !resources.isEmpty()', 'grant && liveDocument() && !resources.isEmpty()')
+    text = once(text, '                pageReady = true;', '''                pageReady = true;
+                view.evaluateJavascript("window.dispatchEvent(new Event('tilawa-ready'))", null);''')
+
+    # The reader's seven masks belong to its logo. Animate the live mark as one
+    # layer, retaining the same tiled backdrop, dark mode and reduced motion.
+    # BitmapFactory needs the source PNG, not the adaptive launcher's XML.
+    text = once(text, 'context.getApplicationInfo().icon, options',
+                'getResources().getIdentifier("icon", "drawable", context.getPackageName()), options')
+    start = text.index('            logo.setAlpha(255);')
+    end = text.index('            c.drawRoundRect(0,0,512,512,133,133,logo);', start)
+    text = once(text, 'c.drawRoundRect(0,0,512,512,133,133,logo);', 'c.drawRect(0,0,512,512,logo);')
+    text = text[:start] + '''            if (t < 1f) {
+                float zoom = .92f + .08f * phase(t);
+                c.scale(zoom, zoom, 256, 256);
+                postInvalidateOnAnimation();
+            }
+''' + text[end:]
+    return once(text, ' / 1100f', ' / 420f')
+
+
+def build(args):
+    spec = importlib.util.spec_from_file_location('reader_builder', ROOT / 'android' / 'build.py')
+    core = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(core)
+    # The shared builder stages the PNG immediately before aapt2 compile.
+    # Overlay the live-only adaptive launcher in that isolated directory.
+    run = core.run
+
+    def with_launcher(*cmd):
+        if cmd[1:3] == ('compile', '--dir') and Path(cmd[0]).name == 'aapt2.exe':
+            shutil.copytree(LIVE / 'android' / 'res', cmd[3], dirs_exist_ok=True)
+        run(*cmd)
+
+    core.run = with_launcher
+    core.private_folder(args.output.parent)
+    core.private_folder(args.private_dir)
+    config = args.private_dir / 'toolchain.json'
+    paths = json.loads(config.read_text(encoding='utf-8')) if config.is_file() else {}
+    for tool, variable in [('jdk', 'JAVA_HOME'), ('sdk', 'ANDROID_HOME')]:
+        value = getattr(args, tool) or paths.get(tool) or os.getenv(variable)
+        if not value:
+            raise SystemExit(f'Specify --{tool} or {variable}.')
+        setattr(args, tool, Path(value))
+
+    with TemporaryDirectory(prefix='tilawa-', dir=WORK) as folder:
+        temp = Path(folder)
+        # Derive the original Ottoman strip from the original document, without
+        # bundling the full reader in this app or changing any shared file.
+        art = temp / 'OpeningArt.java'
+        core.launch_geometry(art)
+        art.write_text(brand(art.read_text(encoding='ascii')), encoding='ascii')
+        core.launch_geometry = lambda dest: shutil.copyfile(art, dest)
+        for name in SOURCES:
+            text = brand((core.SOURCE / name).read_text(encoding='utf-8'))
+            if name == 'AndroidManifest.xml':
+                text = manifest(text)
+            elif name == 'Reader.java':
+                text = reader(text)
+            for endpoint in ENDPOINTS.get(name, ()):
+                if f'"{PUBLIC}{endpoint}"' not in text:
+                    raise ValueError(f'Review live URL in {name}: {endpoint}')
+            (temp / name).write_text(text, encoding='utf-8')
+        for name in core.WEB_FILES:
+            origin = ROOT if name.startswith('asr/') or name in ('mosques.webp', 'interiors.webp') else LIVE
+            (temp / name).parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(origin / name, temp / name)
+        core.WEB = core.SOURCE = temp
+        core.build(args)
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--jdk', type=Path)
+    cli.add_argument('--sdk', type=Path)
+    cli.add_argument('--private-dir', type=Path, default=WORK / 'apk-private')
+    cli.add_argument('--unsigned', action='store_true')
+    cli.add_argument('--output', type=Path)
+    args = cli.parse_args()
+    suffix = '-unsigned' if args.unsigned else ''
+    args.output = args.output or WORK.parent / 'outputs' / f'Tilawa-Live-{VERSION}{suffix}.apk'
+    if args.output.suffix.lower() != '.apk' or args.output.is_symlink():
+        cli.error('Output must be a regular .apk path outside Git.')
+    build(args)

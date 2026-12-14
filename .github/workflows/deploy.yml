@@ -101,6 +101,9 @@ jobs:
               assert (public/name).is_file(), f"Missing file {name}"
           PY
           touch public/.nojekyll
+          node live/build.cjs
+          git diff --exit-code --stat -- live/quran.html live/sw.js
+          python3 live/prepare.py --publish
       - name: Validate reconstruction and rejection of damaged downloads
         run: |
           javac -d "$RUNNER_TEMP" android/UpdateSlice.java scripts/CheckUpdateSlice.java

@@ -1,0 +1,72 @@
+// Standalone distribution. Extract the maintained classroom engine only.
+// Source ranges are pinned to the reviewed edition. Fail if it changes.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r/g,'');
+const digest=(str,enc='hex')=>crypto.createHash('sha256').update(str).digest(enc);
+const original=read('../quran.html'),lines=original.split('\n');
+assert(digest(original).startsWith('9414f8b190'),'Recheck classroom source ranges after upstream changes');
+const range=(a,b)=>lines.slice(a-1,b).join('\n');
+const save=(file,str)=>fs.writeFileSync(path.join(__dirname,file),str.replace(/[ \t]+$/gm,'').trimEnd()+'\n');
+const tags=[8222,8228,8229].map(n=>range(n,n).trim());
+const checks=JSON.parse(range(8224,8224).split('json">')[1].split('</script>')[0]).hashes;
+const hashes={};
+for(const tag of tags){
+  const [,id,body]=tag.match(/id="([^"]+)" type="application\/json">(.*)<\/script>/);
+  assert.equal(digest(body),checks[id]);hashes[id]=checks[id];
+}
+const toc=range(7851,7923);
+const fonts=[range(547,547).match(/@font-face\s*{[^}]+}/)[0],range(2731,2732)].join('\n');
+const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css')].join('\n');
+let live=range(18698,22950)+'\n'+range(23131,24962);
+function change(from,to){
+  assert.equal(live.split(from).length,2,from.slice(0,80));
+  live=live.replace(from,()=>to);
+}
+// The feed replaces the old nested directory. Keys and media vault are scoped
+// separately; protocol identifiers are unchanged for cross-app invitations.
+live=live.slice(0,live.indexOf('finder=publicSearch({'))+
+  'finder={panel:{hidden:true},sync(){},close(){}};'+live.slice(live.indexOf('c.addEventListener("submit"',live.indexOf('finder=publicSearch({')));
+live=live.slice(0,live.indexOf('    rooms(){'))+
+  '    rooms:showFeed,manage(id){return K(true,id)},'+live.slice(live.indexOf('invite(t,n){if(h)return;'));
+change('if(!finder.panel.hidden){finder.query.focus();return}','');
+change('if(!finder.panel.hidden)finder.query.focus();else if','if');
+change('const e=$("noorBack");if(e)e.click();else A.setView("home")','showFeed()');
+change('()=>$("openHelp")?.click()','()=>settings.showModal()');
+change('if(a&&A.getState().view==="live"){(m?S:T).focus({preventScroll:true});e.scrollTop=main.scrollTop=0}', 'if(a&&!o)showFeed();else if(a)(m?S:T).focus({preventScroll:true})');
+change('document.body.classList.add("live-connected");','document.body.classList.add("live-connected");roomOpened();');
+live=live.replaceAll('طريق الدين','تلاوة لايف').replaceAll('tariq-live-vault','tilawa-live-vault').replaceAll('tariq.recurring.v1','tilawa.recurring.v1').replaceAll('tariq.live.sizes.v1','tilawa.live.sizes.v1')
+  .replace('يمكنك قراءة المصحف دون اتصال.','ستتمكّن من الدخول عند عودة الاتصال.')
+  .replace('نزّل حزمة الصوت من «تعرّف على السورة» ثم أعد فتح التطبيق.','جهّز حزمة التتبّع من إعدادات تلاوة لايف.')
+  .replace('نزّل حزمة تمييز الصوت من قسم التسميع أولًا.','جهّز حزمة التتبّع من إعدادات تلاوة لايف.');
+const updates=(range(24963,24967)+'\nconst current='+read('src/release.json')+';\n'+range(24978,25255))
+ .replaceAll('طريق الدين','تلاوة لايف')
+ .replace(/A\.audio\.paused&&\(view===.*?;/,'!openLesson.layer()&&(manual||!feed.hidden);')
+ .replace(/    const item=button\('reference-drawer-item'[\s\S]*?\.append\(item\);/,"    $('tlUpdates').onclick=()=>{settings.close();openManual()};")
+ .replace("    A.audio.addEventListener('pause',checkSoon);",'');
+const models=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
+const modelHashes=Object.fromEntries(models.map(n=>[n,digest(fs.readFileSync(path.join(__dirname,'../asr',n)))]));
+live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'const logo=$("referenceSplashLogo").cloneNode();logo.removeAttribute("id");logo.src="./icon-512.png";const seal=el("div","tl-seal");seal.append(logo);decorateEmblem(seal);k.append(seal);');
+live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','اكتب اسمًا لحفظ قناتك على هذا الجهاز. تبقى خاصة حتى تفعّل الظهور العام أثناء البث. مسح بيانات التطبيق يفقدك إدارتها.');
+live=live.replace('"Tariq-"+e.date','"Tilawa-"+e.date');
+live=require('./src/tracking.cjs')(live,read('src/cursor.js'));
+const js=[
+  '(async function tilawa(){"use strict";',
+  'const modelHashes='+JSON.stringify(modelHashes)+';',
+  'const checks='+JSON.stringify(hashes)+';',
+  range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
+  range(18593,18625),read('src/core.js'),live,updates,read('src/channels.js'),read('src/feed.js'),read('src/rehearsal.js'),
+  '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
+].join('\n').replace(/[ \t]+$/gm,'');
+new Function(js);
+const csp=range(5,5).replace(/script-src [^;]+;/,"script-src 'sha256-"+digest(js,'base64')+"';")
+ .replace('/al-quran-al-karim/version.json','/al-quran-al-karim/live/version.json')
+ .replace(' https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com','');
+const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="utf-8">',csp,range(6,7),
+ '<title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">',
+ '<style>',css,'</style></head><body class="reference-interface theme-light" data-view="live">',
+ toc,read('src/view.html'),...tags,'<script>'+js+'</script></body></html>'].join('\n');
+assert(!/id="(?:homePane|readPane|voicePane|listenPane|toolsPane|homeTab|libraryDialog)"/.test(html));
+save('quran.html',html);
+const sw=read('../sw.js').replace('al-quran-karim:', 'tilawa-live:').replace(/const version=prefix\+'[a-f0-9]+';/,"const version=prefix+'"+digest(html).slice(0,16)+"';");
+save('sw.js',sw);
+console.log('Standalone classroom',Buffer.byteLength(html),'bytes',digest(html).slice(0,10));

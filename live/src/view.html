@@ -1,0 +1,69 @@
+<div hidden><img id="referenceSplashLogo" src="./icon-192.png" alt=""></div>
+<main id="mainContent"><section id="livePane" hidden aria-label="حلقة التلاوة"></section></main>
+<section id="tlFeed" aria-label="تلاوة لايف">
+  <header class="tl-head">
+    <strong><svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>تلاوة<span>لايف</span></strong>
+    <button id="tlSearch" aria-label="بحث عن حلقة" aria-controls="tlFilter" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button>
+    <button id="tlOptions" aria-label="الإعدادات"><svg class="icon"><use href="#i-settings"/></svg></button>
+  </header>
+  <div id="tlFilter" hidden>
+    <input type="search" placeholder="ابحث باسم الحلقة" id="tlQuery" aria-label="اسم الحلقة" maxlength="80" autocomplete="off">
+    <button id="tlClear" aria-label="إغلاق البحث"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="tlRail" tabindex="0" role="region" aria-label="اسحب للأعلى أو للأسفل لتصفّح الحلقات">
+    <article class="tl-slide"><img src="icon-512.png" alt="" width="160" height="160"><p>جارٍ تجهيز الحلقات…</p></article>
+  </div>
+  <section id="tlCatalog" hidden aria-labelledby="tlChannelTitle">
+    <div class="tl-directory">
+      <div class="tl-channel-head">
+        <h1 id="tlChannelTitle">قنوات التلاوة</h1>
+        <button id="tlNewChannel"><svg class="icon"><use href="#i-radio"/></svg>إنشاء قناة</button>
+      </div>
+      <div class="tl-filters">
+        <button id="tlEvery" aria-pressed="true">كل القنوات</button>
+        <button id="tlFollowing" aria-pressed="false">أتابعها</button>
+        <button id="tlOnAir" aria-pressed="false">مباشر الآن</button>
+      </div>
+      <p id="tlChannelStatus" role="status"></p>
+      <div id="tlList"></div>
+    </div>
+  </section>
+  <div id="tlSteps" hidden><button id="tlPrev" aria-label="الحلقة السابقة">↑</button><bdi id="tlStep"></bdi><button id="tlNext" aria-label="الحلقة التالية">↓</button></div>
+  <nav class="tl-nav" aria-label="الحلقات">
+    <button id="tlAll" aria-pressed="true"><svg class="icon"><use href="#i-radio"/></svg>البثوث</button>
+    <button id="tlChannels" aria-pressed="false"><svg class="icon"><use href="#i-layers"/></svg>القنوات</button>
+    <button id="tlSaved" aria-pressed="false"><svg class="icon"><use href="#i-bookmark"/></svg>حلقاتي</button>
+    <button id="tlJoin"><svg class="icon"><use href="#i-headphones"/></svg>بدعوة</button>
+    <button id="tlHost"><svg class="icon" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>إنشاء</button>
+  </nav>
+</section>
+<dialog id="tlSettings" aria-labelledby="tlSettingsLabel">
+  <div class="dialog-header"><h2 id="tlSettingsLabel">الإعدادات</h2><button id="tlClose" aria-label="إغلاق"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="dialog-body">
+    <label><input type="checkbox" id="tlNight">الوضع الليلي</label>
+    <label><input type="checkbox" id="tlAuto">عرض الحلقات العامة عند الفتح</label>
+    <small>يتّصل جهازك بدليل الحلقات وقد يظهر عنوان شبكتك لمُضيف الدليل.</small>
+    <h3>التسميع في الحلقة</h3>
+    <p>يرفع الطالب يده، ثم يختاره المعلّم للتلاوة ويشغّل التتبّع. لأفضل نتيجة استخدم ميكروفونًا قريبًا. قد يخطئ التتبّع عند تداخل الأصوات.</p>
+    <button id="tlPack" class="tl-action">تنزيل حزمة التتبّع</button><small id="tlPackNote" role="status"></small>
+    <button id="tlTry"><svg class="icon"><use href="#i-wave"/></svg>جرّب التسميع قبل البث</button>
+    <button id="tlUpdates"><svg class="icon"><use href="#i-download"/></svg>التحديثات والتطبيق</button>
+    <small>نص المصحف من <a href="https://tanzil.net/" target="_blank" rel="noopener noreferrer">مشروع تنزيل</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a></small>
+  </div>
+</dialog>
+<dialog id="tlCheck" aria-labelledby="tlCheckLabel">
+  <div class="dialog-header"><h2 id="tlCheckLabel">تجربة قبل البث</h2><button id="tlCheckClose" aria-label="إغلاق التجربة"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="dialog-body">
+    <div class="tl-selects"><select id="tlCheckSurah" aria-label="السورة"></select><select id="tlCheckAyah" aria-label="الآية"></select></div>
+    <div id="tlPassage" lang="ar" dir="rtl"></div>
+    <p id="tlCheckStatus" role="status"></p>
+    <button id="tlCheckStart" class="tl-action">تشغيل الميكروفون للتجربة</button>
+  </div>
+</dialog>
+<dialog id="tlExit" aria-labelledby="tlExitLabel">
+  <img src="icon-192.png" width="100" height="100" alt="">
+  <h2 id="tlExitLabel">الخروج من تلاوة لايف؟</h2>
+  <div class="dialog-footer"><button class="tl-action" id="tlStay">بقاء</button><button id="tlLeave">خروج</button></div>
+</dialog>
+<p id="tlNotice" hidden role="status"></p>
+<p id="tlError" role="alert" hidden>تعذّر تجهيز الحلقات. تأكّد من اكتمال التنزيل وافتح التطبيق مجددًا.</p>

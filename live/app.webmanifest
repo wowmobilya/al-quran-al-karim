@@ -1,0 +1,20 @@
+{
+  "name": "تلاوة لايف",
+  "short_name": "تلاوة لايف",
+  "description": "حلقات القرآن المباشرة للتلاوة والتسميع مع المعلّم.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./quran.html",
+  "start_url": "./quran.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4faf8",
+  "theme_color": "#09746e",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "shortcuts": [
+    { "name": "إنشاء حلقة", "url": "./quran.html#host" }
+  ]
+}
