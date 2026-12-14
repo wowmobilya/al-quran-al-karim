@@ -1,0 +1,83 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+const {chromium,webkit}=require('playwright');
+const {readFileSync}=require('node:fs');
+const path=require('node:path');
+const source=name=>readFileSync(path.join(__dirname,'src',name),'utf8');
+const fields=['audioSent','audioReceived','videoSent','videoReceived','seconds','videoSeconds'];
+async function verify({url,options}){
+  assert.equal(url,'https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter');
+  assert.equal(options.credentials,'omit');assert.equal(options.referrerPolicy,'no-referrer');
+  assert.equal(options.redirect,'error');assert.equal(options.method,'POST');
+  assert.deepEqual(options.headers,{'Content-Type':'application/json'});
+  const data=JSON.parse(options.body);
+  assert.deepEqual(Object.keys(data).sort(),['session',...fields,'pub','sig'].sort());
+  assert.match(data.session,/^[0-9a-f-]{36}$/);
+  assert(fields.every(key=>Number.isSafeInteger(data[key])&&data[key]>=0));
+  assert(data.seconds>0&&data.videoSeconds<=data.seconds);
+  const key=await webcrypto.subtle.importKey('raw',Buffer.from(data.pub,'base64'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  const payload=JSON.stringify([data.session,...fields.map(field=>data[field])]);
+  assert(await webcrypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(data.sig,'base64'),Buffer.from(payload)));
+  return data;
+}
+for(const engine of [chromium,webkit])test('host usage is local until consent, signed, cancellable and scoped to one room '+engine.name(),async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  const p=await browser.newPage({hasTouch:true,viewport:{width:320,height:640},serviceWorkers:'block'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(4000);
+  await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:'<!DOCTYPE html><html lang="ar" dir="rtl"><main></main></html>'}):r.abort());
+  await p.clock.install();
+  await p.goto('https://meter.fixture.test/');
+  await p.addStyleTag({content:source('base.css')+source('meter-session.css')});
+  await p.addScriptTag({content:source('live-meter.js')+'\n'+source('meter-session.js')});
+  await p.evaluate(()=>{
+    window.el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';n.textContent=text||'';return n;};
+    window.sent=[];window.hits=0;window.count=60000;
+    window.fetch=async(url,options)=>{sent.push({url,options:{...options,signal:undefined}});return {ok:true};};
+    window.pc=Object.assign(new EventTarget(),{connectionState:'connected',getStats:async()=>{
+      hits++;
+      return [{type:'outbound-rtp',kind:'audio',bytesSent:count,ssrc:1},{type:'inbound-rtp',kind:'video',bytesReceived:count*2,ssrc:2}];
+    }});
+    window.mount=()=>startMeterSession(document.querySelector('main'),()=>[pc,pc]);
+    window.live=mount();live.wake();
+  });
+  const read=()=>p.evaluate(()=>sent);
+  const tick=async()=>{await p.evaluate(()=>{count+=500;});await p.clock.fastForward(5100);};
+  const ready=()=>p.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('بانتظار')&&window.hits>window.before);
+  const toggle=p.locator('input');
+  await p.locator('summary').tap();
+  assert.equal(await toggle.isChecked(),false);
+  await tick();await tick();assert.equal((await read()).length,0);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  async function optIn(){
+    await p.evaluate(()=>{window.before=hits+1;});await toggle.check();await ready();
+  }
+  await optIn();await tick();assert.equal((await read()).length,0);await tick();
+  await p.waitForFunction(()=>sent.length===1);
+  const first=await verify((await read())[0]);
+  assert.equal(first.audioSent,1000);assert.equal(first.videoReceived,2000);
+  for(let i=0;i<11;i++)await tick();
+  assert.equal((await read()).length,1);await tick();
+  await p.waitForFunction(()=>sent.length===2);
+  const next=await verify((await read())[1]);
+  assert.equal(next.session,first.session);assert.equal(next.pub,first.pub);assert.equal(next.audioSent,7000);
+  await toggle.uncheck();await tick();await p.clock.fastForward(62000);
+  assert.equal((await read()).length,2);
+  await optIn();await tick();
+  await p.evaluate(()=>{live.stop();live.stop();});
+  await p.waitForFunction(()=>sent.length===3);
+  const last=await verify((await read())[2]);
+  assert.notEqual(last.session,first.session);assert.notEqual(last.pub,first.pub);
+  assert.equal(last.audioSent,500);assert.equal((await read())[2].options.keepalive,true);
+  const hits=await p.evaluate(()=>window.hits);
+  await p.clock.fastForward(120000);
+  assert.equal(await p.evaluate(()=>window.hits),hits);
+  await p.evaluate(()=>{window.live=mount();live.wake();});
+  assert.equal(await toggle.isChecked(),false);
+  await p.evaluate(()=>{pc.connectionState='closed';pc.dispatchEvent(new Event('connectionstatechange'));});
+  const closed=await p.evaluate(()=>window.hits);await p.clock.fastForward(120000);
+  assert.equal(await p.evaluate(()=>window.hits),closed);
+  await p.evaluate(()=>live.stop());
+  assert.equal((await read()).length,3);assert.deepEqual(errors,[]);
+});

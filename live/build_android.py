@@ -60,7 +60,8 @@ def manifest(text):
 def reader(text):
     text = once(text, 'case "wowmobilya.github.io":',
                 'case "sldthbnigivpsqixccah.supabase.co":\n'
-                '                return "/functions/v1/tilawa-directory".equals(uri.getEncodedPath());\n'
+                '                return "/functions/v1/tilawa-directory".equals(uri.getEncodedPath())\n'
+                '                    || "/functions/v1/tilawa-meter".equals(uri.getEncodedPath());\n'
                 '            case "wowmobilya.github.io":')
     scenes = ['room-' + str(n) + '.webp' for n in [*range(1,9), 'previews']]
     text = once(text, 'case "interiors.webp": case "mosques.webp":', ' '.join('case "' + f + '":' for f in scenes))

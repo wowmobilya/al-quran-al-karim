@@ -88,6 +88,18 @@ live=require('./src/rewards.cjs')(live);
 live=require('./src/camera.cjs')(live);
 live=require('./src/seats.cjs')(live);
 live=require('./src/studio.cjs')(live);
+// Only host media links: the single reader, relayed copies and group feeds.
+// Never inspect the signaling channel, room token or participant records.
+change('const feeds=new Map(),receivers=new Map(),senders=new Map();',
+  'let usageMeter;const feeds=new Map(),receivers=new Map(),senders=new Map();');
+change('if(e){T=true;clearTimeout(j);g.set(x,',`if(e){T=true;clearTimeout(j);
+  usageMeter=startMeterSession(document.getElementById("lessonSizesPanel"),()=>
+    [q,...y.values(),...senders.values(),...receivers.values()].map(call=>call?.peerConnection));
+  g.set(x,`);
+change('function watchLink(call,done){','function watchLink(call,done){usageMeter?.wake();');
+change('y.set(t,n);const r=()=>','y.set(t,n);usageMeter?.wake();const r=()=>');
+change('try{t.answer()}catch{ce(t)}','try{t.answer();usageMeter?.wake()}catch{ce(t)}');
+change('function re(e){if(S)return;if(x===k&&T)', 'function re(e){if(S)return;usageMeter?.stop();if(x===k&&T)');
 assert(!/\b(?:interiors|mosques)\.webp|loadAtlas|sceneMode!==16/.test(css+live));
 const layout=JSON.parse(read('src/madinah.json'));
 // Ship a curated set inline: the install and offline paths use identical art.
@@ -100,6 +112,7 @@ emojis.cheer='data:image/webp;base64,'+picture('thumbs-up.webp');
 assert.equal(layout.length,604);
 const js=[
   '(async function tilawa(){"use strict";',
+  read('src/live-meter.js'),read('src/meter-session.js'),
   'const madinah='+JSON.stringify(layout)+';',
   'const modelHashes='+JSON.stringify(modelHashes)+';',
   'const modelSizes='+JSON.stringify(modelSizes)+';',
@@ -112,12 +125,12 @@ const js=[
 ].join('\n').replace(/[ \t]+$/gm,'');
 new Function(js);
 const csp=range(5,5).replace(/script-src [^;]+;/,"script-src 'sha256-"+digest(js,'base64')+"';")
- .replace("connect-src 'self'","connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory")
+ .replace("connect-src 'self'","connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter")
  .replace('/al-quran-al-karim/version.json','/al-quran-al-karim/live/version.json')
  .replace(' https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com','');
 const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="utf-8">',csp,range(6,7),
  '<title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">',
- '<style>',css,'</style></head><body class="reference-interface theme-light" data-view="live">',
+ '<style>',css,read('src/meter-session.css'),'</style></head><body class="reference-interface theme-light" data-view="live">',
  toc,read('src/view.html'),...tags,'<script>'+js+'</script>',
  '<!-- Google Noto Emoji · 3D PNG · Copyright Google LLC · Apache 2.0',
  read('src/emoji/Apache-2.0.txt'),read('src/emoji/animated.json'),read('src/emoji/CC-BY-4.0.txt'),'--></body></html>'].join('\n');

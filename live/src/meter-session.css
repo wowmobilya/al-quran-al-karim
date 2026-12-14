@@ -1,0 +1,7 @@
+.tl-meter{grid-column:1/-1;min-inline-size:0;margin-block:10px;border:1px solid var(--td-line);border-radius:16px;padding:0 12px;color:var(--td-ink);background:var(--td-paper);overflow-wrap:anywhere}
+.tl-meter summary,.tl-meter label{min-block-size:46px;cursor:pointer;padding-block:10px;font-size:13px;font-weight:700}
+.tl-meter label{display:flex;align-items:center;gap:10px}
+.tl-meter input[type=checkbox]{inline-size:22px;block-size:22px;flex:none}
+.tl-meter p{font-size:12px;line-height:1.9;padding-block:5px}
+.tl-meter p:first-of-type{white-space:pre-line;font-variant-numeric:tabular-nums;background:var(--td-soft);border-radius:12px;padding:10px}
+.tl-meter p:empty{display:none}
