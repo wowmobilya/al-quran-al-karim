@@ -16,6 +16,11 @@ const endpoint='https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-dir
     await p.routeWebSocket('**/*',ws=>ws.close());
     await p.route('**/*',async r=>{
       const req=r.request(),url=req.url();
+      if(url===endpoint.replace('tilawa-directory','tilawa-rooms')){
+        const {action}=req.postDataJSON();
+        assert(['register','delete'].includes(action));
+        return r.fulfill({headers:{'access-control-allow-origin':new URL(base).origin},json:{status:'ok'}});
+      }
       if(url===endpoint){
         const headers={'access-control-allow-origin':new URL(base).origin};
         if(req.method()==='GET'){
@@ -56,6 +61,7 @@ const endpoint='https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-dir
     await student.waitForSelector('#tlList .tl-follow');
     assert.equal(await student.locator('#tlList .tl-watch,.tlListing').count(),0);
     assert.equal(await student.locator('#tlList h2').textContent(),'قناة مصحف المدينة');
+    assert.equal(await student.locator('#tlList .tlAsk').count(),1);
     await student.context().setOffline(true);await student.reload();
     await student.waitForSelector('#tlList .tl-follow');
     await student.tap('#tlOnAir');assert.equal(await student.locator('#tlList h2').count(),0);

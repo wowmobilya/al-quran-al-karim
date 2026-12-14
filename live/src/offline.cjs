@@ -11,14 +11,14 @@ function render(base,read=name=>fs.readFileSync(path.join(root,name))){
   const build=JSON.parse(read('src/release.json')).build;
   const worker=sha(read('asr/recognize.js'));
   if(!Number.isSafeInteger(build)||!base.includes('const prefix=\'tilawa-live:\'')||
-    !base.includes("integrity:'sha256-"+worker+"'"))throw Error('Review Tilawa scope / speech integrity');
+    !base.includes("integrity:'sha256-"+sha(fs.readFileSync(path.join(root,'../asr/recognize.js')))+"'"))throw Error('Review Tilawa scope / speech integrity');
   const assetsStart=base.indexOf('const assets='),activate=base.indexOf("self.addEventListener('activate'"),
     fetchStart=base.indexOf("self.addEventListener('fetch'"),shellFetch=base.indexOf('  if(!assets.includes(key))return;'),
     notice=base.indexOf('// Only return to an open session.');
   const marks=[0,assetsStart,activate,fetchStart,shellFetch,notice];
   if(marks.some((n,i)=>i&&n<=marks[i-1]))throw Error('Review upstream cache boundaries');
   // A separate staging cache makes a failed update harmless to an active worker.
-  const version=crypto.createHash('sha256').update(JSON.stringify([base,hashes,build,render.toString().replace(/\r/g,'')])).digest('hex').slice(0,24);
+  const version=crypto.createHash('sha256').update(JSON.stringify([base,hashes,build,worker,render.toString().replace(/\r/g,'')])).digest('hex').slice(0,24);
   const before=base.slice(0,assetsStart).replace(/const version=prefix\+'[a-f0-9]+';/,"const version=prefix+'"+version+"';");
   if(!before.includes(version))throw Error('Unexpected upstream cache version');
   return before+'const sums='+JSON.stringify(hashes)+',release='+build+',speechHash='+JSON.stringify(worker)+';\n'+String.raw`

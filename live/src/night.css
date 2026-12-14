@@ -1,0 +1,50 @@
+/* The app toggles dawn-dark independently of the OS. Keep its shared
+   surface, state and contrast tokens in sync, including native controls. */
+html.dawn-dark,body.reference-interface:not(.theme-light){
+  color-scheme:dark;
+  --dawn-ivory:#101114;--dawn-ink:#f5f5f6;--dawn-gold:#dfc596;
+  --leaf:#1d1c1b;--leaf-ink:#fff8e9;--leaf-green:#f0d7a2;--leaf-frame:#9a8157
+}
+body.reference-interface[data-view]:not(.theme-light){
+  --td-paper:#191a1e;--td-faint:#222328;--td-line:#35363d;--td-field:#4a4c55;
+  --td-ink:#f6f6f7;--td-muted:#bcbdc6;--td-soft:#2a2b31;
+  --td-primary:#246c68;--td-accent:#a4dcd4;--td-ring:#88e1d4;
+  --td-shadow:0 5px 18px #0002;--td-danger-soft:#46262e;--td-danger:#ffb5be;
+  --accent-rgb:36,108,104;
+  --night-action:#f2f2f4;--night-label:#191a1e
+}
+.dawn-dark body:not(.theme-light) #tlFeed{
+  --tl-wash:#23242a;--tl-bg:var(--dawn-ivory);--tl-pulse:#bdbec8
+}
+.dawn-dark #tlFeed::after{filter:grayscale(1)}
+.dawn-dark .tl-head button,.dawn-dark .tl-head #tlRead span{color:var(--td-ink)}
+.dawn-dark .tl-art::before{box-shadow:0 0 0 10px #ffffff1a,inset 0 0 0 28px #ffffff40}
+.dawn-dark .tl-art img{filter:drop-shadow(0 8px 12px #0003)}
+.dawn-dark .tl-nav{background:#141518}
+.dawn-dark .tl-nav button[aria-pressed=true]{background:var(--td-soft);color:var(--td-ink)}
+.dawn-dark .tl-caption .tl-action:not(.tl-local),.dawn-dark .tl-nav #tlHost,
+.dawn-dark .tl-channel .tl-watch,.dawn-dark #tlCheckStart:not(.tl-local),
+.dawn-dark body[data-view=live] #livePane .live-actions .primary-button{
+  color:var(--night-label);background:var(--night-action);box-shadow:0 4px 18px #0002
+}
+.dawn-dark .tl-monogram{background:linear-gradient(145deg,#46474f,#292a30);color:var(--td-ink)}
+.dawn-dark .tl-on-air .tl-monogram{outline-color:var(--td-accent)}
+.dawn-dark dialog::backdrop{background:#000a}
+.dawn-dark #updateDialog .up-card{background:linear-gradient(120deg,#34353b,#25272d);border:1px solid var(--td-field)}
+.dawn-dark #updateDialog .up-card::before{opacity:.05}
+.dawn-dark #tlPassage .tl-word.tl-lit{background:#91e6da12;color:var(--td-accent)}
+.dawn-dark #tlCheck.tl-listening #tlCheckStart{background:var(--td-danger-soft);color:var(--td-danger)}
+.dawn-dark body[data-view=live] #livePane{
+  --surface:var(--td-paper);--surface-raised:var(--td-faint);--text:var(--td-ink);
+  --edge:var(--td-line);--border:var(--td-field);--muted:var(--td-muted);
+  --tone:var(--td-accent);--accent:var(--td-accent);--accent-ink:var(--night-label);
+  --tint:var(--td-soft);--lobby-a:var(--dawn-ivory);--lobby-b:#25262d;
+  --lobby-shadow:#0003;--live-primary:var(--td-primary)
+}
+.dawn-dark #livePane #lessonWorkspace .invite-show,
+.dawn-dark #livePane #lessonWorkspace .ls-code-strip #lessonCopyCode{color:var(--td-accent)}
+.dawn-dark #livePane #lessonWorkspace .ls-picker option,
+.dawn-dark #livePane #lessonWorkspace .ls-gallery[open] .ls-tiles .ls-tile{background:var(--td-faint)}
+.dawn-dark #livePane #lessonWorkspace .ls-announcement{background:var(--td-soft);border-color:var(--td-field);color:var(--td-ink)}
+.dawn-dark #livePane #lessonWorkspace .is-reader .ls-face{background:linear-gradient(145deg,#43494e,#27292e);color:var(--td-ink)}
+.dawn-dark #livePane #lessonWorkspace.stage11 video{background:#0c0c0f}

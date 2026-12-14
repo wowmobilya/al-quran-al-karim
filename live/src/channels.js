@@ -117,7 +117,8 @@ function renderChannels(terms,reset){
   const hint=channelStatus(entries.length,terms,offline);
   status.textContent=!auto.checked&&!browse.hidden?(terms.length&&!entries.length?hint+' ':'')+directoryNotice:hint;
   status.hidden=!status.textContent;
-  status.parentElement.hidden=status.hidden&&browse.hidden;
+  $('tlInbox').hidden=own.length===0;
+  status.parentElement.hidden=status.hidden&&browse.hidden&&$('tlInbox').hidden;
   // Keep buttons and focus alive across directory heartbeats. Replace
   // only rows whose contents or permissions changed, never the whole list.
   moreChannels.hidden=entries.length<=channelLimit;
@@ -150,10 +151,13 @@ function renderChannels(terms,reset){
       actions.append(button('tl-watch tl-manage','إدارة القناة','sliders',()=>openForm(true,room.id)),ownerListingButton(room));
     }else if(onAir){
       row.append(titled(button('tl-share','','share',()=>shareChannel(room)),'مشاركة قناة '+room.title));
-      actions.append(button('tl-watch','دخول الحلقة','headphones',()=>{
+      actions.append(button('tl-watch','طلب الانضمام','headphones',()=>{
         if(navigator.onLine&&publicRooms.some(item=>item.id===room.id))openForm(false,room.id);
       }),followButton(room));
-    }else row.append(followButton(room));
+    }else{
+      row.append(followButton(room));
+      if(published.has(room.id))actions.append(button('tlAsk tl-local','طلب الانضمام','headphones',()=>roomInbox.ask(room)));
+    }
     card.append(row);
     if(actions.childElementCount)card.append(actions);
     for(const control of card.querySelectorAll('button')){

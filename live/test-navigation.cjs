@@ -7,7 +7,8 @@ async function navigation(engine,width,height){
   const browser=await engine.launch();
   try{
     const p=await browser.newPage({viewport:{width,height},locale:'ar',hasTouch:true,
-      serviceWorkers:'block',reducedMotion:engine===webkit?'reduce':'no-preference'});
+      serviceWorkers:'block',colorScheme:engine===firefox?'dark':'light',
+      reducedMotion:engine===webkit?'reduce':'no-preference'});
     p.setDefaultTimeout(5000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
@@ -61,6 +62,77 @@ async function navigation(engine,width,height){
     await back();await check('check',1);
     assert(await p.isHidden('#tlPackDialog'));assert(await p.isVisible('#tlCheck'));
     await native();await check('feed',0);
+    // No real identities or public requests. A different selected slide
+    // in each tab catches accidental sharing of the same scroll container.
+    await p.evaluate(async()=>{
+      const id=n=>'d18f0'+String(n).padStart(27,'0');
+      localStorage.setItem('tilawa.live.follow',JSON.stringify(Array.from({length:70},(_,n)=>
+        ({id:id(n+100),title:'قناة رقم '+(n+100)}))));
+      await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('tilawa.recurring.v1',1);
+        req.onupgradeneeded=()=>req.transaction.abort();
+        req.onblocked=()=>reject(Error('test database blocked'));
+        req.onerror=()=>reject(req.error);
+        req.onsuccess=()=>{
+          if(!req.result.objectStoreNames.contains('hosts'))return reject(Error('missing hosts'));
+          const db=req.result,tx=db.transaction('hosts','readwrite');
+          tx.oncomplete=()=>{db.close();resolve()};
+          tx.onabort=()=>reject(tx.error);
+          for(let n=1;n<=6;n++)tx.objectStore('hosts').put({id:id(n),title:'درس '+n,updated:10-n,blocked:[],allowed:[]});
+        };
+      });
+    });
+    await p.goto(base+'quran.html#saved');await p.reload();
+    await p.waitForSelector('#tlRail .tl-slide:nth-child(6)');
+    const aligned=async n=>p.waitForFunction(i=>{
+      const rail=document.getElementById('tlRail');
+      return Math.abs(rail.children[i].offsetTop-rail.offsetTop-rail.scrollTop)<2;
+    },n);
+    await p.evaluate(()=>{for(let n=0;n<3;n++)document.getElementById('tlNext').click()});
+    await aligned(3);
+    await tap('tlAll');await check('feed',0);await aligned(0);
+    await p.focus('#tlRail');await p.keyboard.press('ArrowDown');await aligned(1);
+    await tap('tlSaved');await aligned(3);
+    await tap('tlSearch');await p.fill('#tlQuery','درس 6');
+    await check('search',2);await native();await check('saved',1);await aligned(3);
+    await back();await check('feed',0);await aligned(1);
+    await tap('tlChannels');await check('channels',1);
+    const top=await p.evaluate(()=>{
+      const el=document.getElementById('tlCatalog');
+      el.scrollTop=el.scrollHeight;return el.scrollTop;
+    });
+    assert(top>0);
+    await p.waitForFunction(()=>document.getElementById('tlList').childElementCount>=48);
+    const settleRows=()=>p.evaluate(()=>new Promise(resolve=>{
+      let frames=9;
+      function next(){if(--frames)requestAnimationFrame(next);else resolve()}
+      requestAnimationFrame(next);
+    }));
+    await settleRows();
+    // Lazy rows outside the viewport can change their estimated height.
+    // Compare what the user actually sees, not the virtual scroll extent.
+    const anchor=await p.locator('#tlCatalog').evaluate(el=>{
+      const top=el.getBoundingClientRect().top;
+      const row=Array.from(el.querySelectorAll('.tl-channel')).find(n=>n.getBoundingClientRect().top>=top);
+      return {id:row.dataset.room,offset:row.getBoundingClientRect().top-top};
+    });
+    const restored=async()=>{
+      await settleRows();
+      return p.waitForFunction(({id,offset})=>{
+        const el=document.getElementById('tlCatalog');
+        const row=el.querySelector('[data-room="'+id+'"]');
+        return row&&Math.abs(row.getBoundingClientRect().top-el.getBoundingClientRect().top-offset)<3;
+      },anchor);
+    };
+    await tap('tlSearch');await p.fill('#tlQuery','قناة رقم 169');
+    await native();await check('channels',1);
+    await restored();
+    await tap('tlSaved');await aligned(3);
+    await tap('tlChannels');await check('channels',1);
+    await restored();
+    await tap('tlChannels');await p.waitForFunction(()=>document.getElementById('tlCatalog').scrollTop<2);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
+      !JSON.stringify(history.state).includes('169')&&!location.href.includes('169')));
     assert.deepEqual(errors,[]);
     console.log('PASS',engine.name(),'bounded tab history / rapid input / search / settings / practice / browser and Android back events');
   }finally{await browser.close()}

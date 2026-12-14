@@ -32,7 +32,7 @@ module.exports=function upgrade(source,cursor){
   }
   const n=()=>{clearTimeout(d);d=setTimeout(expire,g&&v&&!guard?8000:45000)};`);
   edit('  armed=true;', '  watchdogRetried=false;armed=true;');
-  edit('if(k===b&&n.transcript)await N(n.transcript,e,k);','if(k===b&&n.transcript)await N(n.transcript,e,k);else if(k===b){probe=null;C=null}');
+  edit('if(k===b&&n.transcript)await N(n.transcript,e,k);','if(k===b&&n.transcript)await N(n.transcript,e,k,n);else if(k===b){probe=null;C=recentEvidence=edgeProbe=null}');
   // Keep an alternate cut of the same consented sample. An unfortunate
   // boundary at a breath can fail the two-half consistency check. Retry
   // once, without recording longer or lowering the verification threshold.
@@ -104,6 +104,12 @@ function forgetCut(){otherCut?.fill(0);otherCut=null}`);
       r(out.subarray(0,count));
     }
     p.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);if(resumeTimer!==null)return;try{collect(e.inputBuffer.getChannelData(0))}`);
+  edit('p=u.createScriptProcessor(512,1,1);await u.resume();if(e!==h)return',`p=u.createScriptProcessor(512,1,1);
+      clearTimeout(d);
+      d=setTimeout(()=>{if(e===h){P(false,"failed");E("اضغط زر التتبّع مجددًا للسماح بتشغيل الصوت.")}},4000);
+      await u.resume();if(e!==h)return;n()`);
   edit('p.connect(u.destination)','p.connect(u.destination);watchCapture(u,e,()=>{mass=total=0})');
+  // A guard is never bypassed, and all replies stay in their capture epoch.
+  edit('Math.ceil(cost*T/840)','Math.ceil(cost*T/1020)');
   return source.slice(0,begin)+tracker+source.slice(end);
 };

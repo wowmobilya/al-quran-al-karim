@@ -355,6 +355,15 @@ let liveGuard=false;
 // Keep at most four seconds of accepted speech. A rejected window, a
 // manual change of verse or a non-overlapping chunk breaks continuity.
 let verified=null,verifiedAt=null;
+// Report the CTC boundaries of this inference only. A token can be
+// predicted before it is spoken. The UI treats these as hints, never
+// enough evidence on their own to skip a word or extrapolate a verse.
+async function timedTranscript(pcm){
+  const words=await transcribe(pcm,true);
+  const duration=pcm.length/16;
+  const spans=words.map(w=>[Math.round(w.start*duration),Math.round(w.end*duration)]);
+  return {transcript:words.map(w=>w.text).join(' '),spans,duration};
+}
 async function decodeReader(signal,step,position){
   let lead=0;
   if(verified&&verified.length>=signal.length&&Number.isInteger(step)&&step>0&&step<=signal.length-3200&&position===verifiedAt){
@@ -367,7 +376,7 @@ async function decodeReader(signal,step,position){
   if(lead)pcm.set(verified.subarray(verified.length-(signal.length-step)-lead,verified.length-(signal.length-step)));
   pcm.set(signal,lead);
   verified=pcm.subarray(0,lead+signal.length);verifiedAt=position;
-  return transcribe(pcm);
+  return timedTranscript(pcm);
 }
 async function liveWindow(mix,step,position){
   if(!reference||!liveGuard||!(mix instanceof Float32Array)||![28672,51200].includes(mix.length))throw Error('guard');
@@ -395,7 +404,7 @@ async function liveWindow(mix,step,position){
     const confirmation=await vector(mix);
     if(dot(reference,confirmation)<.36)return {speaker:'other',transcript:''};
   }
-  return {speaker:'match',transcript:await decodeReader(best.signal,step,position)};
+  return {speaker:'match',...await decodeReader(best.signal,step,position)};
 }
 self.onmessage=async({data})=>{
   try{
@@ -493,6 +502,6 @@ self.onmessage=async({data})=>{
         preceding=samples&&!recovered?samples.slice(0,25600):null;
       }
       postMessage({speaker,early,words,context,retryWords,transcript:words.map(w=>w.text).join(' ')});
-    }else postMessage({transcript:await transcribe(data.samples)});
+    }else postMessage(await timedTranscript(data.samples));
   }catch{postMessage({error:true});}
 };

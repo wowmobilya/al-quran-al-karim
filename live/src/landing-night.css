@@ -1,0 +1,17 @@
+/* Match the app's charcoal surfaces while retaining system theme selection. */
+@media(prefers-color-scheme:dark){
+  :root{
+    --paper:#101114;--faint:#27282e;--wash:#24252a;--line:#383940;
+    --ink:#f6f6f7;--muted:#bcbdc6;--brand:#a4dcd4;--green:#246c68;
+    --shadow:0 6px 20px #0003
+  }
+  .stage::before,.guide::before,.download::before{background:var(--ink)}
+  .active,.cta,#code .active{color:#191a1e;background:#f2f2f4;box-shadow:0 4px 18px #0002}
+  .tools button,.back button,.links{color:var(--ink)}
+  .art img{filter:drop-shadow(0 12px 12px #0003)}
+  .art i{box-shadow:0 0 0 1px #ffffff3b,0 8px 24px #0003}
+  .tabs [aria-selected=true]{background:#414249;color:var(--ink)}
+  dialog,.box,article,dialog .title{background-color:#191a1e}
+  dialog::backdrop{background:#000a}
+  #toast:not(:empty){background:#34353e}
+}

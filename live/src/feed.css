@@ -178,6 +178,8 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 .tl-listening #tlCheckStart{background:var(--td-danger-soft);color:var(--td-danger);box-shadow:none}
 #tlCatalog{scrollbar-gutter:stable both-edges}
 .tl-slide .tl-art,.tl-caption,.tl-channel{animation-fill-mode:backwards}
+/* Subsequent transitions use one interruptible fade on the section. */
+#tlFeed.tl-navigated :is(.tl-caption,.tl-art img,.tl-channel){animation:none}
 .tl-nav button{position:relative;touch-action:manipulation;box-sizing:border-box;border:1px solid transparent}
 .tl-nav button[aria-pressed]::after{content:"";position:absolute;top:-5px;left:30%;width:40%;height:3px;pointer-events:none;border-radius:4px;background:var(--td-accent);transform:scaleX(0);opacity:0}
 .tl-nav button[aria-pressed=true]::after{transform:scaleX(1);opacity:1}

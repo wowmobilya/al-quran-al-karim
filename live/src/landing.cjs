@@ -6,7 +6,7 @@ module.exports=function landing({read,digest,save}){
   const manifest=JSON.parse(read('version.json'));
   const languages=JSON.parse(read('src/landing-languages.json'));
   const clean=s=>s.replace(/[ \t]+$/gm,'').trim();
-  const styles='\n'+clean(read('src/landing.css')+'\n'+read('src/opening.css'))+'\n';
+  const styles='\n'+clean(read('src/landing.css')+'\n'+read('src/opening.css')+'\n'+read('src/landing-night.css'))+'\n';
   const data=JSON.stringify([languages,release]).replace(/</g,'\\u003c');
   const scripts='\n'+clean(read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')))+'\n('+clean(read('src/landing.js'))+')(...'+data+');\n';
   new Function(scripts);

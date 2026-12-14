@@ -22,7 +22,7 @@ function discover(){
 function theme(value){
   document.body.classList.toggle('theme-light',!value);
   document.documentElement.classList.toggle('dawn-dark',value);
-  one('meta[name="theme-color"]').content=value?'#102522':'#f6fbf9';
+  one('meta[name="theme-color"]').content=value?'#101114':'#f6fbf9';
   night.checked=value;
 }
 theme(pref('mode')===null?nightMedia.matches:pref('mode')==='night');
@@ -85,26 +85,102 @@ function current(){
   }
   return low;
 }
+// A rapid sequence of arrows starts from the last requested slide, not
+// whichever intermediate slide happens to be painted this frame.
+let slideGoal=null;
 function go(i,instant=false){
   const item=rail.children[i];if(!item)return;
-  rail.scrollTo({top:item.offsetTop-rail.offsetTop,behavior:instant||reduced()?'instant':'smooth'});
+  const smooth=!instant&&!reduced();
+  slideGoal=smooth?i:null;
+  rail.scrollTo({top:item.offsetTop-rail.offsetTop,behavior:smooth?'smooth':'instant'});
 }
 function steps(){
-  if(rail.hidden){$('tlSteps').hidden=true;return}
+  if(rail.hidden||feed.hidden){$('tlSteps').hidden=true;return}
   const n=rail.children.length,i=current();
-  $('tlSteps').hidden=n<2;$('tlStep').textContent=num(i+1)+' / '+num(n);
-  $('tlPrev').disabled=i===0;$('tlNext').disabled=i===n-1;
+  if(i===slideGoal)slideGoal=null;
+  const step=$('tlStep'),label=num(i+1)+' / '+num(n);
+  // Leave the accessibility tree alone between successive room boundaries.
+  if(step.textContent!==label)step.textContent=label;
+  const target=slideGoal??i;
+  const previous=$('tlPrev'),next=$('tlNext'),controls=$('tlSteps');
+  if(controls.hidden!==(n<2))controls.hidden=n<2;
+  if(previous.disabled!==(target===0))previous.disabled=target===0;
+  if(next.disabled!==(target===n-1))next.disabled=target===n-1;
 }
 let frame=0;
 rail.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;steps()})},{passive:true});
+for(const name of ['pointerdown','wheel','scrollend']){
+  rail.addEventListener(name,()=>{if(slideGoal!==null){slideGoal=null;steps()}},{passive:true});
+}
 window.addEventListener('resize',steps);
-$('tlPrev').onclick=()=>go(current()-1);$('tlNext').onclick=()=>go(current()+1);
+function moveSlide(dir,focus=false){
+  const n=(slideGoal??current())+dir;
+  if(!rail.children[n])return;
+  go(n);steps();
+  if(focus)rail.children[n].querySelector('button')?.focus({preventScroll:true});
+}
+$('tlPrev').onclick=()=>moveSlide(-1);$('tlNext').onclick=()=>moveSlide(1);
 rail.addEventListener('keydown',e=>{
   const dir={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];
   if(!dir||rail.children.length<2)return;
-  e.preventDefault();const n=current()+dir;
-  go(n);rail.children[n]?.querySelector('button')?.focus({preventScroll:true});
+  e.preventDefault();moveSlide(dir,true);
 });
+// Only keep positions in this document. Never store search terms, room
+// names or join links in browser history or persistent preferences.
+const tabPositions=new Map();
+let restoreFrame=0;
+function stopRestore(){cancelAnimationFrame(restoreFrame);restoreFrame=0}
+for(const name of ['pointerdown','wheel','keydown','touchstart']){
+  document.addEventListener(name,stopRestore,{capture:true,passive:true});
+}
+function rememberTab(){
+  stopRestore();
+  if(!filter.hidden)return;
+  if(activeTab==='channels'){
+    // Anchor to the first visible row. A raw scrollTop drifts as lazy
+    // off-screen cards exchange their estimated heights for actual ones.
+    const top=catalog.getBoundingClientRect().top;
+    let lo=0,hi=list.children.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if(list.children[mid].getBoundingClientRect().top<top)lo=mid+1;
+      else hi=mid;
+    }
+    const row=list.children[lo];
+    tabPositions.set(activeTab,{top:catalog.scrollTop,limit:channelLimit,mode:channelFilter,
+      id:row?.dataset.room,offset:row?.getBoundingClientRect().top-top});
+  }else{
+    const slide=rail.children[slideGoal??current()];
+    tabPositions.set(activeTab,{id:slide?.dataset.room});
+  }
+}
+function restoreTab(){
+  const saved=tabPositions.get(activeTab);
+  if(activeTab==='channels'){
+    const same=saved?.mode===channelFilter;
+    if(same)channelLimit=saved.limit;
+    render();
+    if(same){
+      catalog.scrollTop=saved.top;
+      const row=Array.prototype.find.call(list.children,n=>n.dataset.room===saved.id);
+      if(!row||!saved.top)return;
+      // WebKit resolves lazy rows over multiple frames after a deep jump.
+      // Bound the correction and yield immediately on the next input.
+      let remaining=8;
+      function align(){
+        if(feed.hidden||catalog.hidden||!row.isConnected)return;
+        const drift=row.getBoundingClientRect().top-catalog.getBoundingClientRect().top-saved.offset;
+        if(Math.abs(drift)>1)catalog.scrollTop+=drift;
+        if(--remaining)restoreFrame=requestAnimationFrame(align);
+      }
+      align();
+    }
+    return;
+  }
+  render();
+  const index=saved?.id?Array.prototype.findIndex.call(rail.children,node=>node.dataset.room===saved.id):-1;
+  go(Math.max(0,index),true);steps();
+}
 function render(reset=false){
   if(feed.hidden)return;
   const terms=searchKey(query.value).split(' ').filter(Boolean);
@@ -175,6 +251,7 @@ function syncFeedHistory(practicing=$('tlCheck').open){
   if(activeTab!=='all')screens.push(activeTab);
   if(!filter.hidden)screens.push('search');
   if(!pane.hidden)screens.push('room');
+  if($('tlRoomInbox')?.open)screens.push('inbox');
   if(practicing)screens.push('check');
   else if(settings.open||$('updateDialog')?.open)screens.push('settings');
   const depth=history.state?.depth||0;
@@ -191,13 +268,15 @@ function syncFeedHistory(practicing=$('tlCheck').open){
   }
 }
 function search(value,fromBack=false){
+  if(value)rememberTab();
   filter.hidden=!value;$('tlSearch').setAttribute('aria-expanded',String(value));
   if(!fromBack)syncFeedHistory();
-  if(value)query.focus();else{query.value='';render(true);$('tlSearch').focus({preventScroll:true})}
+  if(value)query.focus();else{query.value='';restoreTab();$('tlSearch').focus({preventScroll:true})}
 }
 let tabAnimation;
 function enterSection(node){
   tabAnimation?.cancel();
+  feed.classList.add('tl-navigated');
   if(reduced()||typeof node.animate!=='function')return;
   // Animate the content only. Buttons keep their hit boxes while tapping.
   tabAnimation=node.animate([{opacity:.72},{opacity:1}],{duration:155,easing:'ease-out'});
@@ -211,7 +290,9 @@ function select(tab,fromBack=false){
     else go(0);
     return;
   }
-  selectedOnce=true;
+  const returningToTab=selectedOnce;
+  if(selectedOnce)rememberTab();
+  selectedOnce=true;slideGoal=null;
   rail.hidden=tab==='channels';catalog.hidden=!rail.hidden;
   $('tlChannels').setAttribute('aria-pressed',String(tab==='channels'));
   if(changed)enterSection(rail.hidden?catalog:rail);
@@ -221,8 +302,10 @@ function select(tab,fromBack=false){
   query.setAttribute('aria-label',query.placeholder);
   $('tlAll').setAttribute('aria-pressed',String(tab==='all'));$('tlSaved').setAttribute('aria-pressed',String(tab==='saved'));
   if(tab==='saved'){stopScan();publicRooms=[]}else if(!scanning)scan();else readCatalog();
-  render();refreshSaved();steps();
+  if(returningToTab)restoreTab();else render();
+  refreshSaved();steps();
 }
+$('tlInbox').onclick=()=>roomInbox.open();
 $('tlChannels').onclick=()=>select('channels');
 $('tlAll').onclick=()=>select('all');$('tlSaved').onclick=()=>select('saved');
 $('tlSearch').onclick=()=>search(filter.hidden);$('tlClear').onclick=()=>search(false);query.oninput=()=>render(true);
@@ -260,7 +343,8 @@ const saveChannel=button('tl-local','حفظ القناة دون بث','bookmark'
   }
   saveChannel.disabled=true;roomName.readOnly=true;
   try{
-    await classroomKeys.create(title);
+    const saved=await classroomKeys.create(title);
+    void roomInbox.register(saved);
     if(visit!==formVisit||!feed.hidden){refreshSaved();return}
     roomName.value='';
     if(roomName.required){showFeed();$('tlMine').click()}
@@ -322,6 +406,7 @@ $('tlLeave').onclick=()=>{if(bundled&&safeToRestart())window.prompt('tariq-app-e
 window.addEventListener('tariq-back',e=>{e.preventDefault();back()});
 window.addEventListener('popstate',()=>{
   if(returning){returning=false;syncFeedHistory();return}
+  if($('tlRoomInbox')?.open){back();return}
   if(checkRoom.open){back();if(checkRoom.open)syncFeedHistory();return}
   if(settings.open||$('updateDialog')?.open){back();return}
   const screen=history.state?.screen;

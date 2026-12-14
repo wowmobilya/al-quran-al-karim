@@ -91,18 +91,108 @@ function supportedPhrase(hit,query){
 }
 let probe=null,paintTime=-Infinity,heardAt=-Infinity,observed=0,runLength=0;
 let stalledAt=null,lastMismatch=0,waitingForReader=false,watchdogRetried=false;
+// Read only complete CTC tokens. A transcript is not a clock: a decoder can
+// fit several predicted words into the last few frames of a familiar verse.
+let recentEvidence=null,closing=null,edgeProbe=null,lastVoiceFrame=-Infinity;
+function resetEvidence(){
+  recentEvidence=closing=edgeProbe=null;
+  lastVoiceFrame=-Infinity;
+}
+function inspectTiming(meta,raw){
+  if(!meta?.spans||!Number.isFinite(meta.duration)||meta.duration>6600||meta.duration<980||
+     !Array.isArray(meta.spans)||meta.spans.length!==raw.length)return null;
+  let last=0;
+  for(const range of meta.spans){
+    if(!Array.isArray(range)||range.length!==2||!range.every(Number.isFinite)||
+      range[0]<last||range[1]<=range[0]||range[1]>meta.duration+1)return null;
+    last=range[1];
+  }
+  return meta.spans;
+}
+function exactAt(ref,word,query){
+  if(!word)return -1;
+  const {words,first}=vicinity(ref);
+  const cursor=first+(ref.word||0);
+  let index=-1,best=-1;
+  for(let j=0;j<query.length;j++){
+    if(!i.equalWord(word.forms,query[j]))continue;
+    let before=0;
+    while(before<j&&before<cursor&&i.equalWord(words[cursor-before-1].forms,query[j-before-1]))before++;
+    if(before>best){best=before;index=j}
+  }
+  return index;
+}
+// An exact leading token repeated at the same position in two different
+// captures lets us begin before the remainder of the phrase is stable.
+function openingToken(ref,query,spans){
+  const prior=edgeProbe;
+  edgeProbe=null;
+  if(!spans||!ref||!query.length)return null;
+  const {words,first}=vicinity(ref);
+  if(ref.word){
+    // The decoder can keep revising the suffix even though it has
+    // consistently heard both the current and the following word.
+    const next=words[first+ref.word],j=exactAt(ref,next,query);
+    if(j<1||j>2||next.a!==ref.a||next.s!==ref.s||
+      !i.equalWord(words[first+ref.word-1].forms,query[j-1])||
+      spans[j][1]-spans[j][0]<450||query[j][0].length<3)return null;
+    edgeProbe={word:next,at:performance.now()};
+    if(prior?.word!==next||edgeProbe.at-prior.at>850)return null;
+    return {count:2,path:[next],...next,lead:true};
+  }
+  if(query.length>4)return null;
+  const word=words[first];
+  if(!word||!i.equalWord(word.forms,query[0])||query[0][0].length<3||
+    spans[0][1]-spans[0][0]<180||spans[0][0]>1550)return null;
+  if(ref.s!==1&&opening.includes(query[0][0]))return null;
+  edgeProbe={word,at:performance.now()};
+  if(prior?.word!==word||edgeProbe.at-prior.at>850)return null;
+  return {count:1,path:[word],...word,lead:true};
+}
+function acousticStep(hit,ref,query,spans,final){
+  const next=hit.path.find(word=>!ref||forward(word,ref));
+  if(!next||!ref||!spans)return final?null:next;
+  const j=exactAt(ref,next,query);
+  if(j<0)return null;
+  const [start,end]=spans[j];
+  const length=query[j][0].length,span=end-start;
+  const prior=recentEvidence;
+  // Retain support for one more contiguous word, never a playback queue.
+  const after=hit.path.find(word=>forward(word,next));
+  recentEvidence={next,after,at:performance.now()};
+  const repeated=prior&&(prior.next===next||prior.after===next)&&performance.now()-prior.at<900;
+  if(final&&(!repeated||hit.gap||j===0&&hit.count<2))return null;
+  // An implausibly dense suffix is a frequent forced completion. Wait for
+  // more speech to expand it, especially if the following tokens compress.
+  const compressed=query.length>=5&&j>=2&&spans.at(-1)[1]-start<430*(query.length-j);
+  if(compressed&&span<Math.min(500,length<=3?148:length*(length>=6?65:49)))return null;
+  if(j>0&&j===query.length-1&&length>=5&&span<Math.min(410,length*62))return null;
+  if(final||compressed){
+    if(!repeated)return null;
+  }
+  return next;
+}
 function observeCapture(length){
   observed+=length;
   if(observed<512)return;
   observed=0;
   // Use a shorter window than the recognizer. Invalidate even a busy
   // worker's result when the reader has stopped or taken a breath.
-  if(voiceCandidate(S,A,2880))heardAt=performance.now();
-  else if(heardAt!==-Infinity){
-    heardAt=-Infinity;probe=C=stalledAt=null;b++;
+  if(voiceCandidate(S,A,2880)){
+    if(closing){closing=null;recentEvidence=null;b++}
+    heardAt=performance.now();
+    if(audibleTail())lastVoiceFrame=heardAt;
+  }else if(heardAt!==-Infinity){
+    // Seal the one outstanding result only if the preceding inference
+    // already contained adjacent evidence. Never schedule a timer to paint.
+    if(v&&recentEvidence&&k===b&&performance.now()-lastVoiceFrame<300)
+      closing={epoch:b,deadline:lastVoiceFrame+(guard?620:440)};
+    else{b++;resetEvidence()}
+    heardAt=-Infinity;probe=C=stalledAt=edgeProbe=null;
   }
 }
 function clearCursor(){
+  resetEvidence();
   probe=null;paintTime=heardAt=-Infinity;observed=runLength=0;
   waitingForReader=false;stalledAt=null;
 }
@@ -115,14 +205,14 @@ function audibleTail(){
   for(let j=A-length;j<A;j++){sum+=S[j];squares+=S[j]*S[j]}
   return squares-sum*sum/length>=length*.00028**2;
 }
-function paintNext(next,token,position){
+function paintNext(next,token,position,final=false){
   const now=performance.now();
   // Allow brief catch-up after a long inference. Sustained rapid results
   // often repeat a predicted verse ending. Require a later fresh window
   // instead of letting a fast device outrun the recitation.
   const gap=now-paintTime;
-  if(!next||token!==h||position!==b||document.hidden||gap<(runLength>=5?340:130))return;
-  if(m&&(!a?.enabled||a.readyState!=='live'||a.muted||now-heardAt>(p?200:1150)||!audibleTail()))return;
+  if(!next||token!==h||position!==b||document.hidden||!final&&gap<(runLength>=5?320:112))return;
+  if(m&&(!a?.enabled||a.readyState!=='live'||a.muted||!final&&(now-heardAt>(p?200:1150)||!audibleTail())))return;
   w=true;
   try{
     if(t(next.s,next.a,next.word)===false||token!==h||position!==b){clearCursor();return}
@@ -197,18 +287,24 @@ function uncertain(){
 }
 // Never carry a tentative word across a gap in voice verification.
 function waitForSpeaker(){
+  resetEvidence();
   probe=null;C=null;stalledAt=null;waitingForReader=true;
   E('بانتظار صوت الطالب المختار…');
 }
-async function N(text,token,position){
+async function N(text,token,position,meta){
   if(token!==h||position!==b||typeof text!=='string')return;
   const raw=text.trim().split(/\s+/u).slice(-18),query=raw.map(R).filter(v=>v.length);
-  const ref=y;
+  const ref=y,spans=query.length===raw.length?inspectTiming(meta,raw):null;
+  const final=m&&(!!closing||!audibleTail());
+  if(final&&(!spans||!recentEvidence||performance.now()-lastVoiceFrame>(guard?620:440)||
+      closing&&(closing.epoch!==b||performance.now()>closing.deadline)))return;
+  const early=final?null:openingToken(ref,query,spans);
   let hit=ref&&locate(query,ref);
   if(ref&&(!hit||hit.gap||!forward(hit,ref)))hit=connectedPhrase(query,ref)||hit;
   if((!hit||hit.count===1)&&ref&&query.length<=2)hit=confirmSingle(query,ref);
   else probe=null;
-  if(!hit&&!x&&!guard&&query.length>=4){
+  if(early&&(!hit||hit.gap||!forward(hit,ref)||!supportedPhrase(hit,query)))hit=early;
+  if(!hit&&!x&&!guard&&!final&&query.length>=4){
     const found=await openIdentifier.match(raw.join(' '));
     if(!found||token!==h||position!==b||x)return;
     hit=locate(query,found);
@@ -222,10 +318,12 @@ async function N(text,token,position){
     if(!adjacent&&hit.count<3)return;
   }
   if(token!==h||position!==b)return;
-  if(!hit||!supportedPhrase(hit,query)||hit.gap&&(guard||ref?.word||x&&ref)){
+  if(!hit||!hit.lead&&!supportedPhrase(hit,query)||hit.gap&&(guard||ref?.word||x&&ref)){
     if(query.length>=2)uncertain();
     return;
   }
   stalledAt=null;
-  paintNext(hit.path.find(word=>!y||forward(word,y)),token,position);
+  const step=acousticStep(hit,ref,query,spans,final);
+  if(step)paintNext(step,token,position,final);
+  if(final){b++;resetEvidence();heardAt=-Infinity;probe=C=null}
 }

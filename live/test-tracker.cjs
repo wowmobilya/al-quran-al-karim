@@ -100,6 +100,19 @@ async function checkInterruptions(voiced){
   for(let j=0;j<2;j++){advance(32);ctx.feed(new Float32Array(512))}
   await worker.reply({transcript:full});
   assert.equal(words().at(-1),'1.7.6','silence in the tail vetoes a late response even before the voice gate closes');
+  // The last measured word can arrive just after capture goes quiet.
+  // A dense predicted suffix has much shorter acoustic support.
+  const timed={transcript:full,duration:4140,spans:[[120,690],[740,1430],[1480,2010],[2050,2334],
+    [2374,2536],[2576,2940],[2980,3224],[3264,3386],[3426,3710]]};
+  events.length=0;local.setReference(1,7,true,3);
+  advance(500);ctx.feed(voiced);await worker.reply(timed);
+  advance(190);ctx.feed(voiced.subarray(0,4096));await worker.reply(timed);
+  assert.deepEqual(words(),['1.7.4']);
+  advance(190);ctx.feed(voiced.subarray(0,4096));
+  for(let i=0;i<5;i++){advance(32);ctx.feed(new Float32Array(512))}
+  await worker.reply(timed);
+  for(let i=0;i<60;i++){advance(32);ctx.feed(new Float32Array(512))}
+  assert.deepEqual(words(),['1.7.4','1.7.5'],'retain last supported word and reject completions');
   local.setReference(96,1,true,3);events.length=0;
   local.protect(true,7);await turn();await worker.reply({ready:true});
   for(let n=0;n<7;n++)ctx.feed(voiced);

@@ -45,6 +45,10 @@ def brand(text):
 
 def manifest(text):
     text = once(text, 'android:icon="@drawable/icon"', 'android:icon="@mipmap/tilawa"')
+    text = once(text, '        <service android:name=".UpdateCheck"',
+                '        <service android:name=".RoomAlerts" android:permission="android.permission.BIND_JOB_SERVICE"\n'
+                '            android:exported="true" />\n'
+                '        <service android:name=".UpdateCheck"')
     old = re.search(r'android:versionCode="[0-9]+" android:versionName="[^"]+"', text)
     if not old:
         raise ValueError('Missing Android version')
@@ -57,17 +61,47 @@ def manifest(text):
     return text
 
 
+def room_alerts(text):
+    bridge = (LIVE / 'native' / 'RoomAlertsBridge.inc').read_text(encoding='utf-8')
+    text = once(text, '    private long lastBack;', '    private long lastBack;\n' + bridge)
+    text = once(text, '        super.onNewIntent(intent);', '''        super.onNewIntent(intent);
+        if (RoomAlerts.OPEN.equals(intent.getAction())) {
+            pendingRequests = true;
+            openRequestsIfReady();
+        }''')
+    text = once(text, '        pendingUpdate = state == null',
+                '        pendingRequests = state == null && RoomAlerts.OPEN.equals(getIntent().getAction());\n'
+                '        pendingUpdate = state == null')
+    text = once(text, '    private void openUpdatesIfReady() {',
+                '    private void openUpdatesIfReady() {\n        openRequestsIfReady();')
+    text = once(text, '                pageReady = false;',
+                '                pageReady = false;\n                waitingRoomTokens = null;')
+    text = once(text, 'message.startsWith("tariq-app-"))) return false;',
+                'message.startsWith("tariq-app-") ||\n                    "tilawa-room-alerts".equals(message))) return false;')
+    text = once(text, '                    if ("tariq-app-background-updates".equals(message)',
+                '''                    if ("tilawa-room-alerts".equals(message)) {
+                        answer = roomAlerts(defaultValue);
+                    } else if ("tariq-app-background-updates".equals(message)''')
+    text = once(text, '        if (code == UPDATE_ALERT) {',
+                '        if (code == ROOM_ALERT) { finishRoomAlerts(grant); return; }\n'
+                '        if (code == UPDATE_ALERT) {')
+    return once(text, 'pending == UPDATE_ALERT) && trusted();',
+                'pending == UPDATE_ALERT || pending == ROOM_ALERT) && trusted();')
+
+
 def reader(text):
     text = once(text, 'case "wowmobilya.github.io":',
                 'case "sldthbnigivpsqixccah.supabase.co":\n'
                 '                return "/functions/v1/tilawa-directory".equals(uri.getEncodedPath())\n'
+                '                    || "/functions/v1/tilawa-rooms".equals(uri.getEncodedPath())\n'
                 '                    || "/functions/v1/tilawa-meter".equals(uri.getEncodedPath());\n'
                 '            case "wowmobilya.github.io":')
     scenes = ['room-' + str(n) + '.webp' for n in [*range(1,9), 'previews']]
     text = once(text, 'case "interiors.webp": case "mosques.webp":', ' '.join('case "' + f + '":' for f in scenes))
-    text = text.replace('0xfffafcfb', '0xfff4faf8')
+    text = (text.replace('0xfffafcfb', '0xfff4faf8').replace('0xff0f211f', '0xff101114')
+            .replace('0xff192e2a', '0xff1b1d21'))
     text = once(text, 'root.setBackgroundColor(0xff114b46);',
-                'root.setBackgroundColor(night ? 0xff102522 : 0xff09746e);')
+                'root.setBackgroundColor(night ? 0xff101114 : 0xff09746e);')
     # The standalone app has no prayer-time location feature.
     text = once(text, 'setGeolocationEnabled(true)', 'setGeolocationEnabled(false)')
     start = text.index('        @Override public void onGeolocationPermissionsShowPrompt(')
@@ -141,7 +175,7 @@ def reader(text):
     start = text.index('            logo.setAlpha(255);')
     end = text.index('            c.drawRoundRect(0,0,512,512,133,133,logo);', start)
     text = text[:start] + text[end:]
-    return once(text, 'c.drawRoundRect(0,0,512,512,133,133,logo);', 'c.drawRect(0,0,512,512,logo);')
+    return room_alerts(once(text, 'c.drawRoundRect(0,0,512,512,133,133,logo);', 'c.drawRect(0,0,512,512,logo);'))
 
 
 def build(args):
@@ -155,6 +189,8 @@ def build(args):
     def with_launcher(*cmd):
         if cmd[1:3] == ('compile', '--dir') and Path(cmd[0]).name == 'aapt2.exe':
             shutil.copytree(LIVE / 'android' / 'res', cmd[3], dirs_exist_ok=True)
+        if Path(cmd[0]).name == 'javac.exe':
+            cmd = (*cmd, LIVE / 'native' / 'RoomAlerts.java')
         run(*cmd)
 
     core.run = with_launcher
@@ -189,7 +225,7 @@ def build(args):
         core.WEB_FILES = [n for n in core.WEB_FILES if n not in ('mosques.webp', 'interiors.webp')]
         core.WEB_FILES += ['room-' + str(n) + '.webp' for n in [*range(1,9), 'previews']]
         for name in core.WEB_FILES:
-            origin = ROOT if name.startswith('asr/') else LIVE
+            origin = LIVE
             (temp / name).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(origin / name, temp / name)
         core.WEB = core.SOURCE = temp

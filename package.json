@@ -5,7 +5,7 @@
     "install:browsers": "playwright install --with-deps chromium firefox webkit",
     "lint": "node -e \"for (const file of require('node:fs').globSync('live/{*,src/*}.{js,cjs}')) require('node:child_process').execFileSync(process.execPath, ['--check', file], {stdio: 'inherit'})\"",
     "test": "npm run test:live",
-    "test:live": "node --test live/test-live-meter.cjs live/test-meter-auth.cjs live/test-meter-session.cjs && node live/test-tracker.cjs && node live/test-channels.cjs && node live/test-directory.cjs && node live/test-navigation.cjs && node live/test-updates.cjs && node live/test-opening.cjs && node live/test-reader-ux.cjs && node live/test-tools.cjs && node live/test-pages.cjs && node live/test.cjs && node live/test-download.cjs && npm run test:offline",
+    "test:live": "node --test live/test-live-meter.cjs live/test-meter-auth.cjs live/test-meter-session.cjs && node live/test-tracker.cjs && node live/test-sound-source.cjs && node live/test-channels.cjs && node live/test-directory.cjs && node live/test-room-inbox.cjs && node live/test-navigation.cjs && node live/test-updates.cjs && node live/test-opening.cjs && node live/test-reader-ux.cjs && node live/test-tools.cjs && node live/test-pages.cjs && node live/test.cjs && node live/test-download.cjs && npm run test:offline",
     "test:offline": "node live/test-pack.cjs && node live/test-offline.cjs chromium && node live/test-offline.cjs webkit && node live/test-offline.cjs firefox"
   },
   "devDependencies": {

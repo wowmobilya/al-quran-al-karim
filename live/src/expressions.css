@@ -1,18 +1,30 @@
 .tl-emote{display:inline-block;vertical-align:middle;width:24px;height:24px;flex:none;object-fit:contain;pointer-events:none;user-select:none}
 .tl-head #tlRead{width:auto;min-width:44px;gap:6px;border-radius:22px;padding-inline:12px;font-size:13px;font-weight:700}
-#tlRead .icon,#tlTry .icon,#tlUpdates .icon,#tlJoin .icon,.tl-nav [aria-pressed=true] .icon,#tlSearch[aria-expanded=true] .icon,
-#livePane :is(#lessonAsHost,#lessonAsGuest)[aria-pressed=true] .icon,#livePane .join-choose .icon,#livePane #lessonRaise .icon,
-#tlNewChannel .icon{display:none}
-#tlSearch[aria-expanded=false] .tl-emote,.tl-nav [aria-pressed=false] .tl-emote,#livePane .live-choices [aria-pressed=false] .tl-emote,
-#livePane .join-choose:has(canvas) .tl-emote,#tlFollowing[aria-pressed=false] .tl-emote{display:none}
-.tl-nav .tl-emote,#tlNewChannel .tl-emote,#livePane .tl-emote,#tlFollowing .tl-emote{width:21px;height:21px}
-.tl-nav [aria-pressed=true] .tl-emote,#tlSearch[aria-expanded=true] .tl-emote,#livePane .live-choices [aria-pressed=true] .tl-emote,
-#livePane #lessonRaise[aria-pressed=true] .tl-emote,#tlFollowing[aria-pressed=true] .tl-emote{animation:tl-icon .28s ease-out}
+/* Stable touch targets. Only the glyph takes the tap feedback. */
+:where(button,summary,label)>.icon{
+  vertical-align:middle;flex:none;pointer-events:none;user-select:none;
+  transform-origin:center;transform-box:view-box;--tl-ink:.15
+}
+:is(.tl-nav,.tl-head,.tl-buttons,.tl-filters,.live-choices,.ls-controls) button>.icon,
+#tlSettings .icon,#tlCheck button>.icon,#tlRail .tl-action>.icon{
+  stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round
+}
+#tlFeed .tl-nav button>.icon{width:22px;height:22px;display:block}
+#tlFeed .tl-nav [aria-pressed=true]>.icon,
+#tlSearch[aria-expanded=true]>.icon,#livePane [aria-pressed=true]>.icon,#tlFollowing[aria-pressed=true]>.icon{
+  --tl-ink:.32;stroke-width:2
+}
 #tlSearch[aria-expanded=true],#tlRead:hover{background:var(--td-soft)}
-#tlJoin .tl-emote{width:23px;height:23px;filter:drop-shadow(0 1px 1px #0c584650)}
+#tlSettings :is(label,summary,button)>.icon,#tlCheckStart>.icon,
+#tlNewChannel>.icon,#livePane .live-choices button>.icon,
+#livePane .join-choose>.icon,#tlSteps .icon{width:20px;height:20px}
+#tlSettings label>.icon{color:var(--td-accent)}
+#tlFollowing>.icon{width:17px;height:17px}
+#tlFollowing[aria-pressed=false]>.icon,#livePane .join-choose:has(canvas)>.icon,
+#lessonRaise>.icon+.icon{display:none}
+#tlPackBox [data-symbol=ready]{color:var(--td-accent);background:var(--td-soft);border-radius:50%;padding:2px;stroke-width:2.4}
+#tlCheck.tl-listening #tlCheckStart>.icon{animation:tl-listen 1.2s ease-in-out infinite alternate}
 #tlPackDialog[open] #tlPackBox {animation:tl-in .18s ease-out}
-#tlCheckStart::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:currentColor;opacity:.8}
-.tl-listening #tlCheckStart::before{border-radius:2px;opacity:1;animation:tl-listen 1.2s ease-in-out infinite alternate}
 @keyframes tl-listen{to{transform:scale(.8);opacity:.6}}
 #tlSettings summary:focus-visible,#tlFeed input:focus-visible,#tlCheck select:focus-visible{outline:2px solid var(--td-accent);outline-offset:2px}
 #tlSettings .dialog-header{background:var(--td-paper);position:sticky;top:0;z-index:1}
@@ -43,7 +55,7 @@
 #tlPackDialog .tl-local{width:100%}
 #tlRail .tl-caption .tl-local:not(.tl-action){min-width:min(100%,245px)}
 #tlFollowing[aria-pressed=true]{gap:4px}
-#tlRail .tl-caption .tl-emote{width:25px;height:25px}
+#tlRail .tl-caption .tl-emote{width:22px;height:22px}
 #livePane #lessonWorkspace [role=status] .tl-emote{margin-inline-end:5px;animation:tl-icon .34s ease-out}
 #tlCatalog{min-height:0}
 #tlFeed:has(#tlFilter:not([hidden])) .tl-art{width:min(47vw,25vh)}
@@ -54,7 +66,7 @@
   .tl-head strong{font-size:16px;white-space:nowrap;gap:3px}
   .tl-head strong .icon{width:23px;height:23px}
   .tl-head #tlRead{font-size:12px;padding-inline:9px}
-  #tlFollowing .tl-emote{display:none}
+  #tlFollowing>.icon{display:none}
   #tlSettings .dialog-body{padding-inline:16px}
 }
 @media(max-width:336px){.tl-head strong .icon{display:none}.tl-head #tlRead{padding-inline:7px}.tl-head strong{font-size:15px}}

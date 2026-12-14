@@ -1,0 +1,25 @@
+#tlInbox,#tlList .tlAsk{font-size:13px;min-height:44px;line-height:1.7}
+#tlList .tlAsk{flex:1}
+#tlInbox .icon,#tlList .tlAsk .icon{width:18px;height:18px}
+@media(max-width:520px){#tlInbox{width:100%}}
+#tlRoomInbox{width:min(450px,94vw);overflow:auto}
+#tlRoomInbox .dialog-header{position:sticky;top:0;z-index:2;background:var(--td-paper)}
+#tlRoomInbox .dialog-body,#tlRoomInbox form,#tlRoomInbox .tl-inbox-list,#tlRoomInbox section{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px
+}
+#tlRoomInbox .dialog-body{font-size:14px;overflow-wrap:anywhere}
+#tlRoomInbox :is(.tl-inbox-room,h3){font-size:15px;font-weight:700;color:var(--td-accent)}
+#tlRoomInbox :is(input,button){min-height:44px;font-size:13px}
+#tlRoomInbox input{width:100%;font-size:16px;border-color:var(--td-line);color:var(--td-ink);background:var(--td-field)}
+#tlRoomInbox .tl-inbox-actions{display:flex;flex-wrap:wrap;gap:8px}
+#tlRoomInbox .tl-inbox-actions button{flex:auto;gap:5px}
+#tlRoomInbox .icon{width:19px;height:19px}
+#tlRoomInbox button{color:var(--td-accent);background:var(--td-soft);font-weight:700}
+#tlRoomInbox .tl-inbox-main{background:var(--td-primary);color:#fff}
+#tlRoomInbox .tl-inbox-no{background:var(--td-danger-soft);color:var(--td-danger)}
+#tlRoomInbox .tl-inbox-card{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border:1px solid var(--td-line);border-radius:18px;padding:12px}
+#tlRoomInbox .tl-inbox-card bdi{font-weight:700}
+#tlRoomInbox .tl-inbox-card small{color:var(--td-danger)}
+#tlRoomInbox .tl-inbox-card button{flex:1}
+#tlRoomInbox #tlRoomAlerts[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
+@media(max-width:360px){#tlRoomInbox :is(.dialog-header,.dialog-body){padding-inline:14px}}

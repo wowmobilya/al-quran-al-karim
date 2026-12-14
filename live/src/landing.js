@@ -2,8 +2,15 @@ function downloadCentre(translations,release){
   'use strict';
   const $=id=>document.getElementById(id),all=(q,el=document)=>[...el.querySelectorAll(q)];
   const html=document.documentElement,modal=document.querySelector('dialog');
-  const url=document.querySelector('link[rel=canonical]').href;
+  const url=new URL('?open=1',document.querySelector('link[rel=canonical]').href).href;
   const app='https://wowmobilya.github.io/al-quran-al-karim/live/';
+  const smart=new URLSearchParams(location.search).get('open')==='1';
+  const android=/\bAndroid\b/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
+  const roomHash=()=>/^#room=[a-f0-9]{32}$/i.test(location.hash)?location.hash.toLowerCase():'';
+  const classroom=()=>app+'quran.html'+roomHash();
+  // Only a validated invitation fragment can follow this fixed destination.
+  // Replace the intermediary so Back cannot trigger a redirect loop.
+  if(smart&&!android){location.replace(classroom());return}
   const langs=['ar','en','tr','fr','ru'],media=matchMedia('(prefers-reduced-motion: reduce)');
   const read=key=>{try{return localStorage.getItem('tilawa.download.'+key)}catch{return null}};
   const store=(key,v)=>{try{localStorage.setItem('tilawa.download.'+key,v)}catch{}};
@@ -15,8 +22,8 @@ function downloadCentre(translations,release){
 
   // Never put a class invitation in the public link, share text or clipboard.
   function invite(){
-    const hash=/^#room=[a-f0-9]{32}$/i.test(location.hash)?location.hash:'';
-    for(const link of all('.open-link,#open'))link.href=app+'quran.html'+hash;
+    const hash=roomHash();
+    for(const link of all('.open-link,#open'))link.href=classroom();
     $('open').lastElementChild.textContent=hash?t('فتح الدعوة','Open invite'):t('فتح الحلقات','Open app');
     guide();
   }
@@ -121,7 +128,7 @@ function downloadCentre(translations,release){
   document.querySelector('.stage').addEventListener('focusout',()=>queueMicrotask(schedule));
   media.addEventListener?.('change',schedule);
   const title=()=>t('تلاوة لايف','Tilawa Live');
-  const publicMessage=()=>title()+'\n'+t('افتح الرابط أو امسح الرمز لتثبيت تلاوة لايف.','Send the link or scan the code to install Tilawa Live.');
+  const publicMessage=()=>title()+'\n'+t('افتح الرابط للتنزيل على أندرويد أو للدخول مباشرة من المتصفح.','Open the link to download on Android or use the app in your browser.');
   function motion(){
     label($('motion'),paused()?t('تشغيل الحركة','Play animations'):t('إيقاف الحركة','Pause animations'));
     schedule();
@@ -245,7 +252,11 @@ function downloadCentre(translations,release){
     }finally{clearTimeout(timeout)}
   }
   language(read('language'));
-  if(!location.hash)openMushaf(true);
+  if(smart){
+    $('browserFallback').hidden=false;
+    $('android').focus({preventScroll:true});
+    $('get').scrollIntoView({block:'start',behavior:'instant'});
+  }else if(!location.hash)openMushaf(true);
   refresh().catch(()=>{});
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(entries=>{

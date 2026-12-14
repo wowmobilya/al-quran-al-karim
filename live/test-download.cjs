@@ -1,7 +1,15 @@
 'use strict';
 const {chromium,webkit,firefox}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const domain='https://tilawa.wowfurniture.com.tr/',app='https://wowmobilya.github.io/al-quran-al-karim/live/';
-const html=fs.readFileSync(path.join(__dirname,'downloads/index.html'),'utf8'),release=JSON.parse(fs.readFileSync(path.join(__dirname,'version.json')));
+const smart=domain+'?open=1';
+const release=JSON.parse(fs.readFileSync(path.join(__dirname,'version.json')));
+const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r/g,'');
+let html;
+if(process.env.TILAWA_LANDING_SOURCE){
+  const digest=(s,e)=>require('node:crypto').createHash('sha256').update(s).digest(e);
+  require('./src/landing.cjs')({read,digest,save:(_,text)=>html=text});
+  Object.assign(release,JSON.parse(read('src/release.json')));
+}else html=read('downloads/index.html');
 async function verify(engine,width,height,dark=false,ios=false){
   const b=await engine.launch();try{
     const p=await b.newPage({viewport:{width,height},locale:'ar',hasTouch:true,colorScheme:dark?'dark':'light',reducedMotion:dark?'reduce':'no-preference',...(ios?{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'}:{})});
@@ -40,8 +48,8 @@ async function verify(engine,width,height,dark=false,ios=false){
     await p.evaluate(()=>{location.hash=''});
     await p.waitForFunction(()=>document.querySelector('#proceed').href.endsWith('quran.html'));
     await p.evaluate(()=>{location.hash='#room='+'a'.repeat(32)});
-    await p.tap('#copy');assert.equal(await p.evaluate(()=>window.copied),domain);
-    await p.tap('.share');assert.equal(await p.evaluate(()=>window.shared),domain);
+    await p.tap('#copy');assert.equal(await p.evaluate(()=>window.copied),smart);
+    await p.tap('.share');assert.equal(await p.evaluate(()=>window.shared),smart);
     for(const key of ['code','news','about','help']){
       await p.locator('[data-dialog='+key+']').first().tap();
       assert(await p.locator('#'+key).isVisible());await p.keyboard.press('Escape');
@@ -53,7 +61,7 @@ async function verify(engine,width,height,dark=false,ios=false){
     await p.tap('#close');
     await p.tap('.menu [data-dialog="code"]');
     await p.tap('#code summary');await p.tap('#copyMessage');
-    assert((await p.evaluate(()=>window.copied)).endsWith(domain));
+    assert((await p.evaluate(()=>window.copied)).endsWith(smart));
     assert(!(await p.evaluate(()=>window.copied)).includes('room='));
     const [download]=await Promise.all([p.waitForEvent('download'),p.tap('#saveQR')]);
     assert.match(download.suggestedFilename(),/^Tilawa-Live\.(png|svg)$/);
@@ -75,6 +83,33 @@ async function verify(engine,width,height,dark=false,ios=false){
     assert.equal(await p.evaluate(()=>document.getAnimations().filter(a=>a.effect?.getTiming().iterations===Infinity).length),0);
     assert.deepEqual(errors,[]);
     console.log('PASS',engine.name(),width,height,dark?'dark reduced':'light','tabs / QR / invite / share / guide');
+    const android=engine===chromium&&width<500;
+    if(android)await p.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 15)'}));
+    if(ios&&width>500)await p.addInitScript(()=>{
+      Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'});
+      Object.defineProperty(navigator,'platform',{value:'MacIntel'});
+      Object.defineProperty(navigator,'maxTouchPoints',{value:5});
+    });
+    let apkRequests=0;
+    await p.route(domain+'**',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));
+    await p.route(app+'quran.html**',r=>r.fulfill({contentType:'text/html',body:'<main>App</main>'}));
+    await p.route('**/*.apk*',r=>{apkRequests++;return r.abort()});
+    for(const hash of ['','#room='+'A'.repeat(32),'#room='+'a'.repeat(32)+'&next=https://invalid.example']){
+      const dest=app+'quran.html'+(hash.length===38?hash.toLowerCase():'');
+      await p.goto(smart+'&next=https://invalid.example/'+hash,{waitUntil:'commit'});
+      if(android){
+        await p.locator('#browserFallback').waitFor();
+        assert.equal(await p.locator('#android').getAttribute('aria-selected'),'true');
+        assert.equal(await p.locator('#browserFallback').getAttribute('href'),dest);
+        assert(await p.locator('#apk').evaluate(a=>a.getBoundingClientRect().bottom<innerHeight));
+        await check();
+        await p.tap('#browserFallback');
+      }
+      await p.waitForURL(dest);
+      assert.equal(apkRequests,0);
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS',engine.name(),width,'smart link, validated invitation and no automatic APK download');
   }finally{await b.close()}
 }
 (async()=>{

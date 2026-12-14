@@ -73,7 +73,7 @@ function stopCheck(text=''){
   checkRev++;checkRoom.classList.remove('tl-listening');
   rehearsal.reset();
   checkStream?.getTracks().forEach(t=>t.stop());checkStream=null;
-  checkStart.disabled=false;checkStart.textContent='تشغيل الميكروفون للتجربة';
+  checkStart.disabled=false;checkStart.replaceChildren(icon('mic'),'تشغيل الميكروفون للتجربة');
   if(text)checkStatus.textContent=text;
 }
 const watchCheck=new MutationObserver(()=>{
@@ -132,7 +132,7 @@ checkStart.onclick=async()=>{
     if(rev!==checkRev||!checkRoom.open||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
     checkStream=stream;checkRoom.classList.add('tl-listening');
     stream.getAudioTracks()[0].addEventListener('ended',()=>{if(rev===checkRev)stopCheck('انقطع الميكروفون. يمكنك المحاولة مجددًا.')},{once:true});
-    checkStart.textContent='إيقاف الميكروفون';checkStart.disabled=false;
+    checkStart.replaceChildren(icon('stop'),'إيقاف الميكروفون');checkStart.disabled=false;
     pointCheck(checkAnchor);rehearsal.setStream(stream);rehearsal.toggle();
     if(rehearsal.button.dataset.state==='off')stopCheck(checkStatus.textContent);
   }catch{if(rev===checkRev)stopCheck('تعذّر تشغيل الميكروفون. راجع إذن الصوت وحاول مجددًا.')}

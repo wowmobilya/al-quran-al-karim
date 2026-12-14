@@ -61,6 +61,10 @@ def main():
         )
     ]
     for name in assets:
+        # The live decoder adds word timing and is verified against the live
+        # APK below. Keep shared model and runtime assets identical upstream.
+        if name == "asr/recognize.js":
+            continue
         require(
             (ROOT / name).read_bytes() == (ROOT.parent / name).read_bytes(),
             f"Stale web asset {name}",
