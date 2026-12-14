@@ -18,6 +18,16 @@ def main():
     cli.add_argument('--publish', action='store_true', help='copy the allowlisted assets to public/live')
     args = cli.parse_args()
     release = json.loads((ROOT / 'src/release.json').read_text(encoding='utf-8'))
+    # Branch-based Pages also serves live/ directly. Keep the runtime URLs
+    # identical on both deployment paths. Git stores identical blobs once.
+    assets = ['mosques.webp', 'interiors.webp'] + [
+        'asr/' + n for n in ('cam.onnx', 'model.int8.onnx', 'split.onnx', 'person.onnx',
+        'recognize.js', 'portrait.js', 'ort.wasm.bundle.min.mjs', 'ort-wasm-simd-threaded.wasm',
+        'LICENSE', 'ORT-LICENSE.txt', 'VOICE-LICENSE.txt', 'PERSON-LICENSE.txt',
+        'ThirdPartyNotices.txt', 'tokens.txt')
+    ]
+    for name in assets:
+        assert (ROOT / name).read_bytes() == (ROOT.parent / name).read_bytes(), f'Stale web asset {name}'
     package = args.package or APK
     with zipfile.ZipFile(package) as app:
         assert app.testzip() is None
@@ -29,15 +39,22 @@ def main():
         for file in ('mosques.webp', 'interiors.webp', 'asr/recognize.js', 'asr/model.int8.onnx', 'asr/split.onnx', 'asr/cam.onnx'):
             assert app.read('assets/' + file) == (ROOT.parent / file).read_bytes(), f'Stale APK asset {file}'
     release.update(bytes=package.stat().st_size, sha256=hashlib.sha256(package.read_bytes()).hexdigest())
+    import sys
+    sys.path.insert(0, str(ROOT.parent / 'android'))
+    from update_slice import make_slice
+    delta = make_slice(package)
+    release['delta'] = dict(format=1, bytes=len(delta), sha256=hashlib.sha256(delta).hexdigest())
     meta = ROOT / 'version.json'
     if args.package:
         shutil.copyfile(package, APK)
+        APK.with_suffix('.delta').write_bytes(delta)
         meta.write_bytes((json.dumps(release, indent=2, ensure_ascii=False)+'\n').encode('utf-8'))
+    assert APK.with_suffix('.delta').read_bytes() == delta
     assert release == json.loads(meta.read_text(encoding='utf-8'))
     if args.publish:
         target = PUBLIC / 'live'
         (target / 'downloads').mkdir(parents=True, exist_ok=False)
-        for file in (*FILES, 'version.json', 'downloads/index.html', 'downloads/Tariq-Al-Deen.apk'):
+        for file in (*FILES, 'version.json', 'downloads/index.html', 'downloads/Tariq-Al-Deen.apk', 'downloads/Tariq-Al-Deen.delta'):
             shutil.copyfile(ROOT / file, target / file)
         for file in ('mosques.webp', 'interiors.webp'):
             shutil.copyfile(PUBLIC / file, target / file)

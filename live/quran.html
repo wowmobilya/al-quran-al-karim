@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kUxWFCXUFm8AxXVAfUx6hKyy9/LG7AG3ehGp9NDmIgE='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5AEK7lURQE18W5crx0rFykwe0AKxSwInyq8sSn8sBYg='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -2097,7 +2097,7 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 #tlRail::-webkit-scrollbar{display:none}
 #tlRail:focus-visible{outline:2px dashed var(--td-ring);outline-offset:-2px}
 .tl-slide{height:100%;min-height:fit-content;position:relative;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:16px max(22px,env(safe-area-inset-left));gap:clamp(12px,2.65vh,30px)}
-.tl-art{position:relative;display:grid;place-items:center;width:min(64vw,39vh,350px);aspect-ratio:1;flex-shrink:0}
+.tl-art{position:relative;display:grid;place-items:center;width:min(76vw,40vh,372px);aspect-ratio:1;flex-shrink:0}
 .tl-art img{display:block;position:relative;width:81%;height:auto;filter:drop-shadow(0 12px 10px #074e4822);animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
 .tl-art:before,.tl-art:after{content:"";position:absolute;border-radius:50%;inset:2%;border:1px solid var(--tl-pulse);opacity:.22;box-shadow:0 0 0 10px #47c1ac30,inset 0 0 0 28px #ffffff5e}
 .tl-art:after{inset:-4%;border:2px dashed var(--tl-pulse);opacity:.13;box-shadow:none;animation:tl-spin 100s linear infinite}
@@ -2252,14 +2252,14 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 .tl-lit{background:var(--td-soft);color:var(--td-accent);border-radius:9px;box-shadow:0 0 0 2px var(--td-ring)}
 .tl-emblem{position:relative;container-type:inline-size}
 .tl-emblem .tl-calligraphy{position:absolute;inset:6.5%;pointer-events:none;color:#064841;direction:rtl;animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
-.tl-calligraphy span{position:absolute;top:56.8%;font:normal 3.55cqw/1 "Quran Uthmani",serif;white-space:nowrap;text-align:center;transform-origin:50% 50%;width:21.2%}
-.tl-right-page{right:28.2%;transform:rotate(-13deg)}
-.tl-left-page{left:28.2%;transform:rotate(13deg)}
+.tl-calligraphy span{position:absolute;top:51.5%;transform:translateY(-50%);font:normal 6.64cqw/1.63 "Quran Uthmani",serif;white-space:pre;text-align:center;width:31%;color:#04534d}
+.tl-right-page{right:18.8%}
+.tl-left-page{left:18.7%}
 #livePane .tl-seal{width:min(100%,340px);aspect-ratio:1;display:grid;place-items:center}
 #livePane .live-imprint .tl-seal img{width:100%;height:auto;animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
 #livePane .live-imprint .tl-calligraphy{inset:0}
-#livePane .live-imprint .tl-calligraphy span{font-size:4.07cqw}
-@container(max-width:210px){.tl-emblem .tl-calligraphy{display:none}}
+#livePane .live-imprint .tl-calligraphy span{font-size:7.63cqw}
+@container(max-width:168px){.tl-emblem .tl-calligraphy{display:none}}
 @media(prefers-reduced-motion:reduce){.tl-calligraphy{animation:none!important}}
 
 .tl-listening #tlCheckStatus:empty:before{content:'الاستماع مفعّل · ابدأ التلاوة';color:var(--td-accent);font-weight:600}
@@ -2611,7 +2611,7 @@ if(openingVerse.length!==5||normalize(openingVerse.join(' '))!==normalize('اق�
 function decorateEmblem(box){
   box.classList.add('tl-emblem');
   const layer=el('div','tl-calligraphy');
-  layer.append(el('span','tl-right-page',openingVerse.slice(0,3).join(' ')),el('span','tl-left-page',openingVerse.slice(3).join(' ')));
+  layer.append(el('span','tl-right-page',openingVerse[0]+'\n'+openingVerse.slice(1,3).join(' ')),el('span','tl-left-page',openingVerse.slice(3).join('\n')));
   layer.setAttribute('aria-hidden','true');box.append(layer);
 }
 
@@ -8764,12 +8764,12 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.0",
-  "build": 1,
+  "version": "1.0.1",
+  "build": 2,
   "notes": [
-    "تصفّح البثوث بالسحب، وتابع قنوات التلاوة على جهازك.",
-    "أنشئ حلقتك أو ادخل بدعوة. يبقى الميكروفون والكاميرا مغلقين حتى تختار تشغيلهما.",
-    "تجربة خاصة للتسميع قبل البث مع تمييز الكلمة، وتسجيلات الحلقة المحفوظة محليًا."
+    "هوية بتروليّة هادئة وخط عثماني أوضح في الشعار الكبير.",
+    "تصفّح البثوث بالسحب وتابع القنوات العامة أو ادخل بدعوة.",
+    "جرّب التسميع على جهازك قبل البث. قد يخطئ التتبّع عند تداخل الأصوات."
   ]
 }
 ;

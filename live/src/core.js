@@ -87,6 +87,6 @@ if(openingVerse.length!==5||normalize(openingVerse.join(' '))!==normalize('اق�
 function decorateEmblem(box){
   box.classList.add('tl-emblem');
   const layer=el('div','tl-calligraphy');
-  layer.append(el('span','tl-right-page',openingVerse.slice(0,3).join(' ')),el('span','tl-left-page',openingVerse.slice(3).join(' ')));
+  layer.append(el('span','tl-right-page',openingVerse[0]+'\n'+openingVerse.slice(1,3).join(' ')),el('span','tl-left-page',openingVerse.slice(3).join('\n')));
   layer.setAttribute('aria-hidden','true');box.append(layer);
 }
