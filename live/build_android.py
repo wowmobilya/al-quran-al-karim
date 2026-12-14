@@ -80,7 +80,10 @@ def reader(text):
         super.onUserInteraction();
         if (resumed && pageReady) interacted = true;
     }''')
-    text = once(text, '                pageReady = false;', '''                pageReady = false;
+    text = once(text, '        web.setWebViewClient(new WebViewClient() {', '''        web.setWebViewClient(new WebViewClient() {
+            private long pageToken;''')
+    text = once(text, '                pageReady = false;', '''                pageToken++;
+                pageReady = false;
                 interacted = false;''')
     for line in ('            waitingLiveGrant = true;', '            pending = UPDATE_ALERT;'):
         text = once(text, line, '            if (!interacted) return "denied";\n' + line)
@@ -89,8 +92,33 @@ def reader(text):
     text = once(text, '!trusted() || !local(request.getOrigin())',
                 '!interacted || !liveDocument() || !local(request.getOrigin())')
     text = once(text, 'grant && !resources.isEmpty()', 'grant && liveDocument() && !resources.isEmpty()')
-    text = once(text, '                pageReady = true;', '''                pageReady = true;
+    text = once(text, '                pageReady = true;', '''                if (view != web || isFinishing() || isDestroyed()) return;
+                pageReady = true;
                 view.evaluateJavascript("window.dispatchEvent(new Event('tilawa-ready'))", null);''')
+    # onPageFinished can precede WebView's first painted frame. Android 8+
+    # supports the visual fence. Keep the original 6.5s load watchdog active
+    # until the overlay actually comes off, even if the renderer stalls.
+    text = once(text, '''                opening.removeCallbacks(reveal);
+                reveal.run();''', '''                final long token = pageToken;
+                Runnable show = () -> {
+                    if (opening == null || view != web || token != pageToken || !pageReady ||
+                            isFinishing() || isDestroyed()) return;
+                    opening.removeCallbacks(reveal);
+                    reveal.run();
+                };
+                opening.postDelayed(show, 350);
+                try {
+                    view.postVisualStateCallback(token, new WebView.VisualStateCallback() {
+                        @Override public void onComplete(long requestId) {
+                            if (view == web && opening != null && requestId == pageToken) {
+                                opening.removeCallbacks(show);
+                                show.run();
+                            }
+                        }
+                    });
+                } catch (RuntimeException unavailable) {
+                    // The short fallback above also covers a failing WebView provider.
+                }''')
 
     # The reader's seven masks belong to its logo. Animate the live mark as one
     # layer, retaining the same tiled backdrop, dark mode and reduced motion.

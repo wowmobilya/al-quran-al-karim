@@ -14,8 +14,37 @@ module.exports=function upgrade(source,cursor){
   tracker=tracker.slice(0,start)+cursor+'\n'+tracker.slice(stop);
   edit('armed=keep;h++;b++;','clearCursor();armed=keep;h++;b++;');
   edit('y={s:e,a:t,word};b++;','clearCursor();y={s:e,a:t,word};b++;');
-  edit('clearTimeout(d);v=false;E("بانتظار صوت الطالب المختار…")','clearCursor();clearTimeout(d);v=false;E("بانتظار صوت الطالب المختار…")');
+  edit('clearTimeout(d);v=false;E("بانتظار صوت الطالب المختار…")','clearTimeout(d);v=false;waitForSpeaker()');
+  edit('E("");\n    }try{const cost=', 'if(waitingForReader)E("");waitingForReader=false;\n    }try{const cost=');
+  // A stuck local inference gets one bounded restart on the same live track.
+  // Never restart a protected session as ordinary recognition.
+  edit('const n=()=>{clearTimeout(d);d=setTimeout(t,45e3)};',`function expire(){
+    if(e!==h)return;
+    if(!guard&&g&&v&&armed&&!watchdogRetried&&!document.hidden&&a?.enabled&&a.readyState==="live"){
+      watchdogRetried=true;
+      P(true);
+      startReader();
+    }else t();
+  }
+  const n=()=>{clearTimeout(d);d=setTimeout(expire,g&&v&&!guard?8000:45000)};`);
+  edit('  armed=true;', '  watchdogRetried=false;armed=true;');
   edit('if(k===b&&n.transcript)await N(n.transcript,e,k);','if(k===b&&n.transcript)await N(n.transcript,e,k);else probe=null;');
+  // Keep an alternate cut of the same consented sample. An unfortunate
+  // boundary at a breath can fail the two-half consistency check. Retry
+  // once, without recording longer or lowering the verification threshold.
+  edit('let armed=false,guard=0,phase="",elapsed=0;',`let armed=false,guard=0,phase="",elapsed=0,otherCut=null;
+function forgetCut(){otherCut?.fill(0);otherCut=null}`);
+  edit('clearCursor();armed=keep;', 'forgetCut();clearCursor();armed=keep;');
+  edit('clearCursor();y={s:e,a:t,word};','forgetCut();clearCursor();y={s:e,a:t,word};');
+  edit('elapsed+=t.length;',`elapsed+=t.length;
+      if(!otherCut&&elapsed>=6.5*T&&elapsed<7*T&&A===S.length)otherCut=S.slice();`);
+  edit('if(n.retry){P(false,"failed");',`if(n.retry&&phase==="checking"&&otherCut){
+        const liveEnroll=otherCut;otherCut=null;
+        s.postMessage({liveEnroll},[liveEnroll.buffer]);
+        return;
+      }
+      if(n.retry){P(false,"failed");`);
+  edit('if(n.liveEnrolled){','if(n.liveEnrolled){forgetCut();');
   // Limit CTC context and avoid running a second inference concurrently. Keep
   // the full six-second speaker enrollment window unchanged.
   edit('Math.max(T,A+1920));o.set(S.subarray(0,A))','Math.max(T,Math.min(A,65536)+1920));o.set(S.subarray(Math.max(0,A-65536),A))');

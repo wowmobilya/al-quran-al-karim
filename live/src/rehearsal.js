@@ -2,7 +2,7 @@
 const checkRoom=$('tlCheck');
 const surahSelect=$('tlCheckSurah'),ayahSelect=$('tlCheckAyah'),passage=$('tlPassage');
 const checkStatus=$('tlCheckStatus'),checkStart=$('tlCheckStart'),checkClose=$('tlCheckClose');
-let checkStream=null,checkRev=0,checkWord=null,checkPosition='';
+let checkStream=null,checkRev=0,checkWord=null,checkPosition='',checkAnchor=0;
 function fillAyahs(s){
   ayahSelect.replaceChildren(...Q[s-1].ayahs.map((_,i)=>new Option('آية '+num(i+1),String(i+1))));
 }
@@ -15,15 +15,20 @@ function showRehearsal(s,a,word=0){
     const frag=document.createDocumentFragment();
     for(const part of parts(Q[s-1].ayahs[a-1],s,a)){
       if(part.word&&part.ayah){
-        const glyph=el('span','',part.text);glyph.dataset.index=part.position;frag.append(glyph);
+        const glyph=el('button','tl-word',part.text);
+        glyph.type='button';glyph.dataset.index=part.position;
+        glyph.setAttribute('aria-label','ابدأ من كلمة '+part.text);
+        frag.append(glyph);
       }else frag.append(document.createTextNode(part.text));
     }
     passage.replaceChildren(frag);passage.scrollTop=0;checkPosition=key;
   }
-  if(checkWord)checkWord.classList.remove('tl-lit');
+  if(checkWord){
+    checkWord.classList.remove('tl-lit');checkWord.removeAttribute('aria-current');
+  }
   checkWord=word?passage.querySelector('[data-index="'+word+'"]'):null;
   if(checkWord){
-    checkWord.classList.add('tl-lit');
+    checkWord.classList.add('tl-lit');checkWord.setAttribute('aria-current','true');
     const box=checkWord.getBoundingClientRect(),area=passage.getBoundingClientRect();
     if(box.top<area.top+6||box.bottom>area.bottom-6)passage.scrollTop+=box.top-area.top-area.height*.32;
   }
@@ -31,7 +36,7 @@ function showRehearsal(s,a,word=0){
 }
 const rehearsal=lessonTracker(checkStatus,showRehearsal,()=>{},()=>false);
 function stopCheck(text=''){
-  checkRev++;checkRoom.classList.remove('tl-listening');
+  checkAnchor=Number(checkWord?.dataset.index)||0;checkRev++;checkRoom.classList.remove('tl-listening');
   rehearsal.reset();
   checkStream?.getTracks().forEach(t=>t.stop());checkStream=null;
   checkStart.disabled=false;checkStart.textContent='تشغيل الميكروفون للتجربة';
@@ -41,10 +46,21 @@ const watchCheck=new MutationObserver(()=>{
   if(checkStream&&rehearsal.button.dataset.state==='off')stopCheck(checkStatus.textContent||'توقّف الميكروفون.');
 });
 watchCheck.observe(rehearsal.button,{attributes:true,attributeFilter:['data-state']});
-function pointCheck(){
+// Start at the tapped word, not one word later. If recognition is
+// active, setReference also invalidates queued text and old audio.
+function pointCheck(anchor=0){
   const s=Number(surahSelect.value),a=Number(ayahSelect.value);
-  rehearsal.setReference(s,a,true);showRehearsal(s,a);
+  checkAnchor=Number.isInteger(anchor)?anchor:0;
+  rehearsal.setReference(s,a,true,Math.max(0,checkAnchor-1));showRehearsal(s,a,checkAnchor);
+  if(checkStream)checkStatus.textContent='';
+  else if(!checkAnchor)checkStatus.textContent='المس كلمة للبدء منها. لن يُبث صوتك أو يُسجّل.';
 }
+passage.onclick=event=>{
+  const choice=event.target.closest('button[data-index]');
+  if(!choice)return;
+  pointCheck(Number(choice.dataset.index));
+  if(!checkStream)checkStatus.textContent='ابدأ القراءة من «'+choice.textContent+'» بعد تشغيل الميكروفون.';
+};
 function openCheck(){
   if(!feed.hidden){
     if(settings.open)settings.close();
@@ -55,11 +71,11 @@ function openCheck(){
       Q.forEach((s,i)=>surahSelect.add(new Option(num(i+1)+' · '+s.name,i+1)));
       fillAyahs(1);
     }
-    pointCheck();checkStatus.textContent='اختر موضع البداية. لن يُبث صوتك أو يُسجّل.';
+    pointCheck();
   }
 }
 surahSelect.onchange=()=>{fillAyahs(Number(surahSelect.value));pointCheck()};
-ayahSelect.onchange=pointCheck;
+ayahSelect.onchange=()=>pointCheck();
 checkClose.onclick=()=>checkRoom.close();
 checkRoom.addEventListener('close',()=>{
   stopCheck();checkPosition='';passage.replaceChildren();showFeed();
@@ -78,7 +94,7 @@ checkStart.onclick=async()=>{
     checkStream=stream;checkRoom.classList.add('tl-listening');
     stream.getAudioTracks()[0].addEventListener('ended',()=>{if(rev===checkRev)stopCheck('انقطع الميكروفون. يمكنك المحاولة مجددًا.')},{once:true});
     checkStart.textContent='إيقاف الميكروفون';checkStart.disabled=false;
-    pointCheck();rehearsal.setStream(stream);rehearsal.toggle();
+    pointCheck(checkAnchor);rehearsal.setStream(stream);rehearsal.toggle();
     if(rehearsal.button.dataset.state==='off')stopCheck(checkStatus.textContent);
   }catch{if(rev===checkRev)stopCheck('تعذّر تشغيل الميكروفون. راجع إذن الصوت وحاول مجددًا.')}
 };

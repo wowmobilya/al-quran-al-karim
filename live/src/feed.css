@@ -18,8 +18,8 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 #tlRail::-webkit-scrollbar{display:none}
 #tlRail:focus-visible{outline:2px dashed var(--td-ring);outline-offset:-2px}
 .tl-slide{height:100%;min-height:fit-content;position:relative;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:16px max(22px,env(safe-area-inset-left));gap:clamp(12px,2.65vh,30px)}
-.tl-art{position:relative;display:grid;place-items:center;width:min(76vw,40vh,372px);aspect-ratio:1;flex-shrink:0}
-.tl-art img{display:block;position:relative;width:87%;height:auto;filter:drop-shadow(0 12px 10px #074e4822);animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
+.tl-art{position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;width:min(76vw,40vh,372px);aspect-ratio:1;flex-shrink:0}
+.tl-art img{display:block;position:relative;width:103%;max-width:none;height:auto;filter:drop-shadow(0 9px 10px #16484515);animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
 .tl-art:before,.tl-art:after{content:"";position:absolute;border-radius:50%;inset:2%;border:1px solid var(--tl-pulse);opacity:.22;box-shadow:0 0 0 10px #47c1ac30,inset 0 0 0 28px #ffffff5e}
 .tl-art:after{inset:-4%;border:2px dashed var(--tl-pulse);opacity:.13;box-shadow:none;animation:tl-spin 100s linear infinite}
 .tl-art i{position:absolute;width:11px;height:11px;background:#4eb8a9;border-radius:100%;top:12%;right:18%}
@@ -169,7 +169,10 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 .tl-selects{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px}
 .tl-selects select{min-width:0;width:100%;min-height:46px;font-size:16px;background:var(--td-faint)}
 #tlPassage{font:normal clamp(27px,7.5vw,34px)/2.15 var(--quran);text-align:center;max-height:39vh;overflow-y:auto;padding:12px 10px;background:var(--td-faint);border-radius:20px}
-.tl-lit{background:var(--td-soft);color:var(--td-accent);border-radius:9px;box-shadow:0 0 0 2px var(--td-ring)}
+#tlPassage .tl-word{display:inline-block;min-width:44px;min-height:44px;padding:0 .07em;margin:0;border:0;background:transparent;border-radius:10px;color:inherit;vertical-align:baseline;font:inherit;line-height:1.8;transition:box-shadow .11s,color .11s,background-color .11s}
+#tlPassage .tl-lit{color:var(--td-accent);box-shadow:inset 0 0 0 2px var(--td-accent)}
+#tlPassage .tl-word:focus-visible{outline:2px dashed var(--td-accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#tlPassage .tl-word{transition:none}}
 
 .tl-listening #tlCheckStatus:empty:before{content:'الاستماع مفعّل · ابدأ التلاوة';color:var(--td-accent);font-weight:600}
 .tl-listening #tlCheckStart{background:var(--td-danger-soft);color:var(--td-danger);box-shadow:none}

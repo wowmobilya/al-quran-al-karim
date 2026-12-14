@@ -195,6 +195,21 @@ async function layout(){
     await fullScreen(p);
     await noCapture(p);
     await named(p,['tlHost','tlJoin','tlOptions','tlSearch','tlSaved','tlChannels','tlAll']);
+    assert.equal(await p.locator('.tl-art img').getAttribute('alt'),'مصحف مفتوح، سورة العلق، الآية الأولى. ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ');
+    if(width===320){
+      await p.tap('#tlOptions');
+      await p.tap('#tlTry');
+      await p.waitForSelector('#tlCheck[open]');
+      await p.selectOption('#tlCheckSurah','96');
+      await p.tap('#tlPassage button[data-index="3"]');
+      assert.equal(await p.locator('#tlPassage [aria-current=true]').textContent(),'رَبِّكَ');
+      assert.equal(await p.locator('#tlPassage .tl-lit').count(),1);
+      await p.selectOption('#tlCheckAyah','2');
+      assert.equal(await p.locator('#tlPassage .tl-lit').count(),0);
+      await p.tap('#tlCheckClose');
+      await p.waitForSelector('#tlFeed');
+      await noCapture(p);
+    }
     if(width===768){
       await p.tap('#tlOptions');
       await p.waitForSelector('#tlSettings[open]');
