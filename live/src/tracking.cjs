@@ -8,6 +8,10 @@ module.exports=function upgrade(source,cursor){
     if(tracker.split(old).length!==2)throw Error('Tracker changed: '+old.slice(0,80));
     tracker=tracker.replace(old,()=>next);
   }
+  // Uthmani standalone hamza and the usual ASR spelling of رأيت.
+  // Add comparison aliases only, never edit display text or word offsets.
+  edit("if(value.includes('ءا'))",`if(value.includes('رءيت'))forms.push(value.replace('رءيت','رايت'));
+      if(value.includes('ءا'))`);
   const start=tracker.indexOf('async function N(text,token,position)');
   const stop=tracker.indexOf('function P(keep=false',start);
   if(start<0||stop<=start)throw Error('cursor boundary');

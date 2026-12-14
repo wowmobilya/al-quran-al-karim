@@ -67,5 +67,10 @@ function words(){return events.map(([s,a,w])=>[s,a,w].join('.'))}
   beginAt(96,1,2);
   await tr.feed('باسم ربك الذي خلق');advance(2000);
   assert.deepEqual(words(),['96.1.3','96.1.4','96.1.5']);
+  for(const spelling of ['أرأيت','أَرَءَيْتَ']){
+    beginAt(96,12);
+    await tr.feed('أو أمر بالتقوى '+spelling+' إن كذب وتولى');advance(4000);
+    assert.deepEqual(words(),['96.12.1','96.12.2','96.12.3','96.13.1','96.13.2','96.13.3','96.13.4']);
+  }
   console.log('PASS ordered phrases, incomplete suffix, repetition, silence, voice gate, resume, stop, manual handoff and stale results');
 })().catch(e=>{console.error(e);process.exitCode=1});

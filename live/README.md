@@ -26,7 +26,7 @@ node live/test-tracker.cjs
 node live/test-pages.cjs
 node live/test.cjs
 python -B live/build_android.py
-python -B live/prepare.py --package ../../outputs/Tilawa-Live-1.0.4.apk
+python -B live/prepare.py --package ../../outputs/Tilawa-Live-1.0.5.apk
 ```
 
 يحتاج اختبار الاتصال إلى Playwright وChromium. يستخدم إشارات محاكية وأجهزة وسائط اختبار واتصالات WebRTC محلية. يتطلب بناء أندرويد أدوات المشروع ومفاتيح الإصدار خارجه. معرّف الحزمة هو `com.wowmobilya.tilawalive`. يحتفظ مسار تنزيل الملف باسم ثابت للتوافق مع أداة التحديث داخل التطبيق. يتحقّق سير النشر من تطابق الحزمة مع الصفحة والأصول قبل رفع الملفات المعتمدة إلى المسار المستقل.

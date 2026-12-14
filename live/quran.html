@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gTH6xZvyBAO2D0Vid4vYgtp1H2lU3/z5mfiQrPMb470='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vGgMUdVALBbhm++pyUf8/FRDg1X6S0YRvFAR8FJvQwQ='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -6363,6 +6363,7 @@ function q(e,t,manual=false,word=0){if(!Number.isInteger(e)||!Number.isInteger(t
   const R=raw=>{
     const forms=i.variants(raw);
     for(const value of [...forms]){
+      if(value.includes('رءيت'))forms.push(value.replace('رءيت','رايت'));
       if(value.includes('ءا'))forms.push(value.replace(/ءا/g,'ا'));
       if(/^(?:و|ف|ب|و[بك])?اليل$/.test(value))forms.push(value.replace(/اليل$/,'الليل'));
     }
@@ -8875,9 +8876,10 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.4",
-  "build": 5,
+  "version": "1.0.5",
+  "build": 6,
   "notes": [
+    "أصبح التتبّع يقبل «أرأيت» بالرسم الإملائي والعثماني عند تقليب الصفحة، مع الحفاظ على النص المعروض.",
     "التسميع بوضع المصحف أو الآية المكبّرة. اختر من ٦٠٤ صفحات والمس الكلمة لتحديد موضعك.",
     "ترتيب الأسطر وفق تخطيط مصحف المدينة مع انتقال تلقائي وتجهيز الصفحة التالية على جهازك.",
     "عند التباس الصوت، يعيد التطبيق فحص مقطع قصير محليًا. قد يتوقّف المؤشر إذا تعذّر تمييز القارئ."
