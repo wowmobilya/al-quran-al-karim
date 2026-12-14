@@ -11,8 +11,79 @@ const base=origin+prefix+'quran.html';
 const mime={'.wasm':'application/wasm','.html':'text/html;charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.css':'text/css','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 const secondVerse=JSON.parse(fs.readFileSync(path.join(repo,'quran.html'),'utf8').match(/<script id="quran-data"[^>]*>(.*?)<\/script>/s)[1]).surahs[0].ayahs[1];
 const sockets=new Map();
+const catalog=new Map();
+const service='https://sldthbnigivpsqixccah.supabase.co/functions/v1/';
+let published=0;
 let pageErrors=0;
 let browser;
+
+function mockDirectory(route,url){
+  const reply=(data,status=200)=>route.fulfill({status,json:data,headers:{
+    'access-control-allow-origin':origin,'access-control-allow-headers':'content-type',
+    'access-control-allow-methods':'GET, POST, OPTIONS'
+  }});
+  const req=route.request();
+  if(req.method()==='OPTIONS')return reply({});
+  if(url.pathname.endsWith('/tilawa-directory')&&req.method()==='GET'){
+    const items=Array.from(catalog,([id,title])=>({id,title})).sort((a,b)=>a.id.localeCompare(b.id));
+    return reply({items,next:null});
+  }
+  if(!url.pathname.endsWith('/tilawa-rooms')||req.method()!=='POST')return route.abort();
+  const {action,id,value}=req.postDataJSON();
+  if(!/^d18f0[a-f0-9]{27}$/.test(id))return reply({status:'invalid'},400);
+  if(action==='publish'){
+    const [title,digest]=JSON.parse(value);
+    if(!title||!/^[a-f0-9]{64}$/.test(digest))return reply({status:'invalid'},400);
+    catalog.set(id,title);published++;
+    return reply({status:'ok'});
+  }
+  if(action==='profile')return reply({status:'ok',title:catalog.get(id)||''});
+  if(action==='register')return reply({status:'ok'});
+  if(action==='inbox')return reply({status:'ok',items:[]});
+  if(action==='status')return reply({status:'ok',state:'none'});
+  return reply({status:'invalid'},400);
+}
+
+// Count starts, not the presence protocol's normal lease renewals. Exercise
+// delayed callbacks against the actual listing implementation in the bundle.
+function checkPresence(){
+  const html=fs.readFileSync(path.join(root,'quran.html'),'utf8');
+  const start=html.indexOf('function publicListing(){'),end=html.indexOf('function buildLiveStage(',start);
+  assert(start>=0&&end>start);
+  const starts=[];
+  let click,confirms=0;
+  const el=()=>({dataset:{},append(){},setAttribute(){},removeAttribute(){delete this.dataset.sharing}});
+  const room=require('node:vm').runInNewContext(html.slice(start,end)+';publicListing()',{
+    el,button:(style,label,icon,action)=>{click=action;return el()},
+    navigator:{onLine:true},window:{confirm(){confirms++;return true}},
+    lessonDirectory:()=>({stop(){},publish(owner,callback){starts.push(callback)}})
+  });
+  const connected={connected:true,teacher:'host',me:'host',locked:false,reconnecting:false};
+  const owner={id:'one',title:'حلقة',listed:true};
+  const send=extra=>room.update({...owner},{...connected,...extra});
+  for(const listed of [false,'pending',undefined]){
+    room.reset();room.update({...owner,listed},connected);
+  }
+  room.update(null,connected);
+  send({me:'listener'});
+  assert.equal(starts.length,0,'no automatic listing for guests, temporary or unconfirmed rooms');
+  send({reconnecting:true});assert.equal(starts.length,0);
+  send();send();send();
+  assert.equal(starts.length,1);assert.equal(confirms,0);
+  send({reconnecting:true});send({reconnecting:true});send();send();
+  assert.equal(starts.length,2,'a single restart on network recovery');
+  starts[1]({status:'ready'});starts[0]({status:'error'});
+  assert.equal(room.panel.dataset.sharing,'ready');
+  click();send();send({reconnecting:true});send();
+  starts[1]({status:'ready'});
+  assert.equal(room.panel.dataset.sharing,undefined);assert.equal(starts.length,2);
+  click();assert.equal(confirms,1);assert.equal(starts.length,3);
+  send({reconnecting:true});send({locked:true,reconnecting:true});send();send();
+  assert.equal(starts.length,3,'unlock must not silently republish');
+  room.reset();send();assert.equal(starts.length,4,'new meeting uses confirmed visibility');
+  room.reset();starts[3]({status:'ready'});assert(room.panel.hidden);
+  console.log('PASS public presence consent, reconnection, stale callbacks, hide and lock');
+}
 
 // Keep polling in the test harness. The production page's strict CSP stays enabled.
 async function waitForPage(page,predicate,arg,{timeout=9000,polling=50}={}){
@@ -31,6 +102,7 @@ async function client({width=390,height=844,hash='',scheme='light',reduced=false
   p.on('pageerror',()=>{pageErrors++});
   await p.route('**/*',r=>{
     const url=new URL(r.request().url());
+    if(url.href.startsWith(service))return mockDirectory(r,url);
     if(url.origin!==origin)return r.abort();
     let route=url.pathname;
     if(route.startsWith(prefix))route=route.slice(prefix.length);
@@ -65,7 +137,11 @@ async function client({width=390,height=844,hash='',scheme='light',reduced=false
       window.testMedia.push(...media.getTracks());
       return media;
     };
-    window.confirm=()=>true;
+    window.presenceConfirms=0;
+    window.confirm=message=>{
+      if(String(message).includes('في البحث العام لهذا اللقاء'))window.presenceConfirms++;
+      return true;
+    };
   });
   await p.goto(base+hash,{waitUntil:'domcontentloaded'});
   await p.waitForSelector(hash.startsWith('#room=')?'#lessonName':'#tlFeed');
@@ -77,6 +153,29 @@ async function client({width=390,height=844,hash='',scheme='light',reduced=false
 
 async function noCapture(p){
   assert.equal(await p.evaluate(()=>window.testMedia.length),0,'Unexpected microphone or camera');
+}
+
+async function choosePortrait(p,color,cancel=false){
+  const png=await p.evaluate(fill=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=384;canvas.height=272;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=fill;ctx.fillRect(0,0,384,272);
+    return canvas.toDataURL().split(',')[1];
+  },color);
+  await p.locator('#tlPortraitFile').setInputFiles({
+    name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')
+  });
+  await p.tap(cancel?'#tlCropCancel':'#tlCropApply');
+  await waitForPage(p,()=>!document.getElementById('tlPortraitPick').disabled);
+  await p.waitForSelector('#tlPortraitPick canvas');
+}
+
+async function portraitColors(p,selector){
+  return p.locator(selector).evaluateAll(nodes=>nodes.map(canvas=>{
+    const [r,g,b]=canvas.getContext('2d').getImageData(24,24,1,1).data;
+    return r>g&&r>b?'red':g>b?'green':'blue';
+  }).sort());
 }
 
 async function fullScreen(p){
@@ -100,6 +199,7 @@ async function named(p,ids){
 }
 
 async function publish(name,title){
+  const before=published;
   const h=await client({width:390,height:844,reduced:true});
   await h.tap('#tlChannels');
   await h.tap('#tlNewChannel');
@@ -116,9 +216,10 @@ async function publish(name,title){
   await h.waitForSelector('#lessonCopy');
   await h.tap('#lessonMembers');
   await h.tap('.ls-policy summary');
-  assert.equal(await h.getAttribute('#lessonPublic','aria-checked'),'false');
-  await h.tap('#lessonPublic');
+  assert.equal(published,before+1,'one durable publication per new channel');
+  assert.equal(await h.getAttribute('#lessonPublic','aria-checked'),'true');
   await h.waitForSelector('.ls-public[data-sharing=ready]',{timeout:18000});
+  assert.equal(await h.evaluate(()=>window.presenceConfirms),0);
   await h.tap('#lessonBack');
   await noCapture(h);
   return h;
@@ -182,12 +283,17 @@ async function directory(){
   const [selected,idle]=(await cards.nth(1).innerText()).includes('حلقة الفجر')?[second,first]:[first,second];
   await cards.nth(1).locator('.tl-enter').tap();
   await guest.fill('#lessonName','طالب');
+  await choosePortrait(guest,'#ee4444');
+  assert.equal(await guest.isChecked('#tlPortraitShare'),false);
   await guest.tap('#lessonJoin');
   await selected.waitForSelector('.join-yes');
+  await selected.waitForSelector('.join-picture:not(.tl-portrait):visible');
   assert(await idle.isHidden('.join-yes'));
   assert(await guest.isHidden('#lessonRaise'));
   await selected.tap('.join-yes');
   await guest.waitForSelector('#lessonRaise');
+  await waitForPage(selected,()=>document.querySelectorAll('.ls-peer').length===2);
+  assert.equal(await selected.locator('.ls-peer .tl-portrait').count(),0,'request photo stays private');
   await noCapture(guest);
   console.log('PASS approval on the chosen room only, no automatic capture');
   for(const p of [guest,second,first]){
@@ -250,6 +356,12 @@ async function pair(){
   const h=await client({width:390,height:844,reduced:true});
   await h.tap('#tlHost');
   await h.fill('#lessonName','المعلّم');
+  await choosePortrait(h,'#ee4444');
+  await choosePortrait(h,'#23bb38',true);
+  assert.deepEqual(await portraitColors(h,'#tlPortraitPick canvas'),['red'],'cancel retains prior thumbnail');
+  await h.tap('#tlPortraitClear');
+  assert.equal(await h.locator('#tlPortraitPick canvas').count(),0);
+  await choosePortrait(h,'#23bb38');
   await noCapture(h);
   await h.tap('#lessonStart');
   await h.waitForSelector('#lessonCopy');
@@ -261,9 +373,21 @@ async function pair(){
   console.log('PASS standalone host, no capture, isolated invite URL');
   const s=await client({width:360,height:740,scheme:'dark',hash:invite.hash});
   await s.fill('#lessonName','ليث');
+  await choosePortrait(s,'#ee4444');
+  await s.check('#tlPortraitShare');
+  await choosePortrait(s,'#3366ff');
+  assert(!await s.isChecked('#tlPortraitShare'),'new selection needs fresh consent');
+  await s.check('#tlPortraitShare');
   await noCapture(s);
   await s.tap('#lessonJoin');
   await s.waitForSelector('#lessonRaise');
+  for(const p of [h,s]){
+    await waitForPage(p,()=>document.querySelectorAll('.ls-peer .tl-portrait').length===2);
+    assert.deepEqual(await portraitColors(p,'.ls-peer .tl-portrait'),['blue','green']);
+    assert.equal(await p.locator('#tlPortraitPick canvas').count(),0);
+    assert(await p.evaluate(()=>Object.values(localStorage).every(value=>!value.includes('data:image'))));
+  }
+  console.log('PASS portrait choose, cancel, clear, replace and consented peer exchange');
   await fullScreen(s);
   await noCapture(s);
   assert(await s.isHidden('#lessonPicker'));
@@ -337,6 +461,7 @@ async function pair(){
   console.log('PASS Back, cancellation, explicit leave, device release, feed return for both roles');
 }
 (async()=>{
+  checkPresence();
   browser=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
   try{
     await layout();

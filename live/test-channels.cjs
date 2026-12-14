@@ -74,7 +74,7 @@ async function test(engine,width,height){
     assert.deepEqual(await keys(),[4]);
     await p.evaluate(()=>window.rename());
     const stored=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('tilawa.live.follow')));
-    assert.deepEqual(await stored(),[{id:id(4),title:'قناة النور'}]);
+    assert.deepEqual(await stored(),[{id:id(4)}]);
     await p.tap('#tlMine');assert.deepEqual(await keys(),[2,1]);
     await card(1).locator('.tl-manage').tap();assert.deepEqual(await p.evaluate(()=>window.opened),{host:true,id:id(1)});
     await card(1).locator('.tlListing').tap();assert.equal(await p.evaluate(()=>window.listing),id(1));

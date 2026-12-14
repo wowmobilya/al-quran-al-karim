@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7H95j/i1mPbUbfQhleS420vWEWtx3IgU4kAmazcQCSc='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iOjoKHfjlVJmwxUmkFrVNCb80mK6RJpW6V4bLO+7a5U='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -2854,6 +2854,31 @@ body.reduce-motion *,body.reduce-motion *::after,body.reduce-motion *::before{an
   }
 }
 
+#livePane .join-pick .tl-share-photo:not([hidden]){
+  display:flex;align-items:center;gap:9px;flex:1 1 100%;min-height:44px;
+  font:600 13px/1.6 var(--ui);color:var(--live-label);cursor:pointer
+}
+#livePane .tl-share-photo input{width:20px;height:20px;flex:none;accent-color:var(--live-accent)}
+#livePane .join-pick button{min-height:46px;touch-action:manipulation}
+#livePane .ls-face>.tl-portrait,#livePane .ls-avatar>.tl-portrait{
+  display:block;position:absolute;inset:0;pointer-events:none;width:100%;height:100%;
+  border-radius:inherit;object-fit:cover
+}
+#livePane .ls-face>.tl-portrait~.ls-initial{visibility:hidden}
+#livePane .lesson-person .ls-avatar{position:relative}
+#livePane .join-pick .join-choose{flex:1 1 145px;min-width:0}
+#livePane .tl-portrait-cloud{flex:1 1 100%;min-width:0;color:var(--live-label)}
+#livePane .tl-portrait-cloud summary{
+  cursor:pointer;min-height:44px;padding-block:10px;
+  color:var(--live-accent);font:600 13px/1.7 var(--ui);touch-action:manipulation
+}
+#livePane .tl-portrait-cloud small{display:block;line-height:1.7;text-wrap:pretty}
+#livePane .tl-portrait-cloud .tl-portrait-actions{
+  display:flex;gap:6px;flex-wrap:wrap;margin-block:8px
+}
+#livePane .tl-portrait-actions button{flex:1 1 125px;white-space:normal;line-height:1.5}
+#livePane .tl-portrait-actions #tlPortraitDelete{background:var(--td-danger-soft);color:var(--td-danger)}
+
 /* A right-bound mushaf. Hinges turn as separate surfaces so the ink is
    never mirrored. The original artwork remains in place and accessible. */
 .tl-book-scene,.tl-book-scene *{box-sizing:border-box;pointer-events:none!important}
@@ -2978,6 +3003,51 @@ body.reference-interface[data-view]:not(.theme-light){
 #tlRoomInbox .tl-inbox-card button{flex:1}
 #tlRoomInbox #tlRoomAlerts[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
 @media(max-width:360px){#tlRoomInbox :is(.dialog-header,.dialog-body){padding-inline:14px}}
+
+#tlCrop{width:min(414px,94vw);overflow:auto}
+#tlCrop .dialog-body{display:grid;justify-items:center;gap:12px;padding-inline:16px}
+#tlCrop p,#tlCropReset{color:var(--td-accent);font-size:13px}
+#tlCropReset,#tlCrop button{min-height:44px}
+.tl-crop-mask{position:relative;isolation:isolate;width:min(100%,332px,50vh);width:min(100%,332px,50dvh);aspect-ratio:1;border-radius:19px;overflow:hidden;background:var(--td-soft)}
+.tl-crop-mask canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.tl-crop-mask canvas:active{cursor:grabbing}
+.tl-crop-mask:after{position:absolute;content:"";inset:0;border-radius:100%;border:2px solid #fff;box-shadow:0 0 0 180px #04171999;pointer-events:none}
+.tl-crop-mask:focus-within{outline:2px solid var(--td-accent);outline-offset:2px}
+#tlCrop .tl-crop-zoom{display:flex;align-items:center;gap:12px;width:100%;font-size:13px}
+#tlCropZoom{flex:1;height:44px;padding:0;margin:0;touch-action:pan-y}
+#tlCrop output{min-width:4em;text-align:center;font-variant-numeric:tabular-nums}
+.tl-crop-buttons{display:flex;gap:10px;width:100%}
+#tlCrop .tl-crop-buttons button{background:var(--td-soft);flex:1;font-weight:700;font-size:14px;min-height:48px}
+#tlCrop #tlCropApply{background:var(--td-primary);color:white;flex:1.55}
+#tlList .tl-monogram,.tl-channel-preview{position:relative;overflow:hidden}
+.tl-channel-photo{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;pointer-events:none}
+#livePane .tl-channel-pick{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;min-width:0;padding:7px 0}
+#livePane .tl-channel-preview{background:var(--td-soft);border-radius:50%;display:grid;place-items:center;width:44px;height:44px;flex:none}
+#livePane .tl-channel-pick button{display:flex;min-height:44px;width:auto;padding:3px 7px;align-items:center;gap:9px;font-size:13px;color:var(--td-accent);font-weight:700}
+#livePane .tl-channel-pick .tl-photo-clear{margin-inline-start:auto;color:var(--td-danger,#ac394a)}
+#livePane .tl-channel-pick small{flex:1 1 100%;font-size:12px;line-height:1.7;color:var(--live-label)}
+#livePane .tl-channel-pick small:empty{display:none}
+#livePane form:not(:has(#lessonRoomName[data-named]:enabled)) #tlNewPhoto,#livePane form:has(#lessonStart[hidden]) #tlNewPhoto{display:none}
+#livePane .live-actions #tlSaveChannel[aria-busy=true]{opacity:.7}
+#livePane .live-actions #tlSaveChannel[aria-busy=true] .icon{animation:tl-saving .9s linear infinite}
+@keyframes tl-saving{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#livePane .live-actions #tlSaveChannel[aria-busy=true] .icon{animation:none}}
+#livePane form:has(#lessonRoomName:required:enabled) .live-actions{display:grid;grid-template-columns:1.18fr 1fr;gap:8px;align-items:stretch}
+#livePane form:has(#lessonRoomName:required:enabled) .live-actions :is(#tlSaveChannel,#lessonStart){font-size:13px;line-height:1.65;padding:8px 4px;margin:0;min-height:50px;gap:6px}
+#livePane form:has(#lessonRoomName:required:enabled) .live-actions .icon{width:18px;height:18px}
+#livePane form:has(#lessonRoomName:required:enabled) .join-pick:not(:has(.tl-portrait-cloud[open])):not(:has(canvas)){display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:4px}
+#livePane form:has(#lessonRoomName:required:enabled) #tlPortraitHelp{grid-row:2;grid-column:1/-1}
+#livePane form:has(#lessonRoomName:required:enabled) #tlPortraitCloud:not([open]) summary{text-align:center}
+#livePane form:has(#lessonRoomName:required:enabled) #tlPortraitPick{padding-inline:3px;color:var(--td-accent);background:var(--td-soft);border-radius:14px}
+@media(max-width:345px){
+  #livePane form:has(#lessonRoomName:required:enabled) :is(#tlPortraitPick,#tlPortraitCloud summary,#lessonStart,#tlSaveChannel){font-size:12px}
+  #livePane form:has(#lessonRoomName:required:enabled) #lessonStart .icon{display:none}
+}
+@media(max-height:430px) and (orientation:landscape){
+  #tlCrop{width:min(664px,95vw)}
+  #tlCrop .dialog-body{grid-template-columns:42% 1fr;align-items:center}
+  .tl-crop-mask{grid-row:1/4;width:min(100%,55vh)}
+}
 
 </style></head><body class="reference-interface theme-light" data-view="live">
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -3107,7 +3177,7 @@ body.reference-interface[data-view]:not(.theme-light){
     <label><input type="checkbox" id="tlAuto">عرض الحلقات العامة عند الفتح</label>
     <small>يتّصل جهازك بدليل الحلقات وقد يظهر عنوان شبكتك لمُضيف الدليل.</small>
     <details id="tlGuide"><summary>طريقة التسميع والتحكّم في الحلقة</summary>
-      <p>عند إنشاء قناة يُسجّل معرّفها على خادم مارك لاستقبال الطلبات. يبقى مفتاح الإدارة على جهازك. انشر اسمها للجميع من «قنواتي» إذا أردت ظهورها بعد اللقاء. لإتاحة بث اللقاء فعّل الظهور العام من إدارة المشاركين.</p>
+      <p>اختر «إنشاء ونشر» لتظهر قناتك وصورتها الاختيارية في دليل مارك، أو «نشر وبدء البث» لبدء اللقاء فورًا. تستطيع إخفاء البث وقبول الطلبات بنفسك. احتفظ ببيانات التطبيق، ففيها مفتاح الإدارة الخاص.</p>
       <p>من إعدادات الحجم اختر «دوائر» أو «شبكة» على جهازك. حدّد القارئ في الحلقة ثم اختر طريقة عرض المصحف له أو لجميع الطلاب.</p>
       <p>ارفع يدك ليختارك المعلّم للتلاوة، ثم افتح الميكروفون. يبدأ المعلّم التتبّع. قرّب الميكروفون منك لأن تداخل الأصوات قد يؤثّر في المطابقة.</p>
       <p>اسحب اسم السورة لتغيير مساحة المصحف، والمس الشريط لاستعادة الحجم التلقائي. اطوِ الأدوات بالسهم أعلى الحلقة لتوسيع صور الطلاب.</p>
@@ -3476,6 +3546,7 @@ function el(name,cls,label){
   if(label!=null)node.textContent=label;
   return node;
 }
+let draftPhoto='',resetDraft;
 const fmt=new Intl.NumberFormat('ar'),num=n=>fmt.format(n);
 const main=$('mainContent'),feed=$('tlFeed'),settings=$('tlSettings'),initialHash=location.hash;
 const storePref=(key,value)=>{try{localStorage.setItem('tilawa.live.'+key,value)}catch{}};
@@ -4115,19 +4186,30 @@ const classroomKeys=(function roomShelf() {
           if(mutate){
             const update=mutate(result);
             if(update===null)table.delete(id);
-            else if(update!==result)table.put(update);
+            else if(update!==result){
+              const row={...update};
+              if(row.cloud){delete row.title;if(row.listed!=='pending')delete row.pendingDigest;}
+              table.put(row);
+            }
             result=update;
           }
         }catch{tx.abort()}
       };
     });
   }
-  async function create(name){
+  const titles=new Map();
+  const hydrate=row=>row?.cloud?{...row,title:titles.get(row.id)||''}:row;
+  async function create(name,cloud=false,pendingDigest){
     const identity=await keys(),id=await invite(identity.pub);
     const title=clean(name);
     if(!title)throw Error('title');
     return access('hosts',id,old=>{
       if(old)throw Error('exists');
+      if(cloud){
+        titles.set(id,title);
+        return {id,cloud:true,title,pendingDigest,listed:'pending',blocked:[],allowed:[],updated:Date.now(),...identity,
+          roomToken:hex(crypto.getRandomValues(new Uint8Array(32))),roomRegistered:false};
+      }
       return {id,title,blocked:[],allowed:[],updated:Date.now(),...identity};
     });
   }
@@ -4140,7 +4222,7 @@ const classroomKeys=(function roomShelf() {
   function update(id,edit){
     return access('hosts',id,room=>{
       if(!room)throw Error('missing');
-      return edit({...room,updated:Date.now()});
+      return edit({...hydrate(room),updated:Date.now()});
     });
   }
   async function sign(identity,role,proof){
@@ -4154,8 +4236,10 @@ const classroomKeys=(function roomShelf() {
     return crypto.subtle.verify(signing,key,raw(sig),encode('tariq/'+role+'/1/'+proof));
   }
   return {create,listener,sign,verify,digest,recurring,clean,temporary,update,
-    find:id=>access('hosts',id),
-    list:async()=> (await access('hosts')).sort((a,b)=>b.updated-a.updated).map(({id,title,blocked,allowed=[],listed=false})=>({id,title,blocked,allowed,listed}))};
+    remember(id,title){if(title)titles.set(id,title);else titles.delete(id)},
+    pending:async stamp=>hydrate((await access('hosts')).find(row=>row.cloud&&row.listed==='pending'&&row.pendingDigest===stamp)),
+    find:async id=>hydrate(await access('hosts',id)),
+    list:async(includePending=false)=>(await access('hosts')).filter(row=>includePending||!row.cloud||row.listed!=='pending').map(hydrate).sort((a,b)=>b.updated-a.updated).map(({id,title,blocked,allowed=[],listed=false,cloud=false})=>({id,title,blocked,allowed,listed,cloud}))};
 })();
 /*
 QR Code Generator for JavaScript 2.0.4
@@ -6709,8 +6793,8 @@ async function sendInvite(link){
 }
 function savedLessons({field,begin,busy}) {
   const name=el('input');
-  Object.assign(name,{id:'lessonRoomName',maxLength:36,autocomplete:'off',placeholder:'اختياري · اتركه فارغًا لحلقة مؤقتة',dir:'auto'});
-  const input=field(name,'اسم الحلقة المحفوظة','book');
+  Object.assign(name,{id:'lessonRoomName',maxLength:36,autocomplete:'off',placeholder:'اتركه فارغًا لحلقة خاصة مؤقتة',dir:'auto'});
+  const input=field(name,'اسم القناة العامة','book');
   const box=el('section','room-shelf'),list=el('div','room-list'),hint=el('p','live-guidance');
   box.id='lessonSaved';
   hint.setAttribute('role','status');
@@ -6726,7 +6810,7 @@ function savedLessons({field,begin,busy}) {
     hint.textContent='';
     if(!host)return;
     let rooms;
-    try{rooms=await classroomKeys.list()}catch{
+    try{rooms=(await classroomKeys.list()).filter(room=>room.title)}catch{
       if(cycle===revision){box.hidden=false;hint.textContent='تعذّر فتح الحلقات المحفوظة على هذا الجهاز. يمكنك إنشاء حلقة مؤقتة.'}
       return;
     }
@@ -6754,11 +6838,25 @@ function savedLessons({field,begin,busy}) {
       Object.assign(title,{dir:'auto',value:room.title,maxLength:36,autocomplete:'off'});
       title.setAttribute('aria-label','تعديل اسم الحلقة');
       const controls=el('div','room-bar');
-      async function commit(fn,remove=false){
+      async function commit(fn,remove=false,rename=""){
         if(cycle!==revision||editing||busy())return;
         editing=true;
         try{
-          if(!await beforeChannelChange(room,hint))return;if(remove&&!await roomInbox.remove(room))return;await classroomKeys.update(room.id,fn);
+          if(remove){
+          if(!room.cloud&&!await beforeChannelChange(room,hint))return;
+          if(publishing.has(room.id)){hint.textContent='انتظر اكتمال التعديل.';return}
+          publishing.add(room.id);
+          try{
+            if(!await roomInbox.remove(room)){hint.textContent='تعذّر حذف طلبات القناة. تحقّق من الاتصال.';return}
+            await classroomKeys.update(room.id,fn);
+            forgetChannel(room.id);
+          }finally{publishing.delete(room.id)}
+        }else if(rename&&room.listed){
+          if(rename!==room.title){
+            try{await publishOwner(await classroomKeys.find(room.id),rename)}
+            catch(error){hint.textContent=publishError(error);return}
+          }
+        }else await classroomKeys.update(room.id,fn);
           if(cycle===revision){
             await render(true,remove?null:room.id);
             if(remove)name.focus();
@@ -6769,13 +6867,13 @@ function savedLessons({field,begin,busy}) {
       const save=button('room-save','حفظ الاسم','check',()=>{
         const next=classroomKeys.clean(title.value);
         if(!next){title.focus();hint.textContent='اكتب اسم الحلقة.';return}
-        commit(old=>({...old,title:next}));
+        commit(old=>({...old,title:next}),false,next);
       });
       title.addEventListener('keydown',ev=>{
         if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();ev.stopPropagation();save.click()}
       });
       const del=button('room-delete','حذف الحلقة',null,()=>{
-        if(!window.confirm('حذف «'+room.title+'» ومفتاح إدارتها من هذا الجهاز؟ لن تستطيع إعادة فتحها بهذه الدعوة.'))return;
+        if(!window.confirm('حذف «'+room.title+'» وطلبات الانضمام إليها نهائيًا؟ لن تعمل الدعوة بعد الحذف.'))return;
         commit(()=>null,true);
       });
       controls.append(save,del);
@@ -6803,7 +6901,9 @@ function savedLessons({field,begin,busy}) {
         const link=siteRoot+'quran.html#room='+room.id;
         if(!await sendInvite(link)&&cycle===revision&&!busy())share.click();
       });
-      const qrDetails=el("details","room-invite-code");qrDetails.append(el("summary","","عرض رمز الدعوة و QR"));qrDetails.addEventListener("toggle",()=>{if(qrDetails.open&&cycle===revision&&!qrDetails.querySelector(".invite-card"))qrDetails.append(inviteCard(siteRoot+"quran.html#room="+room.id))});manage.append(title,controls,send,share,qrDetails,notice,fallback);
+      const qrDetails=el("details","room-invite-code");qrDetails.append(el("summary","","عرض رمز الدعوة و QR"));qrDetails.addEventListener("toggle",()=>{if(qrDetails.open&&cycle===revision&&!qrDetails.querySelector(".invite-card"))qrDetails.append(inviteCard(siteRoot+"quran.html#room="+room.id))});manage.append(title,controls);
+    if(room.listed===true)manage.append(channelPhotoControl(room));
+    manage.append(send,share,qrDetails,notice,fallback);
       if(room.allowed.length){
         manage.append(el('strong','','الدخول دون انتظار'));
         for(const item of room.allowed){
@@ -6981,7 +7081,7 @@ function privatePicture(encoded,name){
   ctx.putImageData(data,0,0);
   return tile;
 }
-function createLesson({host:e,room:t,name:n,photo="",onVoice=()=>{},onState:r,onStream:i,onChat:o,onRef:a,onEnd:s,admin=null}){const roomToken=t,recurring=classroomKeys.recurring(t);const l=(e,t)=>typeof e==="string"?e.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,t):"";const c=l(n,24)||(e?"المعلّم":"طالب");const d=e=>Array.from(new Uint8Array(e),(e=>e.toString(16).padStart(2,"0"))).join("");const u=()=>d(crypto.getRandomValues(new Uint8Array(16)));const f=async e=>d(await crypto.subtle.digest("SHA-256",(new TextEncoder).encode(e)));const p=e=>typeof e==="string"&&/^td-[a-f0-9]{32}$/.test(e);const h=(e,t)=>Number.isInteger(e)&&e>=1&&e<=114&&Number.isInteger(t)&&t>=1&&t<=286&&(typeof Q==="undefined"||!!(Q.surahs||Q)[e-1]?.ayahs?.[t-1]);const m=e=>e?.getTracks().forEach(releaseCapture);const v=new Map,g=new Map,y=new Map,b=new Set;let roomTitle="",assistant="",assistTerm=0,w,k="",x="",C="",T=false,S=false,A=0,L="",E;let M=null,q=null,R=null,j,I,z=-Infinity,N="";let P=false,D=false,O=false,B=false,H=0;let U=false,V=e,$=false,W,F=0;let G,J=0;const K="تعذّر الاتصال بالحلقة. تحقّق من الشبكة ورابط الدعوة ثم أعد المحاولة.";
+function createLesson({host:e,room:t,name:n,photo="",portrait="",onVoice=()=>{},onState:r,onStream:i,onChat:o,onRef:a,onEnd:s,admin=null}){const roomToken=t,recurring=classroomKeys.recurring(t);const l=(e,t)=>typeof e==="string"?e.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,t):"";const c=l(n,24)||(e?"المعلّم":"طالب");const d=e=>Array.from(new Uint8Array(e),(e=>e.toString(16).padStart(2,"0"))).join("");const u=()=>d(crypto.getRandomValues(new Uint8Array(16)));const f=async e=>d(await crypto.subtle.digest("SHA-256",(new TextEncoder).encode(e)));const p=e=>typeof e==="string"&&/^td-[a-f0-9]{32}$/.test(e);const h=(e,t)=>Number.isInteger(e)&&e>=1&&e<=114&&Number.isInteger(t)&&t>=1&&t<=286&&(typeof Q==="undefined"||!!(Q.surahs||Q)[e-1]?.ayahs?.[t-1]);const m=e=>e?.getTracks().forEach(releaseCapture);const v=new Map,g=new Map,y=new Map,b=new Set;let roomTitle="",assistant="",assistTerm=0,w,k="",x="",C="",T=false,S=false,A=0,L="",E;let M=null,q=null,R=null,j,I,z=-Infinity,N="";let P=false,D=false,O=false,B=false,H=0;let U=false,V=e,$=false,W,F=0;let G,J=0;const K="تعذّر الاتصال بالحلقة. تحقّق من الشبكة ورابط الدعوة ثم أعد المحاولة.";
 // Pending guests are intentionally absent from the roster and all broadcasts.
 
   // Session-only limits. The owner is not counted as a student.
@@ -7356,11 +7456,34 @@ function setTeacherView(mode){
   }
   return true;
 }
-function X(){if(!S)r({group:!!circle,feeds,connected:T,teacher:k,example:exampleData,teacherView,allStudents,medals:currentMedals(),cheers:currentCheers(),me:x,roomTitle:admin?.title||roomTitle,assistant,requests:pendingList(),speaker:C,epoch:A,live:circle?!!feeds.get(C)?.stream:!!L,allowHands,studentVideo,studentLimit,chatMuted:U,canLower:V,reconnecting:$||Te||restoringData,attempts:dataAttempt||ke,phase:Se,offline:Te,locked:P,recording:circle?!!feeds.get(C)?.recording:D,muted:circle?!!feeds.get(C)?.muted:O,hiddenCamera:circle?!!feeds.get(C)?.hidden:B,people:Array.from(g.values(),(e=>({...e})))})}function Y(e,t){if(!e?.conn.open||S)return false;try{e.conn.send(t);return true}catch{return false}}function Z(e){for(const t of v.values())if(t.ready)Y(t,e)}function lessonSnapshot(){return {t:"state",example:examplePacket(),circle,feeds:circle?descriptors():[],teacherView,medals:currentMedals(),roomTitle:admin?.title||"",assistant,assistTerm,people:[...g.values()],speaker:C,epoch:A,live:L,ref:E,allowHands,studentVideo,studentLimit,chatMuted:U,canLower:true,locked:P,recording:D,muted:O,hiddenCamera:B}}
+
+  const portraits=new Map();
+  function ownPortrait(id){return id===x?portrait:portraits.get(id)}
+  function sendPortrait(entry,id){
+    if(!entry?.ready||!entry.portraitV1||!T||S||!g.has(id)||entry.conn.peer===id||
+       entry.sentPictures?.has(id))return;
+    const rgb=ownPortrait(id);
+    if(!rgb||!Y(entry,{t:"portraitV1",id,rgb}))return;
+    (entry.sentPictures||(entry.sentPictures=new Set())).add(id);
+  }
+  function receivePortrait(entry,msg){
+    const sender=entry.conn.peer;
+    if(!T||S||!entry.ready||!entry.portraitV1||v.get(sender)!==entry||
+       !g.has(sender)||!g.has(msg.id)||msg.id===x||portraits.has(msg.id)||
+       (e?sender!==msg.id:sender!==k)||typeof msg.rgb!=="string"||
+       msg.rgb.length!==9216||!/^[A-Za-z0-9+/]+$/.test(msg.rgb))return;
+    portraits.set(msg.id,msg.rgb);
+    if(e)for(const peer of v.values())sendPortrait(peer,msg.id);
+    X();
+  }
+  function X(){if(!S)r({group:!!circle,feeds,connected:T,teacher:k,example:exampleData,teacherView,allStudents,medals:currentMedals(),cheers:currentCheers(),me:x,roomTitle:admin?.title||roomTitle,assistant,requests:pendingList(),speaker:C,epoch:A,live:circle?!!feeds.get(C)?.stream:!!L,allowHands,studentVideo,studentLimit,chatMuted:U,canLower:V,reconnecting:$||Te||restoringData,attempts:dataAttempt||ke,phase:Se,offline:Te,locked:P,recording:circle?!!feeds.get(C)?.recording:D,muted:circle?!!feeds.get(C)?.muted:O,hiddenCamera:circle?!!feeds.get(C)?.hidden:B,people:Array.from(g.values(),(e=>({...e,portrait:ownPortrait(e.id)})))})}function Y(e,t){if(!e?.conn.open||S)return false;try{e.conn.send(t);return true}catch{return false}}function Z(e){for(const t of v.values())if(t.ready)Y(t,e)}function lessonSnapshot(){return {t:"state",example:examplePacket(),circle,feeds:circle?descriptors():[],teacherView,medals:currentMedals(),roomTitle:admin?.title||"",assistant,assistTerm,people:[...g.values()],speaker:C,epoch:A,live:L,ref:E,allowHands,studentVideo,studentLimit,chatMuted:U,canLower:true,locked:P,recording:D,muted:O,hiddenCamera:B}}
 function _(){
     if(!e)return;
     const state=lessonSnapshot();
-    for(const [id,entry] of v)if(entry.ready)Y(entry,viewStateFor(state,id));
+    for(const [id,entry] of v)if(entry.ready){
+      if(!Y(entry,viewStateFor(state,id)))continue;
+      for(const peer of g.keys())sendPortrait(entry,peer);
+    }
   }
 function ee(){X();_()}
 function syncTeacherView(){
@@ -7396,7 +7519,7 @@ function te(e){const t=y.get(e);y.delete(e);t?.close()}
     return !S&&(circle||C===x)&&R===input&&studioTrack===track&&results.every(Boolean);
   }
 
-function ne(){studioTrack=null;clearTimeout(I);clearTimeout(G);J=0;const e=q,t=M;q=null;M=null;R=null;L="";N="";D=O=B=false;for(const e of y.keys())te(e);e?.close();m(t);if(t)i(null)}function re(e){if(S)return;usageMeter?.stop();if(x===k&&T)Z({t:"ended"});S=true;T=false;changeCircle('');stopNetwork();clearTimeout(j);clearTimeout(W);window.removeEventListener("pagehide",re);clearTimeout(xe);clearTimeout(Ce);window.removeEventListener("offline",Me);window.removeEventListener("online",Ee);ne();for(const e of v.values())clearTimeout(e.timeout);v.clear();g.clear();b.clear();try{w?.destroy()}catch{}if(typeof e==="string")s(e)}function ie(){re(K)}
+function ne(){studioTrack=null;clearTimeout(I);clearTimeout(G);J=0;const e=q,t=M;q=null;M=null;R=null;L="";N="";D=O=B=false;for(const e of y.keys())te(e);e?.close();m(t);if(t)i(null)}function re(e){if(S)return;usageMeter?.stop();if(x===k&&T)Z({t:"ended"});S=true;T=false;changeCircle('');stopNetwork();clearTimeout(j);clearTimeout(W);window.removeEventListener("pagehide",re);clearTimeout(xe);clearTimeout(Ce);window.removeEventListener("offline",Me);window.removeEventListener("online",Ee);ne();for(const e of v.values())clearTimeout(e.timeout);v.clear();g.clear();b.clear();portraits.clear();portrait=photo="";try{w?.destroy()}catch{}if(typeof e==="string")s(e)}function ie(){re(K)}
   // The only resumable state is an existing, authenticated, session-local
   // admission. No saved preferences, commands or grants are written/replayed.
   const shortPermits=new Map();
@@ -7561,7 +7684,10 @@ const transientAdmissions=new Map();
     // reader leaves or the teacher takes the floor. A new reader starts solo.
     if(t===k)teacherView=0;
     allStudents=false;
-    C=t;A++;g.get(t).raised=false;ee();return true}function se(t){const{conn:n}=t,r=n.peer;if(S||v.get(r)!==t)return;v.delete(r);clearWatch(t);clearTimeout(t.timeout);if(!e){try{n.close()}catch{}if(T||restoringData){recoverGuest();return}if(!T&&w&&!t.ready&&t.phase==="initial"){Le();return}re("انتهت الحلقة أو انقطع الاتصال بالمعلّم.");return}te(r);if(circle){removeFeed(r);for(const [key,call] of senders)if(call.peer===r)unhook(senders,key)}if(assistant===r){assistant="";assistTerm++}if(t.phase==="waiting")X();if(g.delete(r)){if(C===r)ae(k);else ee()}n.close()}function le(){if(circle){stopFeed();return}if(S||C!==x)return;ne();if(e)ee();else{X();Y(v.get(k),{t:"stop",epoch:A})}}function ce(t){if(S||t!==q)return;if(e){ne();ee();return}if(C===x){le();return}const n=L,r=J;ne();L=n;J=r;G=setTimeout(de,500)}function de(){clearTimeout(G);if(S||e||!T||$||!L||C===x||q)return;if(J>=3){re("تعذّر استئناف البث. أعد الانضمام إلى الحلقة.");return}J++;Y(v.get(k),{t:"watch",live:L});G=setTimeout(de,7500)}async function switchSender(stream,camera,valid,commit){
+    C=t;A++;g.get(t).raised=false;ee();return true}function se(t){const{conn:n}=t,r=n.peer;if(S||v.get(r)!==t)return;v.delete(r);clearWatch(t);clearTimeout(t.timeout);if(!e){try{n.close()}catch{}if(T||restoringData){recoverGuest();return}if(!T&&w&&!t.ready&&t.phase==="initial"){Le();return}re("انتهت الحلقة أو انقطع الاتصال بالمعلّم.");return}te(r);if(circle){removeFeed(r);for(const [key,call] of senders)if(call.peer===r)unhook(senders,key)}if(assistant===r){assistant="";assistTerm++}if(t.phase==="waiting")X();if(g.delete(r)){
+      portraits.delete(r);
+      for(const peer of v.values())peer.sentPictures?.delete(r);
+      if(C===r)ae(k);else ee()}n.close()}function le(){if(circle){stopFeed();return}if(S||C!==x)return;ne();if(e)ee();else{X();Y(v.get(k),{t:"stop",epoch:A})}}function ce(t){if(S||t!==q)return;if(e){ne();ee();return}if(C===x){le();return}const n=L,r=J;ne();L=n;J=r;G=setTimeout(de,500)}function de(){clearTimeout(G);if(S||e||!T||$||!L||C===x||q)return;if(J>=3){re("تعذّر استئناف البث. أعد الانضمام إلى الحلقة.");return}J++;Y(v.get(k),{t:"watch",live:L});G=setTimeout(de,7500)}async function switchSender(stream,camera,valid,commit){
   const active=()=>!S&&T&&R===stream&&(circle||C===x&&!!L)&&(!camera||e||studentVideo)&&valid();
   if(!active())return false;
   const previous=stream.getVideoTracks()[0];
@@ -7621,12 +7747,16 @@ function ue(e){M=e;gateVideo();for(const t of e.getTracks())t.addEventListener("
         if(t.has(id)&&id!==k&&(kind==="gold"||kind==="silver"))lessonMedals.set(id,kind);
       }
     }
-    exampleData=validExample(e.example)?e.example:null;if(validTeacherView(e.teacherView))teacherView=e.teacherView;allowHands=e.allowHands!==false;studentVideo=e.studentVideo!==false;studentLimit=validCap(e.studentLimit)?e.studentLimit:6;U=e.chatMuted===true;V=e.canLower===true;P=e.locked===true;D=e.recording===true;O=e.muted===true;B=e.hiddenCamera===true;if(L&&L===N)clearTimeout(I);g.clear();t.forEach(((e,t)=>g.set(t,e)));T=true;reconcileFeeds(e.feeds);dataReady();if(!$)clearTimeout(j);X();if(n)de();if(Array.isArray(e.ref)&&(e.ref.length===2||e.ref.length===3&&Number.isInteger(e.ref[2])&&e.ref[2]>0&&e.ref[2]<512)&&h(...e.ref)&&String(E)!==String(e.ref)){E=e.ref;a(...e.ref)}}function ge(t,n){const r={id:t,name:g.get(t).name,text:n};if(e)Z({t:"chat",id:t,text:n});o(r)}function ye(t){const n=l(t,300),r=performance.now();if(!T||!e&&U||!n||r-z<800)return false;z=r;if(!e)return Y(v.get(k),{t:"chat",text:n});ge(x,n);return true}
+    exampleData=validExample(e.example)?e.example:null;if(validTeacherView(e.teacherView))teacherView=e.teacherView;allowHands=e.allowHands!==false;studentVideo=e.studentVideo!==false;studentLimit=validCap(e.studentLimit)?e.studentLimit:6;U=e.chatMuted===true;V=e.canLower===true;P=e.locked===true;D=e.recording===true;O=e.muted===true;B=e.hiddenCamera===true;if(L&&L===N)clearTimeout(I);g.clear();t.forEach(((e,t)=>g.set(t,e)));T=true;
+    for(const id of portraits.keys())if(!g.has(id))portraits.delete(id);
+    sendPortrait(v.get(k),x);
+    reconcileFeeds(e.feeds);dataReady();if(!$)clearTimeout(j);X();if(n)de();if(Array.isArray(e.ref)&&(e.ref.length===2||e.ref.length===3&&Number.isInteger(e.ref[2])&&e.ref[2]>0&&e.ref[2]<512)&&h(...e.ref)&&String(E)!==String(e.ref)){E=e.ref;a(...e.ref)}}function ge(t,n){const r={id:t,name:g.get(t).name,text:n};if(e)Z({t:"chat",id:t,text:n});o(r)}function ye(t){const n=l(t,300),r=performance.now();if(!T||!e&&U||!n||r-z<800)return false;z=r;if(!e)return Y(v.get(k),{t:"chat",text:n});ge(x,n);return true}
 function voice(cmd,id){
   if(!T||S||$||C===k||!e&&C!==x)return false;
   return Y(v.get(e?C:k),{t:"voiceGate",cmd,id,epoch:A});
 }
 function be(t,n){
+  if(n.t==="portraitV1"){receivePortrait(t,n);return}
   if(n.t==="voiceGate"){
     const peer=t.conn.peer;
     if(T&&!S&&!$&&t.ready&&v.get(peer)===t&&C!==k&&n.epoch===A&&Number.isSafeInteger(n.id)&&n.id>0&&
@@ -7662,7 +7792,7 @@ if(n.t==="offer"&&C===r&&n.epoch===A&&typeof n.offer==="string"&&/^[0-9a-f]{32}$
 const signature=recurring?await classroomKeys.sign(admin,'owner',e):{};
 if(!a())return;
 i.phase="name";
-Y(i,{t:"verified",proof:e,...signature})
+Y(i,{t:"verified",proof:e,portraitV1:true,...signature})
 }else if(!e&&i.phase==="proof"&&t.t==="verified"){i.phase="checking";if(t.proof!==await o("host")||!a()){se(i);return}
 let credentials={};
 if(recurring){
@@ -7673,9 +7803,9 @@ if(recurring){
 if(!a())return;
 clearTimeout(i.timeout);
 if(restoringData)i.timeout=setTimeout(()=>se(i),6500);
-i.ready=true;
-Y(i,{t:"join",name:c,photo:recurring?photo:"",netV1:true,...credentials})
-}else if(e&&i.phase==="name"&&t.t==="join"){i.netV1=t.netV1===true;
+i.ready=true;i.portraitV1=t.portraitV1===true;
+Y(i,{t:"join",name:c,photo:recurring?photo:"",portraitV1:true,netV1:true,...credentials})
+}else if(e&&i.phase==="name"&&t.t==="join"){i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;
 if(recurring){
   i.phase="authenticating";
   i.name=l(t.name,24)||"طالب";
@@ -8691,7 +8821,7 @@ function publicListing(){
   notice.id='lessonPublicState';
   notice.setAttribute('role','status');
   panel.append(toggle,notice);
-  let owner=null,active=false,serial=0;
+  let owner=null,active=false,serial=0,resume=false;
   function stop(message='خاصة · الدخول بالدعوة'){
     ++serial;
     directory.stop();
@@ -8701,9 +8831,14 @@ function publicListing(){
     panel.removeAttribute('data-sharing');
   }
   function change(){
-    if(active){stop('أُخفيت الحلقة. تبقى الروابط المنسوخة صالحة.');return}
+    if(active){resume=false;stop('أُخفيت الحلقة. تبقى الروابط المنسوخة صالحة.');return}
     if(!owner||toggle.disabled)return;
     if(!window.confirm('نشر «'+owner.title+'» في البحث العام لهذا اللقاء؟ سيظهر اسم الحلقة ورابطها للجميع، وقد يظهر عنوان الشبكة للمتصلين بالدليل. يحتاج الضيف الجديد إلى موافقتك. يبقى الرابط المنسوخ صالحًا بعد الإخفاء.'))return;
+    publish();
+  }
+  function publish(){
+    if(!owner||active||toggle.disabled||!navigator.onLine)return;
+    resume=false;
     active=true;
     const current=++serial;
     toggle.setAttribute('aria-checked','true');
@@ -8718,18 +8853,31 @@ function publicListing(){
     });
   }
   function update(admin,state){
-    if(!admin||!state.connected||state.me!==state.teacher){reset();return}
-    if(owner!==admin){stop();owner=admin}
-    panel.hidden=false;
-    const wasDisabled=toggle.disabled;
-    toggle.disabled=state.locked||state.reconnecting||!navigator.onLine;
-    if(toggle.disabled&&!wasDisabled){
-      stop(state.locked?'خاصة · افتح قفل الدخول قبل النشر.':'خاصة · انتظر عودة الاتصال.');
-    }else if(wasDisabled&&!toggle.disabled&&!active)notice.textContent='خاصة · الدخول بالدعوة';
+    if(!admin||state.me!==state.teacher){reset();return}
+    if(owner?.id!==admin.id){
+      stop();
+      resume=admin.listed===true;
+    }
+    owner=admin;
+    panel.hidden=!state.connected;
+    const disabled=toggle.disabled;
+    toggle.disabled=!state.connected||state.locked||state.reconnecting||!navigator.onLine;
+    if(toggle.disabled){
+      // A lock, even during recovery, cancels the earlier consent for
+      // this meeting. Only a new explicit publication can override it.
+      if(state.locked)resume=false;
+      else if(active)resume=true;
+      if(active||!disabled||state.locked){
+        stop(state.locked?'خاصة · افتح قفل الدخول قبل النشر.':'خاصة · انتظر عودة الاتصال.');
+      }
+      return;
+    }
+    if(resume)publish();
+    else if(disabled&&!active)notice.textContent='خاصة · الدخول بالدعوة';
   }
   function reset(){
     if(owner||active)stop();
-    owner=null;
+    owner=null;resume=false;
     panel.hidden=true;
   }
   return {panel,update,reset};
@@ -9263,7 +9411,19 @@ function He(e,t){markGaps(e);Pe?.removeAttribute("aria-current");Pe?.classList.r
       const alternate=e===ne?ze.get(u.s+"-"+u.a):ne;
       if(alternate?.lsRef)markGaps(alternate);
     }
-    refreshMarker()}function Ue(e,t,n){if(livePinch?.box===e)return;if(!t||!e.clientHeight||!a&&H.getPreferences().autoScroll===false)return;const r=e.getBoundingClientRect(),i=t.getBoundingClientRect();if(n||i.top<r.top+4||i.bottom>r.bottom-6)e.scrollTop+=i.top-r.top-Math.max(0,Math.min(78,r.height*.27,r.height-i.height-8))}function Ve(e=false){const{s:t,a:n,word:r}=u,i=H.pageFor(t,n);if(Ne!==i){Ne=i;ze.clear();e=true;const t=document.createDocumentFragment();for(const e of H.pageVerses(i)){const{surah:n,ayah:r}=e;if(r===1)t.append(el("strong","ls-heading","سورة "+Q[n-1].name));const i=el("span","ls-line");Qe(i,n,r);const o=el("span","ls-number ayah-marker",sheetNumber(r));o.setAttribute("aria-label","الآية "+num(r));i.append(" ",o," ");ze.set(n+"-"+r,i);t.append(i)}Re.classList.toggle("tl-opening",i<=2);Re.replaceChildren(t);Re.scrollTop=0;turnLeaf(Re,i)}const o=ze.get(t+"-"+n);if(!o)return;const a=Re.querySelector(".ls-current");if(a!==o){a?.classList.remove("ls-current");o.classList.add("ls-current")}He(o,r);const s=Pe||o.querySelector("[data-ls-word]")||o;Ue(Re,s,e)}function $e(){if(o?.group||!De)return;const e=s&&!S.hidden?s:null;if(e===Oe)return;Oe=e;De.srcObject=e;De.hidden=!e;const t=De;if(e)t.play().catch((()=>{if(t===De&&t.srcObject===e)t.hidden=true}))}function We(people) {
+    refreshMarker()}function Ue(e,t,n){if(livePinch?.box===e)return;if(!t||!e.clientHeight||!a&&H.getPreferences().autoScroll===false)return;const r=e.getBoundingClientRect(),i=t.getBoundingClientRect();if(n||i.top<r.top+4||i.bottom>r.bottom-6)e.scrollTop+=i.top-r.top-Math.max(0,Math.min(78,r.height*.27,r.height-i.height-8))}function Ve(e=false){const{s:t,a:n,word:r}=u,i=H.pageFor(t,n);if(Ne!==i){Ne=i;ze.clear();e=true;const t=document.createDocumentFragment();for(const e of H.pageVerses(i)){const{surah:n,ayah:r}=e;if(r===1)t.append(el("strong","ls-heading","سورة "+Q[n-1].name));const i=el("span","ls-line");Qe(i,n,r);const o=el("span","ls-number ayah-marker",sheetNumber(r));o.setAttribute("aria-label","الآية "+num(r));i.append(" ",o," ");ze.set(n+"-"+r,i);t.append(i)}Re.classList.toggle("tl-opening",i<=2);Re.replaceChildren(t);Re.scrollTop=0;turnLeaf(Re,i)}const o=ze.get(t+"-"+n);if(!o)return;const a=Re.querySelector(".ls-current");if(a!==o){a?.classList.remove("ls-current");o.classList.add("ls-current")}He(o,r);const s=Pe||o.querySelector("[data-ls-word]")||o;Ue(Re,s,e)}function $e(){if(o?.group||!De)return;const e=s&&!S.hidden?s:null;if(e===Oe)return;Oe=e;De.srcObject=e;De.hidden=!e;const t=De;if(e)t.play().catch((()=>{if(t===De&&t.srcObject===e)t.hidden=true}))}const facePictures=new WeakMap();
+  function showParticipant(face,person){
+    const data=person?.portrait;
+    if(facePictures.get(face)===data)return;
+    face.querySelector(".tl-portrait")?.remove();
+    facePictures.delete(face);
+    if(!data)return;
+    const canvas=privatePicture(data);
+    canvas.classList.add("tl-portrait");
+    face.prepend(canvas);
+    facePictures.set(face,data);
+  }
+  function We(people) {
   const reader=people.find(person=>person.id===o.speaker);
   if(!reader) return;
   const remaining=new Map(people.map(person=>[person.id,person]));
@@ -9303,8 +9463,10 @@ function He(e,t){markGaps(e);Pe?.removeAttribute("aria-current");Pe?.classList.r
       tile.append(badge,face,el('bdi'));
       qe.append(tile);
     }
+    if(lead)showParticipant(U,person);
     const me=person.id===o.me,wants=!lead&&!!person.raised;
     const label=person.name+(!lead&&a?'، اضغط لإسناد تتبّع التلاوة':'')+(me?'، أنت':'')+(lead?'، القارئ، تبديل حجم المصحف':wants?'، يطلب التلاوة، الحضور':'، الحضور');
+    showParticipant(tile.querySelector('.ls-face'),person);
     if(tile.title!==label || tile.participantId!==person.id){
       tile.participantId=person.id;
       titled(tile,label);
@@ -10605,7 +10767,7 @@ if(requests.length){
   }
   if(arrival)ye.scrollTop=0;
 }
-const c=[...e].sort(((e,t)=>Number(t.raised)-Number(e.raised)||(e.raised?e.order-t.order:0)));We(c);for(const e of c){const o=el("div","lesson-person"),s=el("div"),l=el("span","ls-avatar",At(e.name));l.setAttribute("aria-hidden","true");const c=e.id===r?"القارئ":e.raised?"طلب التلاوة":e.id===t?"المعلّم":"طالب";s.append(el("bdi","",e.name),el("small","",c));o.append(l,s);
+const c=[...e].sort(((e,t)=>Number(t.raised)-Number(e.raised)||(e.raised?e.order-t.order:0)));We(c);for(const e of c){const o=el("div","lesson-person"),s=el("div"),l=el("span","ls-avatar",At(e.name));showParticipant(l,e);l.setAttribute("aria-hidden","true");const c=e.id===r?"القارئ":e.raised?"طلب التلاوة":e.id===t?"المعلّم":"طالب";s.append(el("bdi","",e.name),el("small","",c));o.append(l,s);
 if(roomLabel.textContent&&e.id===t){
   const badge=el("small","room-owner","مالك الحلقة");
   badge.prepend(icon("check"));
@@ -10652,59 +10814,133 @@ if(typeof i?.block==="function"&&roomLabel.textContent){
     dt=0;
     if(ht.active())ht.stop();
   }
-if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){resetVoice(true);stopExample();It();Ee.reset();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){displayedMedals.clear();previousCheers=0;resetVoice(true);autoTrack=true;stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;displayMode=teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,voice:voiceAction,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}showFeed()})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>openPreferences(true))),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");k.append(createEmblem(true));const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم وستة طلاب · دون حساب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
+if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){resetVoice(true);stopExample();It();Ee.reset();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){
+    for(const picture of e.querySelectorAll('.tl-portrait'))showParticipant(picture.parentElement,null);
+    displayedMedals.clear();previousCheers=0;resetVoice(true);autoTrack=true;stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;displayMode=teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,voice:voiceAction,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}showFeed()})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>openPreferences(true))),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");k.append(createEmblem(true));const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم وستة طلاب · دون حساب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
 const M=L(s,"اسمك في الحلقة","people"),q=L(l,"دعوة المعلّم","share");const R=el("span","live-ready","دعوة جاهزة");R.prepend(icon("check"));R.hidden=true;const j=titled(button("live-remove",null,"close",(()=>{l.value="";N();l.focus()})),"مسح الدعوة");j.hidden=true;const I=q.lastChild;const z=button("live-paste","لصق",null,(async()=>{const e=p;try{const t=await navigator.clipboard.readText();if(e!==p||h||m||A.getState().view!=="live")return;if(!E(t)&&!parseShort(t)){i.textContent="الحافظة لا تحتوي على دعوة صالحة.";return}l.value=E(t)||parseShort(t);N()}catch{if(e===p){i.textContent="الصق الدعوة مباشرة في الحقل.";l.focus()}}}));if(navigator.clipboard?.readText)q.lastChild.append(z);I.append(R,j);function N(){if(h)return;i.textContent="";l.removeAttribute("aria-invalid");const e=!!E(l.value);if(!e&&parseShort(l.value))i.textContent="رمز قصير · سيظهر اسمك للمعلّم عند طلب الدخول.";q.querySelectorAll(".invite-card,.invite-show").forEach(item=>item.remove());if(e)q.append(showInviteKey(siteRoot+"quran.html#room="+E(l.value),q));q.classList.toggle("ready",e);R.hidden=j.hidden=!e;z.hidden=e;l.tabIndex=e?-1:0;if(e)l.blur()}l.addEventListener("input",N);l.addEventListener("focus",(()=>{if(E(l.value))j.focus()}));const P=button("primary-button","إنشاء حلقة خاصة","radio",(()=>_(true)));const D=button("primary-button","دخول الحلقة","left",(()=>_(false)));const O=button("secondary-button","إلغاء الاتصال","close",(()=>Z("")));P.id="lessonStart";D.id="lessonJoin";O.id="lessonCancel";O.hidden=true;const B=el("p","live-guidance");const Q=el("details","live-privacy");Q.append(el("summary","","خصوصية الحلقة"),el("p","","شارك الدعوة مع من تثق به فقط. يظهر اسمك ورسائلك للجميع. يستخدم الاتصال PeerJS وWebRTC وقد يظهر عنوان شبكتك للمشاركين. عند البث يسمعك الحضور ويرون الفيديو إن اخترته، ويمكن للمعلّم مطابقة تلاوتك بالآيات على جهازه. يمكن للقارئ تسجيل بثّه الشخصي فقط بالضغط مرتين. تُحفَظ المقاطع مشفّرة محليًا، وملفات التنزيل العادية غير مشفّرة. قد يسجل الآخرون عبر أدوات خارجية."));const U=el("div","live-actions");U.append(D,P,O);Q.append(el("p","","للحلقات المحفوظة، يحتفظ هذا الجهاز بمفتاح خاص لكل حلقة. يستطيع المعلّم حظر مفتاح جهازك حتى لو غيّرت اسمك. قد يتيح مسح البيانات أو تغيير الجهاز العودة."));Q.firstChild.prepend(icon("info"));Q.firstChild.append(icon("left"));s.enterKeyHint="next";l.enterKeyHint="go";
+  function syncCreateLabel(){
+    const named=shelf.name.required||!!classroomKeys.clean(shelf.name.value);
+    shelf.name.toggleAttribute('data-named',named);
+    P.replaceChildren(icon('radio'),named?'نشر وبدء البث':'إنشاء حلقة خاصة');
+  }
+  shelf.name.addEventListener('input',syncCreateLabel);
   const portraitPicker=el("div","join-pick"),portraitFile=el("input");
   let joinPhoto="",photoRev=0;
   portraitFile.type="file";portraitFile.hidden=true;portraitFile.accept="image/jpeg,image/png,image/webp";
-  const photoButton=button("join-choose","صورة للطلب · اختياري","stage-camera",()=>portraitFile.click());
-  const photoClear=button("join-clear","إزالة",null,clearPhoto);
-  const photoHelp=el("small","","الصورة للمعلّم فقط عند مراجعة الطلب.");
-  photoHelp.setAttribute("role","status");
-  photoClear.hidden=true;
-  portraitPicker.append(photoButton,photoClear,portraitFile,photoHelp);
+
+  portraitFile.id="tlPortraitFile";
+  const photoButton=button("join-choose","اختيار صورة","stage-camera",()=>portraitFile.click());
+  photoButton.id="tlPortraitPick";
+  const photoClear=button("join-clear","إزالة من اللقاء",null,clearPhoto);
+  photoClear.id="tlPortraitClear";
+  const photoHelp=el("small"),shareLabel=el("label","tl-share-photo"),sharePhoto=el("input");
+  photoHelp.id="tlPortraitHelp";photoHelp.setAttribute("role","status");
+  photoButton.setAttribute("aria-describedby",photoHelp.id);
+  sharePhoto.type="checkbox";sharePhoto.id="tlPortraitShare";
+  shareLabel.append(sharePhoto,el("span","","مشاركة صورتي مع الحاضرين بعد دخولي"));
+  const cloudPanel=el("details","tl-portrait-cloud");
+  cloudPanel.id="tlPortraitCloud";
+  const cloudNote=el("small","","الحفظ اختياري. تُحفظ نسخة مصغّرة على خادم مارك. إزالتها من اللقاء لا تحذفها من مارك.");
+  const cloudStatus=el("small");
+  cloudStatus.id="tlPortraitStatus";
+  cloudStatus.setAttribute("role","status");
+  const cloudRow=el("div","tl-portrait-actions");
+  const load=button("","صورتي المحفوظة",null,()=>cloudAction("load"));
+  const save=button("","حفظ صورتي على مارك",null,()=>cloudAction("save"));
+  const erase=button("","حذف من مارك",null,()=>cloudAction("erase"));
+  load.id="tlPortraitLoad";save.id="tlPortraitSave";erase.id="tlPortraitDelete";
+  cloudRow.append(load,save,erase);
+  cloudPanel.append(el("summary","","صورتي على مارك"),cloudNote,cloudRow,cloudStatus);
+  portraitPicker.append(photoButton,photoClear,portraitFile,photoHelp,shareLabel,cloudPanel);
+  let cloudBusy=false;
+  function installPicture(value){
+    if(typeof value!=="string"||value.length!==9216||!/^[A-Za-z0-9+/]+$/.test(value))throw Error("image");
+    const canvas=privatePicture(value);
+    joinPhoto=value;
+    sharePhoto.checked=false;
+    photoButton.querySelector("canvas")?.remove();
+    photoButton.querySelector("svg")?.setAttribute("hidden","");
+    photoButton.prepend(canvas);
+    photoState();
+  }
+  async function cloudAction(action){
+    if(cloudBusy||photoButton.disabled||h||action==="save"&&!joinPhoto)return;
+    if(action==="erase"&&!window.confirm("حذف الصورة المحفوظة من مارك؟ ستبقى صورة هذا اللقاء دون تغيير."))return;
+    const version=photoRev;
+    if(!navigator.onLine){cloudStatus.textContent="اتصل بالإنترنت لاستخدام صور مارك.";return}
+    cloudBusy=true;
+    cloudStatus.textContent="جارٍ الاتصال بمارك…";
+    for(const b of [load,save,erase])b.disabled=true;
+    try{
+      if(action==="load"){
+        const value=await readPersonalPhoto();
+        if(h||version!==photoRev)return;
+        if(!value){cloudStatus.textContent="لا توجد صورة محفوظة على مارك.";return}
+        installPicture(value);
+        cloudStatus.textContent="اخترت صورتك المحفوظة لهذا اللقاء.";
+      }else{
+        if(!await savePersonalPhoto(action==="erase"?"":joinPhoto))throw Error("storage");
+        if(!h&&version===photoRev)cloudStatus.textContent=action==="erase"?
+          "حُذفت النسخة المحفوظة من مارك.":"حُفظت صورتك على مارك.";
+      }
+    }catch{
+      if(!h&&version===photoRev)cloudStatus.textContent="تعذّرت العملية. راجع الاتصال وحاول مجددًا.";
+    }finally{
+      cloudBusy=false;
+      for(const b of [load,save,erase])b.disabled=false;
+    }
+  }
+  function photoState(){
+    photoClear.hidden=!joinPhoto;
+    save.hidden=!joinPhoto;
+    shareLabel.hidden=m||!joinPhoto;
+    photoButton.lastElementChild.textContent=joinPhoto?"تغيير الصورة":m?"صورتي للحاضرين":"صورة للطلب";
+    photoHelp.textContent=m?"اختيارية · تظهر في هذا اللقاء فقط.":
+      sharePhoto.checked?"تظهر للمعلّم عند الطلب وللحاضرين بعد قبولك.":"اختيارية · يراها المعلّم فقط عند مراجعة طلبك.";
+  }
+  sharePhoto.onchange=photoState;
   function clearPhoto(){
     photoRev++;joinPhoto="";portraitFile.value="";
-    photoClear.hidden=true;
+    cloudPanel.open=false;cloudStatus.textContent="";
+    sharePhoto.checked=false;
     photoButton.querySelector("canvas")?.remove();
-    photoButton.querySelector("svg").removeAttribute("hidden");
+    photoButton.querySelector("svg")?.removeAttribute("hidden");
     photoButton.disabled=false;
-    photoHelp.textContent="الصورة للمعلّم فقط عند مراجعة الطلب.";
+    photoState();
   }
   portraitFile.addEventListener("change",async()=>{
     const selected=portraitFile.files?.[0];
+    portraitFile.value="";
     if(!selected||h)return;
-    clearPhoto();
-    const version=photoRev;
-    let img;
+    const version=++photoRev;
+    cloudStatus.textContent="";
     photoButton.disabled=true;
     try{
-      if(!/^image\/(png|jpeg|webp)$/.test(selected.type)||selected.size>8e6)throw Error("file");
-      img=await createImageBitmap(selected,{resizeWidth:256,resizeQuality:"high"});
-      if(img.height>2400||img.height<20)throw Error("size");
+      const cropped=await cropPortrait(selected,96,6100);
+      if(!cropped||version!==photoRev||h)return;
+      const img=new Image();
+      img.src=cropped;await img.decode();
       if(version!==photoRev||h)return;
       const cv=el("canvas");cv.width=cv.height=48;
-      const ctx=cv.getContext("2d",{alpha:false}),size=Math.min(img.width,img.height);
-      ctx.fillStyle="#fff";ctx.fillRect(0,0,48,48);
-      ctx.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,48,48);
+      const ctx=cv.getContext("2d",{alpha:false});
+      ctx.drawImage(img,0,0,48,48);
       const pixels=ctx.getImageData(0,0,48,48).data;
       let rgb="";
       for(let j=0;j<pixels.length;j+=4)rgb+=String.fromCharCode(pixels[j],pixels[j+1],pixels[j+2]);
-      joinPhoto=btoa(rgb);
-      photoButton.querySelector("svg").setAttribute("hidden","");
-      photoButton.prepend(privatePicture(joinPhoto));
-      photoClear.hidden=false;
+      installPicture(btoa(rgb));
     }catch{
-      if(version===photoRev)photoHelp.textContent="اختر صورة بحجم يصل إلى ٨ م.ب.";
-    }finally{img?.close();if(version===photoRev)photoButton.disabled=false}
+      if(version===photoRev)photoHelp.textContent="تعذّر تجهيز الصورة. جرّب صورة أخرى.";
+    }finally{if(version===photoRev)photoButton.disabled=false}
   });
 
-c.append(d,M,q,portraitPicker,shelf.input,B,i,U,u,shelf.box);y.append(Q);g.append(c,y);const listing=publicListing(),finder={panel:{hidden:true},sync(){},close(){}};c.addEventListener("submit",(e=>{e.preventDefault();_(m)}));c.addEventListener("keydown",(e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.localName==="input"){e.preventDefault();if(e.target===s&&m)shelf.name.focus();else if(e.target===s&&!E(l.value)&&!parseShort(l.value))l.focus();else _(m)}}));t.append(v,o,g);e.append(t,n);const V=el("p","helper");V.setAttribute("role","status");const W=buildLiveStage({listing,workspace:n,notice:r,hint:V,leave:()=>Z("")});const F=$("liveArchive");if(F)y.prepend(F);function G(){u.replaceChildren();u.hidden=m||!f.size;if(u.hidden)return;u.append(el("h3","","دعوات هذه الجلسة"));for(const[e,t]of[...f].reverse()){const n=el("div","live-recent-row");const r=button("live-pick",null,"people",(()=>{if(h)return;l.value=e;N();i.textContent="اختر «دخول الحلقة» لإعادة الاتصال.";D.focus()}));const o=el("span");o.append(el("bdi","",t),el("small","","اختيار الدعوة"));r.append(o);const a=titled(button("live-remove",null,"close",(()=>{f.delete(e);if(e===E(l.value)){l.value="";N()}G();l.focus()})),"حذف الدعوة");n.append(r,a);u.append(n)}}function J(e,t){const n=t.people?.find((e=>e.host||e.id===t.teacher));f.delete(e);f.set(e,t.roomTitle||n?.name||"حلقة التلاوة");if(f.size>5)f.delete(f.keys().next().value)}function K(e,focus=null){if(h)return;finder.close();m=e;p++;const ready=shelf.render(m,focus);d.dataset.role=e?"teacher":"guest";s.enterKeyHint="next";shelf.name.enterKeyHint="go";shelf.name.required=e&&shelf.name.hasAttribute("data-channel");shelf.name.removeAttribute("aria-invalid");T.setAttribute("aria-pressed",String(!e));S.setAttribute("aria-pressed",String(e));P.hidden=!e;D.hidden=q.hidden=portraitPicker.hidden=e;if(e)clearPhoto();B.textContent=e?"يُسجّل معرّف القناة في خادم مارك ومفتاح إدارتها على جهازك. تبقى خاصة حتى تختار نشر القناة من «قنواتي». مسح بيانات التطبيق يفقدك إدارتها.":"تدخل مستمعًا. اطلب دورك عندما تريد التلاوة.";N();G();X();return ready}function X(){finder.sync();shelf.network();const e=!navigator.onLine;a.textContent=e?"غير متصل":"متصل";a.classList.toggle("is-offline",e);P.disabled=D.disabled=!!h||e;if(h)return;if(e)i.textContent="تحتاج الحلقات المباشرة إلى الإنترنت. ستتمكّن من الدخول عند عودة الاتصال.";else if(i.textContent.startsWith("تحتاج الحلقات"))i.textContent=""}function Y(){const e=!!h;shelf.render(m&&!e);for(const t of[s,l,T,S,z,j,shelf.name])t.disabled=e;c.setAttribute("aria-busy",String(e));O.hidden=!e;D.hidden=e||m;P.hidden=e||!m;u.hidden=e||m||!f.size;X()}function Z(o,a=true){finder.close();listing.reset();++p;const s=h;h=null;if(s){try{W.reset()}finally{s.api?.leave()}}n.hidden=true;t.hidden=false;e.dataset.live="lobby";document.body.classList.remove("live-connected");V.textContent="";i.textContent=o||"";r.textContent="";G();Y();if(s){document.dispatchEvent(new Event("tariq:live-layer"));if(a&&!o)showFeed();else if(a)(m?S:T).focus({preventScroll:true})}}async function _(r,existing=""){if(h||r!==m||A.getState().view!=="live")return;
+c.append(d,M,q,portraitPicker,shelf.input,channelPhotoControl(),B,i,U,u,shelf.box);y.append(Q);g.append(c,y);const listing=publicListing(),finder={panel:{hidden:true},sync(){},close(){}};c.addEventListener("submit",(e=>{e.preventDefault();_(m)}));c.addEventListener("keydown",(e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.localName==="input"){e.preventDefault();if(e.target===s&&m)shelf.name.focus();else if(e.target===s&&!E(l.value)&&!parseShort(l.value))l.focus();else _(m)}}));t.append(v,o,g);e.append(t,n);const V=el("p","helper");V.setAttribute("role","status");const W=buildLiveStage({listing,workspace:n,notice:r,hint:V,leave:()=>Z("")});const F=$("liveArchive");if(F)y.prepend(F);function G(){u.replaceChildren();u.hidden=m||!f.size;if(u.hidden)return;u.append(el("h3","","دعوات هذه الجلسة"));for(const[e,t]of[...f].reverse()){const n=el("div","live-recent-row");const r=button("live-pick",null,"people",(()=>{if(h)return;l.value=e;N();i.textContent="اختر «دخول الحلقة» لإعادة الاتصال.";D.focus()}));const o=el("span");o.append(el("bdi","",t),el("small","","اختيار الدعوة"));r.append(o);const a=titled(button("live-remove",null,"close",(()=>{f.delete(e);if(e===E(l.value)){l.value="";N()}G();l.focus()})),"حذف الدعوة");n.append(r,a);u.append(n)}}function J(e,t){const n=t.people?.find((e=>e.host||e.id===t.teacher));f.delete(e);f.set(e,t.roomTitle||n?.name||"حلقة التلاوة");if(f.size>5)f.delete(f.keys().next().value)}function K(e,focus=null){if(h)return;finder.close();m=e;p++;const ready=shelf.render(m,focus);d.dataset.role=e?"teacher":"guest";s.enterKeyHint="next";shelf.name.enterKeyHint="go";shelf.name.required=e&&shelf.name.hasAttribute("data-channel");shelf.name.removeAttribute("aria-invalid");T.setAttribute("aria-pressed",String(!e));S.setAttribute("aria-pressed",String(e));P.hidden=!e;D.hidden=q.hidden=e;clearPhoto();B.textContent=e?"القناة المسمّاة وبثّها عامّان، والدخول بإذنك. مفتاح الإدارة يبقى على جهازك.":"تدخل مستمعًا. اطلب دورك عندما تريد التلاوة.";N();G();X();
+    if(e)syncCreateLabel();
+    return ready}function X(){finder.sync();shelf.network();const e=!navigator.onLine;a.textContent=e?"غير متصل":"متصل";a.classList.toggle("is-offline",e);P.disabled=D.disabled=!!h||e;if(h)return;if(e)i.textContent="تحتاج الحلقات المباشرة إلى الإنترنت. ستتمكّن من الدخول عند عودة الاتصال.";else if(i.textContent.startsWith("تحتاج الحلقات"))i.textContent=""}function Y(){const e=!!h;shelf.render(m&&!e);for(const t of[s,l,T,S,z,j,shelf.name])t.disabled=e;c.setAttribute("aria-busy",String(e));O.hidden=!e;D.hidden=e||m;P.hidden=e||!m;u.hidden=e||m||!f.size;X()}function Z(o,a=true){finder.close();listing.reset();++p;const s=h;h=null;if(s){try{W.reset()}finally{s.api?.leave()}}n.hidden=true;t.hidden=false;e.dataset.live="lobby";document.body.classList.remove("live-connected");V.textContent="";i.textContent=o||"";r.textContent="";G();Y();if(s){document.dispatchEvent(new Event("tariq:live-layer"));if(a&&!o)showFeed();else if(a)(m?S:T).focus({preventScroll:true})}}async function _(r,existing=""){if(h||r!==m||A.getState().view!=="live")return;
 const title=classroomKeys.clean(shelf.name.value);
 if(r&&shelf.name.readOnly)return;
 if(r&&!existing&&shelf.name.required&&!title){
   shelf.name.setAttribute("aria-invalid","true");
-  i.textContent="أدخل اسم القناة لحفظها والعودة إليها.";
+  i.textContent="اكتب اسم القناة لنشرها.";
   shelf.name.focus();return;
 }
 let o=E(l.value);const pin=!r&&parseShort(l.value);if(!r&&!o&&!pin){l.setAttribute("aria-invalid","true");i.textContent="أدخل حرفًا لاتينيًا و٧ أرقام أو الصق رابط الدعوة أو رمزها الكامل.";l.focus();return}if(!isSecureContext||!navigator.onLine||!window.RTCPeerConnection){i.textContent="افتح التطبيق عبر اتصال آمن بالإنترنت لتشغيل البث.";return}H.pauseAllLearningAudio();document.dispatchEvent(new Event("quran:microphone-before-start"));const a=++p;h={api:null};Y();i.textContent="جارٍ الاتصال بالحلقة…";O.focus({preventScroll:true});document.dispatchEvent(new Event("tariq:live-layer"));try{await new Promise((e=>setTimeout(e,24)));if(a!==p||!h)return;loadPeer();
@@ -10720,17 +10956,17 @@ let admin=null;
 
 if(r&&(existing||title)){
   try{
-    admin=existing?await classroomKeys.find(existing):await classroomKeys.create(title);
+    admin=existing?await classroomKeys.find(existing):await createPublishedChannel(title);
     if(!admin)throw Error("missing");void roomInbox.register(admin);
-  }catch{
-    if(a===p&&h)Z("تعذّر فتح الحلقة المحفوظة. راجع بيانات التطبيق أو استخدم حلقة مؤقتة.");
+  }catch(error){
+    if(a===p&&h)Z(existing?"تعذّر فتح القناة. حاول مجددًا.":publishError(error),false);
     return;
   }
   if(a!==p||!h)return;
   shelf.name.value="";
 }
 const l=r?(admin?.id||classroomKeys.temporary()):o;
-const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,name:s.value,photo:r?"":joinPhoto,onVoice:c(W.voice),onStream:c(W.onStream),onChat:c(W.onChat),onRef:c(W.showRef),onEnd:c(Z),onState:c((o=>{if(!o.connected){const e=num(o.attempts);i.textContent=o.offline?"بانتظار عودة الشبكة…":o.phase==="approval"?"بانتظار موافقة المعلّم على طلب دخولك…":o.phase==="joining"?"جارٍ التحقّق من دعوة المعلّم…":o.phase==="retry"?"تأخّر الاتصال. نعيد المحاولة…":o.attempts>1?"محاولة الاتصال "+e+" من "+num(3)+"…":r?"جارٍ إنشاء حلقة خاصة…":"جارٍ الاتصال بالحلقة…";return}if(n.hidden){clearPhoto();if(!r)J(l,o);t.hidden=true;n.hidden=false;e.dataset.live="room";document.body.classList.add("live-connected");roomOpened();i.textContent="";e.scrollTop=main.scrollTop=0;n.focus({preventScroll:true})}listing.update(admin,o);W.onState(o)}))});if(a!==p){d.leave();return}h.api=d;W.bind(d,r,siteRoot+"quran.html#room="+l)}catch{Z("تعذّر بدء الاتصال. أعد المحاولة من التطبيق أو متصفح يدعم البث.")}}function ee(){if(h?.api)W.pause()}function te(){Z("",false);clearPhoto();shelf.name.value=s.value=l.value="";f.clear();Q.open=false;e.scrollTop=0;K(false)}document.addEventListener("quran:before-view",(()=>{if(A.getState().view==="live")te()}));document.addEventListener("visibilitychange",(()=>{if(document.hidden)ee()}));window.addEventListener("noor-native-pause",ee);window.addEventListener("pagehide",te);window.addEventListener("online",X);window.addEventListener("offline",X);document.addEventListener("keydown",(e=>{if(!finder.panel.hidden&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();finder.close(true);return}if(h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();if(!W.back())Z("")}else if(!h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")&&A.getState().view==="live"){e.preventDefault();b.click()}}));document.addEventListener("quran:view",(()=>{if(A.getState().view==="live"&&!h&&!one("dialog[open]"))b.focus({preventScroll:true})}));const ne=location.hash.match(/^#room=([a-f0-9]{32})$/i);const re=location.hash==="#host";if(ne||re){if(ne)l.value=ne[1].toLowerCase();try{history.replaceState(null,"","#live")}catch{}}K(re);e.dataset.live="lobby";return Object.assign((()=>A.setView("live")),{
+const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,name:s.value,photo:r?"":joinPhoto,portrait:r||sharePhoto.checked?joinPhoto:"",onVoice:c(W.voice),onStream:c(W.onStream),onChat:c(W.onChat),onRef:c(W.showRef),onEnd:c(Z),onState:c((o=>{if(!o.connected){const e=num(o.attempts);i.textContent=o.offline?"بانتظار عودة الشبكة…":o.phase==="approval"?"بانتظار موافقة المعلّم على طلب دخولك…":o.phase==="joining"?"جارٍ التحقّق من دعوة المعلّم…":o.phase==="retry"?"تأخّر الاتصال. نعيد المحاولة…":o.attempts>1?"محاولة الاتصال "+e+" من "+num(3)+"…":r?"جارٍ إنشاء حلقة خاصة…":"جارٍ الاتصال بالحلقة…";return}if(n.hidden){clearPhoto();if(!r)J(l,o);t.hidden=true;n.hidden=false;e.dataset.live="room";document.body.classList.add("live-connected");roomOpened();i.textContent="";e.scrollTop=main.scrollTop=0;n.focus({preventScroll:true})}listing.update(admin,o);W.onState(o)}))});if(a!==p){d.leave();return}h.api=d;W.bind(d,r,siteRoot+"quran.html#room="+l)}catch{Z("تعذّر بدء الاتصال. أعد المحاولة من التطبيق أو متصفح يدعم البث.")}}function ee(){if(h?.api)W.pause()}function te(){Z("",false);clearPhoto();shelf.name.value=s.value=l.value="";f.clear();Q.open=false;e.scrollTop=0;K(false)}document.addEventListener("quran:before-view",(()=>{if(A.getState().view==="live")te()}));document.addEventListener("visibilitychange",(()=>{if(document.hidden)ee()}));window.addEventListener("noor-native-pause",ee);window.addEventListener("pagehide",te);window.addEventListener("online",X);window.addEventListener("offline",X);document.addEventListener("keydown",(e=>{if(!finder.panel.hidden&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();finder.close(true);return}if(h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")){e.preventDefault();if(!W.back())Z("")}else if(!h&&e.key==="Escape"&&!e.defaultPrevented&&!one("dialog[open]")&&A.getState().view==="live"){e.preventDefault();b.click()}}));document.addEventListener("quran:view",(()=>{if(A.getState().view==="live"&&!h&&!one("dialog[open]"))b.focus({preventScroll:true})}));const ne=location.hash.match(/^#room=([a-f0-9]{32})$/i);const re=location.hash==="#host";if(ne||re){if(ne)l.value=ne[1].toLowerCase();try{history.replaceState(null,"","#live")}catch{}}K(re);e.dataset.live="lobby";return Object.assign((()=>A.setView("live")),{
     rooms:showFeed,manage(id){return K(true,id)},invite(t,n){if(h)return;l.value=t||"";K(n);e.scrollTop=main.scrollTop=0;(n?S:T).focus({preventScroll:true})},layer:()=>h?n:finder.panel.hidden?null:finder.panel,back:()=>!!h&&!n.hidden&&W.back(),end:Z})})();
   function safeToRestart(){
     return document.dispatchEvent(new Event('tariq:before-close',{cancelable:true}))&&
@@ -10738,16 +10974,13 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.10",
-  "build": 11,
+  "version": "1.0.11",
+  "build": 12,
   "notes": [
-    "تحرّك علامة التسميع مع الكلمات المرصودة من صوت القارئ، وتثبيت موضع الوقف عند الصمت.",
-    "اطلب الانضمام إلى قناة عامة حتى بغياب المعلّم، وراجع الطلبات من قنواتك مع تنبيهات اختيارية على أندرويد.",
-    "وضع ليلي فحمي وأزرار موحّدة وتنقّل أسرع بين القنوات والبثوث.",
-    "من خيارات الحلقة راقب حجم الصوت والفيديو والمدة على جهاز المعلّم. المشاركة مع إدارة مارك اختيارية لكل جلسة، ولا تعني الأرقام تكلفة الفاتورة.",
-    "يظهر المصحف مغلقًا في ضوء هادئ، ثم ينفتح من اليمين على الآية الأولى من سورة العلق. تتوقّف الحركة عند اللمس وتحترم تقليل الحركة.",
-    "من الإعدادات تابع تقدّم تنزيل تحديث أندرويد وثبّته عند الجاهزية. ينتظر إشعار التحديث انتهاء الحلقة أو التسميع.",
-    "تنقّل بين البثوث والقنوات دون إعادة إنشاء البطاقات الثابتة. انقر القسم المفتوح ثانية للرجوع إلى بدايته."
+    "أنشئ قناة عامة وانشرها مباشرة على خادم مارك مع صورة اختيارية، أو ابدأ البث في الخطوة نفسها.",
+    "حرّك الصورة بإصبعك وقرّبها بإصبعين قبل اعتمادها. غيّرها أو احذفها من إدارة القناة.",
+    "اختر صورة للقاء وقرّر من يراها. يمكنك حفظ صورتك المصغّرة على مارك واسترجاعها أو حذفها.",
+    "تظهر القنوات العامة عند فتح الدليل. أرسل طلب انضمام حتى لو لم يبدأ البث بعد."
   ]
 }
 ;
@@ -11052,7 +11285,212 @@ body.tabIndex=0;body.setAttribute('aria-label','تفاصيل الإصدار');
     document.addEventListener('quran:view',checkSoon);
     setTimeout(()=>{readyToCheck=true;resume();},2200);
   })();
-// The public catalog persists names only with a separate owner opt-in.
+// One editor for both public channel art and private in-call portraits.
+// Coordinates are in viewport widths, independent of device pixels and RTL.
+async function cropPortrait(file,maxSize=384,maxBytes=32000){
+  if(!file||file.size>20*1024*1024||!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type))throw Error('photo');
+  const url=URL.createObjectURL(file),img=new Image();
+  let dialog,frame=0;
+  try{
+    img.src=url;
+    await img.decode();
+    const w=img.naturalWidth,h=img.naturalHeight,edge=Math.min(w,h);
+    if(edge<20||w*h>52000000||feed.hidden===false||openLesson.layer())throw Error('photo');
+    const view=el('canvas'),head=el('div','dialog-header'),body=el('div','dialog-body');
+    dialog=el('dialog');dialog.id='tlCrop';dialog.setAttribute('aria-labelledby','tlCropTitle');
+    const title=el('h2','','ضبط الصورة');title.id='tlCropTitle';
+    const reset=button('','توسيط','repeat',()=>{x=y=0;z=1;paint()});
+    reset.id='tlCropReset';head.append(title,reset);
+    const mask=el('div','tl-crop-mask');
+    mask.dir='ltr';mask.append(view);
+    view.width=view.height=Math.min(680,edge);
+    view.tabIndex=0;view.setAttribute('aria-label','حرّك الصورة بالسحب أو بمفاتيح الأسهم');
+    const ctx=view.getContext('2d',{alpha:false});
+    const slider=el('input'),zoom=el('label','tl-crop-zoom'),level=el('output');
+    Object.assign(slider,{type:'range',min:'1',max:'4',step:'0.01',value:'1',dir:'ltr',id:'tlCropZoom'});
+    slider.setAttribute('aria-label','حجم الصورة');
+    zoom.append('تقريب',slider,level);
+    const foot=el('div','tl-crop-buttons');
+    const cancel=button('','إلغاء',null,()=>dialog.close());
+    const apply=button('','اعتماد الصورة','check',()=>dialog.close('ok'));
+    cancel.id='tlCropCancel';apply.id='tlCropApply';foot.append(apply,cancel);
+    body.append(mask,el('p','','اسحب لتغيير الموضع وقرّب بإصبعين'),zoom,foot);
+    dialog.append(head,body);document.body.append(dialog);
+    let x=0,y=0,z=1;
+    const clamp=(v,n)=>Math.min(n,Math.max(-n,v));
+    const draw=(context,size)=>{
+      context.fillStyle='#fff';context.fillRect(0,0,size,size);
+      const crop=edge/z;
+      context.drawImage(img,(w-crop)/2-x*crop,(h-crop)/2-y*crop,crop,crop,0,0,size,size);
+    };
+    function paint(){
+      x=clamp(x,(w*z/edge-1)/2);y=clamp(y,(h*z/edge-1)/2);
+      slider.value=z;level.textContent=num(Math.round(z*100))+'٪';
+      if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw(ctx,view.width)});
+    }
+    function scale(amount,fromX=0,fromY=0,toX=fromX,toY=fromY){
+      const next=Math.min(4,Math.max(1,z*amount));
+      x=toX+(x-fromX)*next/z;y=toY+(y-fromY)*next/z;z=next;paint();
+    }
+    const contacts=new Map();
+    function focal(){
+      const [a,b=a]=contacts.values();
+      return [(a.x+b.x)/2,(a.y+b.y)/2,Math.max(.025,Math.hypot(a.x-b.x,a.y-b.y))];
+    }
+    const point=e=>{
+      const box=view.getBoundingClientRect();
+      return {x:(e.clientX-box.left)/box.width-.5,y:(e.clientY-box.top)/box.height-.5};
+    };
+    view.onpointerdown=e=>{
+      if(contacts.size>=2||e.button!==0)return;
+      view.setPointerCapture(e.pointerId);contacts.set(e.pointerId,point(e));
+    };
+    view.onpointermove=e=>{
+      if(!contacts.has(e.pointerId))return;
+      const [a,b,d]=focal();contacts.set(e.pointerId,point(e));
+      const [c,f,r]=focal();scale(r/d,a,b,c,f);
+    };
+    view.onlostpointercapture=view.onpointerup=view.onpointercancel=e=>contacts.delete(e.pointerId);
+    view.onkeydown=e=>{
+      const move={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!move)return;
+      e.preventDefault();x+=move[0]*.04;y+=move[1]*.04;paint();
+    };
+    slider.oninput=()=>scale(Number(slider.value)/z);
+    dialog.showModal();paint();
+    await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+    if(dialog.returnValue!=='ok')return null;
+    // Export only cropped pixels. This drops file names, EXIF, GPS and hidden margins.
+    const out=el('canvas');
+    for(let size=Math.min(edge,maxSize);size>=20;size=Math.floor(size*.72)){
+      out.width=out.height=size;
+      const context=out.getContext('2d',{alpha:false});
+      context.imageSmoothingQuality='high';draw(context,size);
+      for(const quality of [.86,.68,.5]){
+        const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',quality));
+        if(!blob||blob.size>maxBytes)continue;
+        return await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('photo'));
+          reader.readAsDataURL(blob);
+        });
+      }
+    }
+    throw Error('photo');
+  }finally{
+    cancelAnimationFrame(frame);dialog?.remove();img.removeAttribute('src');URL.revokeObjectURL(url);
+  }
+}
+
+// A distinct owner key, unrelated to admission proofs. Only explicitly
+// retrieved pixels reach the preview. No roster or public profile lookup.
+async function portraitCommand(action,value=''){
+  const owner=await classroomKeys.listener('tilawa.private-portrait.v1');
+  const id='d18f0'+(await classroomKeys.digest('tariq/owner/1/'+owner.pub)).slice(5,32);
+  return roomInbox.command(owner,action,id,value);
+}
+async function readPersonalPhoto(){
+  const {portrait}=await portraitCommand('portrait-get');
+  if(portrait!==''&&!(typeof portrait==='string'&&/^[A-Za-z0-9+/]{9216}$/.test(portrait)))throw Error('invalid');
+  return portrait;
+}
+let portraitSaving=false;
+async function savePersonalPhoto(value){
+  if(portraitSaving)throw Error('busy');
+  portraitSaving=true;
+  try{
+    await portraitCommand('portrait-set',value);
+  }catch(error){
+    if(['clock','offline','slow','invalid','forbidden','stale'].includes(error.message)||await readPersonalPhoto()!==value)throw error;
+  }finally{portraitSaving=false}
+  return true;
+}
+
+function clearDraftPhoto(){draftPhoto='';resetDraft?.()}
+function channelPicture(badge,id,photo){
+  if(!/^[a-f0-9]{64}$/.test(photo))return;
+  const img=new Image();
+  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';img.loading='lazy';
+  img.className='tl-channel-photo';
+  img.onerror=()=>img.remove();
+  badge.append(img);
+  img.src='https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms?id='+id+'&photo='+photo;
+}
+async function changeChannelPhoto(id,data){
+  if(!navigator.onLine||publishing.has(id))throw Error('busy');
+  publishing.add(id);
+  try{
+    const [owner,expected]=await Promise.all([classroomKeys.find(id),data?classroomKeys.digest(data):null]);
+    if(!owner||owner.listed!==true)throw Error('changed');
+    let reply;
+    try{reply=await roomInbox.command(owner,'photo',id,data)}
+    catch(error){
+      if(['clock','slow','invalid','forbidden','missing'].includes(error.message))throw error;
+      reply=await roomInbox.command(owner,'profile',id);
+    }
+    if(reply.photo!==expected)throw Error('changed');
+    stopCatalog();catalogChecked=Date.now();
+    const record=publicRecord(id,owner.title,expected);
+    publishedChannels=[record,...publishedChannels.filter(row=>row.id!==id)];
+    return expected;
+  }finally{publishing.delete(id)}
+}
+function channelPhotoControl(room){
+  const wrap=el('div','tl-channel-pick'),avatar=el('span','tl-channel-preview');
+  const input=el('input'),note=el('small'),label=el('span');
+  Object.assign(input,{hidden:true,type:'file',accept:'image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif'});
+  input.setAttribute('aria-label','ملف صورة القناة');
+  if(!room){input.id='tlChannelImage';wrap.id='tlNewPhoto'}
+  const select=button('tl-photo-pick','',null,()=>input.click());
+  const clear=button('tl-photo-clear','حذف','close',()=>change(null));
+  clear.setAttribute('aria-label','حذف صورة القناة');
+  note.setAttribute('role','status');select.append(avatar,label);wrap.append(select,clear,note,input);
+  let revision=room&&publishedChannels.find(item=>item.id===room.id)?.photo;
+  let local='',generation=0;
+  function preview(data){
+    avatar.replaceChildren(icon('photo'));
+    if(data){const image=new Image();image.alt='';image.src=data;image.className='tl-channel-photo';avatar.append(image)}
+    else if(revision)channelPicture(avatar,room.id,revision);
+    clear.hidden=!revision&&!data;
+    label.textContent=clear.hidden?'صورة القناة (اختيارية)':'تغيير صورة القناة';
+  }
+  function reset(){
+    generation++;local='';preview('');
+    select.disabled=clear.disabled=false;note.textContent='';
+  }
+  reset();if(!room)resetDraft=reset;
+  input.onchange=()=>{
+    const file=input.files?.[0];input.value='';
+    if(file)void change(file);
+  };
+  async function change(file){
+    if(select.disabled||creatingChannel||openLesson.layer())return;
+    if(room&&!file&&!confirm('حذف صورة القناة والعودة إلى الحرف الأول؟'))return;
+    const ticket=++generation;
+    select.disabled=clear.disabled=true;note.textContent=file?'جارٍ تجهيز الصورة…':'';
+    let prepared=false;
+    try{
+      const data=file?await cropPortrait(file):'';
+      if(ticket!==generation||!wrap.isConnected)return;
+      if(data===null){note.textContent='';return}
+      if(!room){
+        local=draftPhoto=data;preview(data);note.textContent=data?'ستظهر عند النشر.':'يمكنك النشر دون صورة.';return;
+      }
+      prepared=true;preview(data);note.textContent='جارٍ الحفظ…';
+      revision=await changeChannelPhoto(room.id,data);
+      local=data;preview(data);note.textContent=data?'حُفظت الصورة.':'حُذفت الصورة.';
+      if(!wrap.isConnected||wrap.closest('[hidden]'))message(note.textContent);
+      catalogKey='';render();
+    }catch{
+      if(ticket!==generation)return;
+      preview(local);
+      note.textContent=prepared?'تعذّر تأكيد التغيير. تحقّق من الاتصال ثم حاول مجددًا.':'تعذّر تجهيز الصورة. اختر صورة أصغر من ٢٠ ميغابايت.';
+      if(!wrap.isConnected)message(note.textContent);
+    }finally{if(ticket===generation)select.disabled=clear.disabled=false}
+  }
+  return wrap;
+}
+
 // Live presence and admission are exclusively controlled by the lesson engine.
 const catalogURL='https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory';
 let publishedChannels=[],catalogState='local',catalogRequest=null,catalogTimer=0,catalogChecked=0;
@@ -11062,29 +11500,109 @@ function validChannel(row){
     typeof row.title==='string'&&row.title===classroomKeys.clean(row.title)&&
     /\p{L}/u.test(row.title)&&!/[0-9a-f]{32}|#room=|https?:|www\.|@/i.test(row.title);
 }
-function localCatalog(){
-  if(!auto.checked)return [];
+// No persistent catalog. The signed owner capability is the only way to
+// recover a new channel on this installation, including after a lost reply.
+try{localStorage.removeItem('tilawa.live.catalog')}catch{}
+let creatingChannel=false;
+function publishError(error){
+  if(!navigator.onLine)return 'اتصل بالإنترنت لنشر القناة.';
+  return ({title:'اكتب اسمًا بحروف دون رابط أو رمز دعوة.',slow:'انتظر قليلًا قبل إعادة المحاولة.',
+    clock:'تحقّق من وقت الجهاز وتاريخه.',busy:'انتظر اكتمال النشر.',storage:'تعذّر إنشاء مفتاح الإدارة. راجع مساحة الجهاز.',
+    changed:'تغيّرت القناة. حدّث القائمة.',photo:'تعذّر معالجة الصورة. جرّب صورة أخرى.'})[error.message]||
+    'تعذّر تأكيد النشر. تحقّق من الشبكة ثم أعد المحاولة.';
+}
+function forgetChannel(id){
+  stopCatalog();catalogChecked=0;
+  classroomKeys.remember(id,'');
+  publishedChannels=publishedChannels.filter(row=>row.id!==id);
+  if(followed.delete(id))saveFollowing();
+  own=own.filter(row=>row.id!==id);
+  catalogKey='';
+}
+function publicRecord(id,title,photo){
+  const row={id,title};
+  if(/^[a-f0-9]{64}$/.test(photo))row.photo=photo;
+  return row;
+}
+async function publishOwner(owner,title,photo,resume=false){
+  if(!owner||publishing.has(owner.id))throw Error('busy');
+  const {id}=owner;
+  if(!validChannel({id,title}))throw Error('title');
+  if(!navigator.onLine)throw Error('offline');
+  publishing.add(id);
   try{
-    const saved=JSON.parse(pref('catalog')||'{}');
-    if(!Array.isArray(saved.items)||!(saved.until>Date.now()))return [];
-    return saved.items.slice(0,1000).filter(validChannel).map(({id,title})=>({id,title}));
-  }catch{return []}
+    if(owner.cloud&&!await classroomKeys.find(id))throw Error('changed');
+    if(!owner.roomToken){
+      if(!await roomInbox.register(owner))throw Error('unavailable');
+      owner=await classroomKeys.find(id);
+    }
+    const values=[title,await classroomKeys.digest(owner.roomToken)];
+    if(photo!==undefined)values.push(photo);
+    let reply;
+    if(resume){
+      // Reconcile even across an app restart before repeating a possibly committed write.
+      try{reply=await roomInbox.command(owner,'profile',id)}
+      catch(check){if(check.message!=='missing')throw check}
+      if(reply&&reply.title!==title)throw Error('changed');
+      if(reply&&photo&&reply.photo!==await classroomKeys.digest(photo))reply=null;
+    }
+    try{reply??=await roomInbox.command(owner,'publish',id,JSON.stringify(values))}
+    catch(error){
+      if(['clock','slow','invalid','forbidden','stale','limit'].includes(error.message))throw error;
+      reply=await roomInbox.command(owner,'profile',id);
+      if(reply.title!==title||photo!==undefined&&(reply.photo||null)!==(photo?await classroomKeys.digest(photo):null))throw error;
+    }
+    classroomKeys.remember(id,title);
+    const saved=await classroomKeys.update(id,row=>({...row,title,cloud:true,listed:true,roomRegistered:true}));
+    stopCatalog();catalogState='ready';
+    const prior=publishedChannels.find(row=>row.id===id);
+    const record=publicRecord(id,title,reply.photo===undefined?prior?.photo:reply.photo);
+    publishedChannels=[record,...publishedChannels.filter(row=>row.id!==id)];
+    void roomInbox.syncAlerts();void refreshSaved();
+    return saved;
+  }finally{publishing.delete(id)}
+}
+async function createPublishedChannel(title){
+  if(creatingChannel)throw Error('busy');
+  if(!navigator.onLine)throw Error('offline');
+  if(!validChannel({id:'d18f0'+'0'.repeat(27),title}))throw Error('title');
+  creatingChannel=true;
+  const visit=formVisit,photo=draftPhoto;
+  try{
+    const key=await classroomKeys.digest('pending|'+title);
+    const prior=await classroomKeys.pending(key);
+    const owner=prior||await classroomKeys.create(title,true,key);
+    const saved=await publishOwner(owner,title,photo||undefined,!!prior);
+    if(visit===formVisit)clearDraftPhoto();
+    return saved;
+  }finally{creatingChannel=false}
+}
+async function restorePublished(task,rows){
+  const map=new Map(rows.map(row=>[row.id,row]));
+  let recovered=false;
+  for(const room of await classroomKeys.list(true)){
+    if(task!==catalogRequest)return;
+    if(!room.cloud||publishing.has(room.id))continue;
+    const record=map.get(room.id);
+    if(!record){classroomKeys.remember(room.id,'');continue}
+    classroomKeys.remember(room.id,record.title);
+    if(room.listed==='pending'){
+      await classroomKeys.update(room.id,row=>({...row,listed:true,roomRegistered:true}));
+      recovered=true;
+    }
+  }
+  if(recovered)void roomInbox.syncAlerts();
 }
 function stopCatalog(){
   clearTimeout(catalogTimer);catalogRequest?.abort();catalogRequest=null;
   if(catalogState==='loading')catalogState='local';
 }
-function readCatalog(force=false){
-  if(!auto.checked){
-    stopCatalog();publishedChannels=[];catalogState='local';catalogChecked=0;return;
-  }
-  if(!publishedChannels.length&&!catalogChecked)publishedChannels=localCatalog();
-  if(document.hidden||feed.hidden||activeTab!=='channels'||!navigator.onLine){
-    stopCatalog();return;
-  }
+function readCatalog(force=false,owner=false){
+  if(document.hidden||feed.hidden||!navigator.onLine)return;
+  if(!owner&&!['channels','saved'].includes(activeTab))return;
   if(catalogRequest)return;
   clearTimeout(catalogTimer);
-  const wait=catalogChecked+90000-Date.now();
+  const wait=catalogChecked+20000-Date.now();
   if(!force&&wait>0){catalogTimer=setTimeout(()=>readCatalog(true),wait);return}
   const task=catalogRequest=new AbortController();
   catalogState='loading';render();
@@ -11101,21 +11619,23 @@ function readCatalog(force=false){
       if(!Array.isArray(items)||items.length>100)throw Error('size');
       for(const row of items){
         if(!validChannel(row)||row.id<=after)throw Error('record');
-        rows.push({id:row.id,title:row.title});after=row.id;
+        rows.push(publicRecord(row.id,row.title,row.photo));after=row.id;
       }
       if(next===null)break;
       if(items.length!==100||next!==after||page===9)throw Error('cursor');
     }
-    if(task!==catalogRequest||!auto.checked||task.signal.aborted)return;
+    if(task!==catalogRequest||task.signal.aborted)return;
+    await restorePublished(task,rows).catch(()=>{});
+    if(task!==catalogRequest||task.signal.aborted)return;
     publishedChannels=rows;catalogState='ready';catalogChecked=Date.now();
-    storePref('catalog',JSON.stringify({items:rows,until:Date.now()+7*86400000}));
+    await refreshSaved();
   })().catch(()=>{
     if(task===catalogRequest)catalogState='error';
   }).finally(()=>{
     clearTimeout(limit);
     if(task!==catalogRequest)return;
     catalogRequest=null;render();
-    if(catalogState==='ready')catalogTimer=setTimeout(()=>readCatalog(true),90000);
+    if(catalogState==='ready')catalogTimer=setTimeout(()=>readCatalog(true),20000);
   });
 }
 function ownerListingButton(room){
@@ -11131,7 +11651,7 @@ function ownerListingButton(room){
     b.disabled=true;b.textContent='جارٍ الحفظ…';
     try{
       await setListing(room,!listed);
-      message(listed?'أُخفيت القناة من الدليل.':'نُشرت القناة. فعّل ظهور البث من داخل الحلقة عند بدء اللقاء.');
+      message(listed?'أُخفيت القناة من الدليل.':'نُشرت القناة. سيظهر بثّك عند بدء اللقاء.');
     }catch(error){
       message(error.message==='clock'?'تحقّق من تاريخ الجهاز ووقته ثم أعد المحاولة.':
         error.message==='slow'?'انتظر قليلًا ثم أعد المحاولة.':'تعذّر تأكيد التعديل. تحقّق من الشبكة وأعد المحاولة.');
@@ -11167,8 +11687,7 @@ async function setListing(room,enabled){
     await classroomKeys.update(id,old=>({...old,listed:enabled}));
     stopCatalog();catalogChecked=0;
     publishedChannels=publishedChannels.filter(row=>row.id!==id);
-    if(enabled&&auto.checked)publishedChannels.push({id,title});
-    storePref('catalog','');
+    if(enabled)publishedChannels.push({id,title});
     readCatalog(true);
   }finally{clearTimeout(timeout);publishing.delete(id)}
 }
@@ -11178,7 +11697,6 @@ async function beforeChannelChange(room,hint){
   const owner=await classroomKeys.find(room.id);
   if(!owner?.listed)return true;
   if(!navigator.onLine){hint.textContent='اتصل بالإنترنت لإخفاء القناة قبل تعديلها.';return false}
-  if(!confirm('سنخفي القناة من الدليل قبل التعديل. يمكنك نشرها مجددًا من قنواتي.'))return false;
   try{await setListing(room,false);return true}
   catch{hint.textContent='تعذّر إخفاء القناة. احتفظنا بمفتاح إدارتها، حاول مجددًا.';return false}
 }
@@ -11190,11 +11708,12 @@ let channelFilter='every',catalogKey='',lastPublished;
 try{
   const stored=JSON.parse(pref('follow')||'[]');
   for(const item of stored.slice(0,200)){
-    if(item&&/^d18f0[a-f0-9]{27}$/.test(item.id)&&classroomKeys.clean(item.title))followed.set(item.id,classroomKeys.clean(item.title));
+    if(item&&/^d18f0[a-f0-9]{27}$/.test(item.id))followed.set(item.id,'قناة أتابعها');
   }
+  if(stored.some(item=>item?.title))saveFollowing();
 }catch{}
 function saveFollowing(){
-  const data=JSON.stringify(Array.from(followed,([id,title])=>({id,title})));
+  const data=JSON.stringify(Array.from(followed.keys(),id=>({id})));
   storePref('follow',data);
   if(pref('follow')!==data)message('المتابعة متاحة لهذه الجلسة فقط.');
 }
@@ -11229,10 +11748,9 @@ function liveLabel(label){
 }
 function channelStatus(count,terms,offline){
   if(terms.length&&!count)return 'لا توجد نتائج في القنوات المعروضة. جرّب اسمًا آخر.';
-  if(channelFilter==='mine')return count?'قنوات تديرها من هذا الجهاز.':'أنشئ قناة باسمها لتجدها هنا بعد كل لقاء.';
-  if(offline)return 'دون اتصال. يمكنك تصفّح القنوات المحفوظة على جهازك.';
+  if(channelFilter==='mine')return count?'قنوات تديرها بمفتاحك.':'أنشئ قناة باسمها لتجدها هنا بعد كل لقاء.';
+  if(offline)return 'اتصل بالإنترنت لتحديث دليل القنوات.';
   if(channelFilter==='following'&&!count)return 'تابع قناة لتجدها هنا حتى بعد انتهاء البث.';
-  if(!auto.checked)return 'المتابعات محفوظة على هذا الجهاز.';
   if(phase==='connecting'||catalogState==='loading')return 'جارٍ تحديث القنوات…';
   if(phase==='error')return 'تعذّر التحقّق من البثوث المباشرة. حاول مجددًا.';
   if(channelFilter==='onAir')return count?'':'لا توجد قنوات تبثّ علنًا الآن.';
@@ -11271,21 +11789,21 @@ function renderChannels(terms,reset){
   const live=new Map((liveKnown?publicRooms:[]).map(({id,title})=>[id,title]));
   const published=new Map(publishedChannels.map(({id,title})=>[id,title]));
   const mine=new Map(own.map(({id,title})=>[id,title]));
+  const cloud=new Set(own.filter(r=>r.cloud).map(r=>r.id));
+  const photos=new Map(publishedChannels.filter(r=>r.photo).map(r=>[r.id,r.photo]));
   const listed=new Set(own.filter(r=>r.listed).map(r=>r.id));
   const ids=new Set([...live.keys(),...mine.keys(),...published.keys(),...followed.keys()]);
   const entries=[];
-  let renamed=false;
   for(const id of ids){
     const publicTitle=live.get(id)||published.get(id);
     if(publicTitle&&followed.has(id)&&followed.get(id)!==publicTitle){
-      followed.set(id,publicTitle);renamed=true;
+      followed.set(id,publicTitle);
     }
     if(channelFilter==='mine'&&!mine.has(id)||channelFilter==='following'&&!followed.has(id)||
       channelFilter==='onAir'&&!live.has(id))continue;
-    const room={id,title:mine.get(id)||publicTitle||followed.get(id),local:mine.has(id),listed:listed.has(id)};
+    const room={id,cloud:cloud.has(id),photo:photos.get(id),title:mine.get(id)||publicTitle||followed.get(id),local:mine.has(id),listed:listed.has(id)};
     if(matchesTitle(room,terms))entries.push(room);
   }
-  if(renamed)saveFollowing();
   const key=JSON.stringify([channelLimit,entries,[...live.keys()],[...published.keys()],[...followed],catalogState,phase,channelFilter,terms,auto.checked,scanning,offline]);
   if(catalogKey===key&&!reset)return;
   catalogKey=key;
@@ -11296,11 +11814,11 @@ function renderChannels(terms,reset){
   const browse=$('tlBrowse'),status=$('tlChannelStatus');
   browse.hidden=offline||channelFilter==='mine'||(auto.checked&&scanning&&phase!=='error'&&catalogState!=='error');
   if(!browse.hidden){
-    browse.textContent=auto.checked?'تحديث القنوات':'عرض القنوات العامة';
+    browse.textContent=auto.checked?'تحديث القنوات':'استكشاف البث المباشر';
     browse.prepend(icon(auto.checked?'repeat':'radio'));
   }
   const hint=channelStatus(entries.length,terms,offline);
-  status.textContent=!auto.checked&&!browse.hidden?(terms.length&&!entries.length?hint+' ':'')+directoryNotice:hint;
+  status.textContent=!auto.checked&&!browse.hidden?(hint?hint+' ':'')+directoryNotice:hint;
   status.hidden=!status.textContent;
   $('tlInbox').hidden=own.length===0;
   status.parentElement.hidden=status.hidden&&browse.hidden&&$('tlInbox').hidden;
@@ -11311,7 +11829,7 @@ function renderChannels(terms,reset){
   let anchor=list.firstElementChild;
   for(const room of entries.slice(0,channelLimit)){
     const onAir=live.has(room.id);
-    const stamp=JSON.stringify([room.title,room.local,room.listed,onAir,liveKnown,
+    const stamp=JSON.stringify([room.title,room.cloud,room.photo,room.local,room.listed,onAir,liveKnown,
       published.has(room.id),followed.has(room.id),offline,publishing.has(room.id)]);
     const prev=oldRows.get(room.id);
     oldRows.delete(room.id);
@@ -11326,6 +11844,7 @@ function renderChannels(terms,reset){
     card.classList.toggle('tl-owner',room.local);
     const shortName=room.title.replace(/[\p{M}ـ]/gu,'').trim().replace(/^(?:حلقة|قناة)\s+/u,'').replace(/^ال(?=\p{L})/u,'');
     badge.textContent=shortName.match(/[\p{L}\p{N}]/u)?.[0]||'ت';
+    if(room.photo)channelPicture(badge,room.id,room.photo);
     badge.style.setProperty('--tl-hue',String(150+parseInt(room.id.slice(-2),16)%33));
     const name=el('div','tl-channel-name'),title=el('h2');title.append(el('bdi','',room.title));
     const state=room.local?'قناتك':published.has(room.id)?'قناة عامة':'محفوظة في المتابعات';
@@ -11333,7 +11852,8 @@ function renderChannels(terms,reset){
     const row=el('div','tl-row');row.append(badge,name);
     const actions=el('div','tl-buttons');
     if(room.local){
-      actions.append(button('tl-watch tl-manage','إدارة القناة','sliders',()=>openForm(true,room.id)),ownerListingButton(room));
+      actions.append(button('tl-watch tl-manage','إدارة القناة','sliders',()=>openForm(true,room.id)),room.cloud?
+        button('tl-local','مشاركة','share',()=>shareChannel(room)):ownerListingButton(room));
     }else if(onAir){
       row.append(titled(button('tl-share','','share',()=>shareChannel(room)),'مشاركة قناة '+room.title));
       actions.append(button('tl-watch','طلب الانضمام','headphones',()=>{
@@ -11382,7 +11902,7 @@ const directory=lessonDirectory(),rail=$('tlRail'),pane=$('livePane');
 let activeTab='all',phase='',publicRooms=[],own=[],scanning=false,revision=0,signature='',restoreButton=null;
 const night=$('tlNight'),auto=$('tlAuto'),query=$('tlQuery'),filter=$('tlFilter');
 const nightMedia=matchMedia('(prefers-color-scheme: dark)');
-const directoryNotice='سيفتح الدليل تلقائيًا وقد يظهر عنوان شبكتك لمُضيفه. يمكنك إيقاف ذلك من الإعدادات.';
+const directoryNotice='عند الاستكشاف قد يظهر عنوان شبكتك لمضيف البث.';
 // Room names are multilingual. The recitation normalizer deliberately ignores
 // other scripts and digits, so keep text search independent of it.
 function searchKey(text){
@@ -11430,14 +11950,16 @@ function scan(){
 }
 function consent(){
   storePref('public',auto.checked?'yes':'no');
-  if(!auto.checked){stopScan();readCatalog();storePref('catalog','');phase='';publicRooms=[];render(true)}
+  if(!auto.checked){stopScan();readCatalog();phase='';publicRooms=[];render(true)}
   else scan();
 }
 auto.onchange=consent;
 let shelfRev=0;
 async function refreshSaved(){
   const ticket=++shelfRev;
-  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.map(({id,title,listed})=>({id,title,listed,local:true}));render()}}
+  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.filter(room=>room.title).map(({id,title,listed,cloud})=>({id,title,listed,cloud,local:true}));
+    if(!catalogChecked&&catalogState==='local'&&list.some(room=>room.cloud))readCatalog(false,true);
+    render()}}
   catch{if(activeTab==='saved')message('تعذّر فتح الحلقات المحفوظة على هذا الجهاز.')}
 }
 function empty(){
@@ -11582,8 +12104,8 @@ function render(reset=false){
     art.append(createEmblem(!!room),el('i'),el('i'));
     if(room){
       slide.dataset.room=room.id;
-      const type=room.local?el('span','tl-type','محفوظة على هذا الجهاز'):liveLabel('حلقة عامة · مباشر');
-      if(room.local)type.prepend(icon('bookmark'));
+      const type=room.local?el('span','tl-type',room.cloud?'قناتك العامة':'حلقتك'):liveLabel('حلقة عامة · مباشر');
+      if(room.local)type.prepend(icon(room.cloud?'radio':'bookmark'));
       const title=el('h2');title.append(el('bdi','',room.title));
       const action=button('tl-action '+(room.local?'tl-manage':'tl-enter'),room.local?'إدارة الحلقة':'طلب الانضمام',room.local?'sliders':'headphones',()=>{
         if(!room.local&&!publicRooms.some(item=>item.id===room.id))return;
@@ -11713,25 +12235,25 @@ $('tlCheck').addEventListener('close',()=>{
   if(!pane.hidden&&history.state?.screen==='check')syncFeedHistory();
 });
 let formVisit=0;
-const saveChannel=button('tl-local','حفظ القناة دون بث','bookmark',async()=>{
+const saveChannel=button('tl-local','إنشاء ونشر','radio',async()=>{
   if(saveChannel.disabled||roomName.disabled||!roomName.required||openLesson.layer())return;
   const title=classroomKeys.clean(roomName.value),visit=formVisit;
   if(!title){
     roomName.setAttribute('aria-invalid','true');
-    $('lessonStatus').textContent='أدخل اسم القناة لحفظها والعودة إليها.';
+    $('lessonStatus').textContent='اكتب اسم القناة لنشرها.';
     roomName.focus();return;
   }
   saveChannel.disabled=true;roomName.readOnly=true;
   try{
-    const saved=await classroomKeys.create(title);
-    void roomInbox.register(saved);
+    $('lessonStatus').textContent='جارٍ النشر…';saveChannel.setAttribute('aria-busy','true');
+    await createPublishedChannel(title);
     if(visit!==formVisit||!feed.hidden){refreshSaved();return}
     roomName.value='';
     if(roomName.required){showFeed();$('tlMine').click()}
-    message('حُفظت القناة على جهازك. انشرها من «قنواتي» إذا أردت أن يجدها الجميع.');
-  }catch{
-    if(visit===formVisit)$('lessonStatus').textContent='تعذّر حفظ القناة. تحقّق من مساحة التخزين.';
-  }finally{saveChannel.disabled=false;roomName.readOnly=false}
+    message('نُشرت قناتك. يمكنك بدء البث في أي وقت.');
+  }catch(error){
+    if(visit===formVisit)$('lessonStatus').textContent=publishError(error);
+  }finally{saveChannel.removeAttribute('aria-busy');saveChannel.disabled=false;roomName.readOnly=false}
 });
 saveChannel.id='tlSaveChannel';$('lessonStart').after(saveChannel);
 roomName.addEventListener('input',()=>{
@@ -11741,10 +12263,10 @@ roomName.addEventListener('input',()=>{
 });
 function openForm(host=false,id='',channel=false){
   if(feed.hidden)return;
-  formVisit++;
+  formVisit++;clearDraftPhoto();roomName.value='';
   restoreButton=document.activeElement;
   roomName.toggleAttribute('data-channel',channel);
-  roomName.placeholder=channel?'اسم قناتك مطلوب لحفظها على الجهاز':roomHint;
+  roomName.placeholder=channel?'اكتب اسم القناة العامة':roomHint;
   stopScan();feed.hidden=true;pane.hidden=false;
   syncFeedHistory();
   enterSection(pane);
@@ -11760,7 +12282,7 @@ function roomOpened(){stopScan();$('lessonWorkspace').focus({preventScroll:true}
 function showFeed(){
   if(!feed.hidden)return;
   document.dispatchEvent(new Event('quran:before-view'));
-  pane.hidden=true;feed.hidden=false;
+  pane.hidden=true;feed.hidden=false;formVisit++;clearDraftPhoto();
   syncFeedHistory();
   // Browser Back already restored the previous tab, hash and search state.
   enterSection(rail.hidden?catalog:rail);
@@ -11908,7 +12430,7 @@ const roomInbox=(()=>{
     if(waiting.has(id))return waiting.get(id);
     const job=(async()=>{
       let owner=await classroomKeys.find(id);
-      if(!owner||removing.has(id))return false;
+      if(!owner||removing.has(id)||owner.cloud&&!owner.roomRegistered)return false;
       if(owner.roomRegistered&&tokenOK(owner.roomToken))return true;
       if(!tokenOK(owner.roomToken)){
         const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -11936,7 +12458,16 @@ const roomInbox=(()=>{
       await waiting.get(id);
       const owner=await classroomKeys.find(id);
       if(!owner)return false;
-      if(owner.roomToken||owner.listed)await command(owner,'delete',id);
+      if(owner.roomToken||owner.listed){
+        try{await command(owner,'delete',id)}
+        catch(error){
+          if(!owner.cloud)throw error;
+          // Only a confirmed missing owner record makes discarding the key safe.
+          let missing=false;
+          try{await command(owner,'profile',id)}catch(check){missing=check.message==='missing'}
+          if(!missing)throw error;
+        }
+      }
       await syncAlerts(id);
       return true;
     }catch{
@@ -12135,7 +12666,7 @@ const roomInbox=(()=>{
   window.addEventListener('online',connect);
   window.addEventListener('tilawa-open-requests',open);
   void connect();
-  return {open,ask,register,remove};
+  return {open,ask,register,remove,command,syncAlerts};
 })();
 
 // Each QPC line stores its cell count, including ayah numbers. Negative

@@ -16,7 +16,7 @@ for(const tag of tags){
 }
 const toc=range(7851,7923);
 const fonts=[range(547,547).match(/@font-face\s*{[^}]+}/)[0],range(2731,2732)].join('\n');
-const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/catalog.css'),read('src/mushaf.css'),read('src/practice-tools.css'),read('src/gallery.css'),read('src/paper.css'),read('src/display.css'),read('src/rewards.css'),read('src/expressions.css'),read('src/updates.css'),read('src/seats.css'),read('src/opening.css')].join('\n')
+const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/catalog.css'),read('src/mushaf.css'),read('src/practice-tools.css'),read('src/gallery.css'),read('src/paper.css'),read('src/display.css'),read('src/rewards.css'),read('src/expressions.css'),read('src/updates.css'),read('src/seats.css'),read('src/avatar.css'),read('src/opening.css')].join('\n')
   .replace('.ls-quiet .ls-upper[data-seats] :is(.ls-rail,.ls-peers),','.ls-quiet .ls-upper[data-seats] .ls-rail,')
   .replace('aspect-ratio:1;\n  background-image:url("./interiors.webp");background-repeat:no-repeat;background-size:300% 300%',
     'aspect-ratio:16/9;\n  background-image:url("./room-previews.webp");background-repeat:no-repeat;background-size:400% 200%')
@@ -32,9 +32,8 @@ live=live.slice(0,live.indexOf('finder=publicSearch({'))+
   'finder={panel:{hidden:true},sync(){},close(){}};'+live.slice(live.indexOf('c.addEventListener("submit"',live.indexOf('finder=publicSearch({')));
 live=live.slice(0,live.indexOf('    rooms(){'))+
   '    rooms:showFeed,manage(id){return K(true,id)},'+live.slice(live.indexOf('invite(t,n){if(h)return;'));
-change('await classroomKeys.update(room.id,fn);','if(!await beforeChannelChange(room,hint))return;if(remove&&!await roomInbox.remove(room))return;await classroomKeys.update(room.id,fn);');
+live=require('./src/cloud.cjs')(live);
 change('if(!admin)throw Error("missing");','if(!admin)throw Error("missing");void roomInbox.register(admin);');
-change('map(({id,title,blocked,allowed=[]})=>({id,title,blocked,allowed}))','map(({id,title,blocked,allowed=[],listed=false})=>({id,title,blocked,allowed,listed}))');
 change('if(!finder.panel.hidden){finder.query.focus();return}','');
 change('if(!finder.panel.hidden)finder.query.focus();else if','if');
 change('const e=$("noorBack");if(e)e.click();else A.setView("home")','showFeed()');
@@ -52,7 +51,7 @@ const title=classroomKeys.clean(shelf.name.value);
 if(r&&shelf.name.readOnly)return;
 if(r&&!existing&&shelf.name.required&&!title){
   shelf.name.setAttribute("aria-invalid","true");
-  i.textContent="أدخل اسم القناة لحفظها والعودة إليها.";
+  i.textContent="اكتب اسم القناة لنشرها.";
   shelf.name.focus();return;
 }
 let o=E(l.value);`);
@@ -80,7 +79,7 @@ const models=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','
 const modelHashes=Object.fromEntries(models.map(n=>[n,digest(fs.readFileSync(path.join(__dirname,'asr',n)))]));
 const modelSizes=Object.fromEntries(models.map(n=>[n,fs.statSync(path.join(__dirname,'asr',n)).size]));
 live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'k.append(createEmblem(true));');
-live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','يُسجّل معرّف القناة في خادم مارك ومفتاح إدارتها على جهازك. تبقى خاصة حتى تختار نشر القناة من «قنواتي». مسح بيانات التطبيق يفقدك إدارتها.');
+live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','القناة المسمّاة وبثّها عامّان، والدخول بإذنك. مفتاح الإدارة يبقى على جهازك.');
 live=live.replace('"Tariq-"+e.date','"Tilawa-"+e.date');
 // Use one active source. A teacher starting their own broadcast or handing
 // the floor to a student opts into local tracking without a second tap.
@@ -109,11 +108,13 @@ change('job.tick=setInterval(()=>{\n          const ms=audio.currentTime*1000;',
         const ms=audio.currentTime*1000;
         if(ms!==previousMs){progressAt=performance.now();previousMs=ms}
         else if(!job.blocked&&!document.hidden&&performance.now()-progressAt>12000)return failExample(job);`);
+live=require('./src/on-air.cjs')(live);
 live=require('./src/tracking.cjs')(live,read('src/cursor.js'));
 live=require('./src/display.cjs')(live);
 live=require('./src/rewards.cjs')(live);
 live=require('./src/camera.cjs')(live);
 live=require('./src/seats.cjs')(live);
+live=require('./src/avatar.cjs')(live);
 live=require('./src/studio.cjs')(live);
 // Only host media links: the single reader, relayed copies and group feeds.
 // Never inspect the signaling channel, room token or participant records.
@@ -143,19 +144,20 @@ const js=[
   'const modelSizes='+JSON.stringify(modelSizes)+';',
   'const checks='+JSON.stringify(hashes)+';',
   range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
-  range(18593,18625),read('src/core.js'),read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,require('./src/updates.cjs')(updates),read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/room-inbox.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
+  range(18593,18625),read('src/core.js'),read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,require('./src/updates.cjs')(updates),read('src/portraits.js'),read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/room-inbox.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
   'decorateControls();',
   read('src/pack.js'),require('./src/offline.cjs').script,
   '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
 ].join('\n').replace(/[ \t]+$/gm,'');
 new Function(js);
 const csp=range(5,5).replace(/script-src [^;]+;/,"script-src 'sha256-"+digest(js,'base64')+"';")
+ .replace("img-src 'self'", "img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms")
  .replace("connect-src 'self'","connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms")
  .replace('/al-quran-al-karim/version.json','/al-quran-al-karim/live/version.json')
  .replace(' https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com','');
 const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="utf-8">',csp,range(6,7),
  '<title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">',
- '<style>',css,read('src/meter-session.css'),read('src/night.css'),read('src/room-inbox.css'),'</style></head><body class="reference-interface theme-light" data-view="live">',
+ '<style>',css,read('src/meter-session.css'),read('src/night.css'),read('src/room-inbox.css'),read('src/portraits.css'),'</style></head><body class="reference-interface theme-light" data-view="live">',
  toc,read('src/view.html'),...tags,'<script>'+js+'</script>',
  '<!-- Google Noto Emoji · 3D PNG · Copyright Google LLC · Apache 2.0',
  read('src/emoji/Apache-2.0.txt'),read('src/emoji/animated.json'),read('src/emoji/CC-BY-4.0.txt'),'--></body></html>'].join('\n');

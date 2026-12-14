@@ -7,6 +7,7 @@ function el(name,cls,label){
   if(label!=null)node.textContent=label;
   return node;
 }
+let draftPhoto='',resetDraft;
 const fmt=new Intl.NumberFormat('ar'),num=n=>fmt.format(n);
 const main=$('mainContent'),feed=$('tlFeed'),settings=$('tlSettings'),initialHash=location.hash;
 const storePref=(key,value)=>{try{localStorage.setItem('tilawa.live.'+key,value)}catch{}};

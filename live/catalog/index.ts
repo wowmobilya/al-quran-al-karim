@@ -27,7 +27,7 @@ async function owner(m:z.infer<typeof mutation>) {
   } catch { return false; }
 }
 
-async function rpc(name:"list"|"set", args:Record<string,unknown>) {
+async function rpc(name:"cards"|"set", args:Record<string,unknown>) {
   const url = Deno.env.get("SUPABASE_URL");
   const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !secret) throw Error("environment");
@@ -53,8 +53,10 @@ Deno.serve(async (request:Request) => {
     if (request.method==="GET") {
       const after = new URL(request.url).searchParams.get("after") || "";
       if (after && !id.safeParse(after).success) return send({},400);
-      const rows = z.array(z.object({id,title})).max(101).parse(await rpc("list",{after_id:after}));
-      return send({items:rows.slice(0,100),next:rows.length>100?rows[99].id:null});
+      const photo=z.string().regex(/^[a-f0-9]{64}$/).nullable();
+      const rows = z.array(z.object({id,title,photo})).max(101).parse(await rpc("cards",{after_id:after}));
+      const items=rows.slice(0,100).map(({id,title,photo})=>photo?{id,title,photo}:{id,title});
+      return send({items,next:rows.length>100?rows[99].id:null});
     }
     if (request.method!=="POST") return send({},405);
     if (request.headers.get("content-type")?.split(";")[0]!=="application/json") return send({},415);

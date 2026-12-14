@@ -1,5 +1,6 @@
 // Deploy with verify_jwt=false. P-256 proofs authenticate the exact command.
 // A background capability is read-only and can only reveal a timestamp.
+import jpeg from "npm:jpeg-js@0.4.4";
 const allowed = new Set(["https://appassets.androidplatform.net", "https://wowmobilya.github.io",
   "https://tilawa.wowfurniture.com.tr"]);
 const encoder = new TextEncoder();
@@ -16,6 +17,77 @@ function nickname(s:unknown) {
     !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069<>\ud800-\udfff]|[a-f0-9]{32}|#room=|https?:|www\.|@/iu.test(s);
 }
 
+// Match catalog/index.ts. Do not normalize or trim the signed display name.
+function catalogTitle(s:unknown):s is string {
+  return typeof s==="string" && s.length>=1 && s.length<=36 && s.trim()===s &&
+    !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\ud800-\udfff]|[0-9a-f]{32}|#room=|https?:|www\.|@/iu.test(s) &&
+    /\p{L}/u.test(s);
+}
+
+const jpegPrefix="data:image/jpeg;base64,";
+const maxPhoto=32768;
+function photoData(value:string):string {
+  if (!value.startsWith(jpegPrefix)) throw Error("format");
+  const data=value.slice(jpegPrefix.length), binary=atob(data);
+  if (binary.length>maxPhoto || binary.length<32 || btoa(binary)!==data ||
+      !binary.startsWith("\xff\xd8") || !binary.endsWith("\xff\xd9")) throw Error("jpeg");
+  return binary;
+}
+
+// Keep encoded pixels but drop all APP/COM markers (EXIF, GPS, profiles,
+// thumbnails, comments), including those between scans. Reject appended data.
+// Decode under strict memory and resolution limits before storing anything.
+function photoUpload(value:string) {
+  const raw=photoData(value);
+  const octet=(n:number)=>raw.charCodeAt(n);
+  let clean=raw.slice(0,2), i=2, frame=false, scans=0;
+  while (i<raw.length) {
+    const start=i;
+    if (octet(i++)!==255) throw Error("marker");
+    while (octet(i)===255) i++;
+    const marker=octet(i++);
+    if (marker===0xd9) {
+      if (i!==raw.length || !scans) throw Error("end");
+      clean+="\xff\xd9";break;
+    }
+    const length=octet(i)*256+octet(i+1);
+    if (!(length>=2 && i+length<=raw.length-2)) throw Error("segment");
+    if (marker===0xfe || (marker>=0xe0 && marker<=0xef)) {i+=length;continue;}
+    if (marker===0xc0 || marker===0xc2) {
+      const height=octet(i+3)*256+octet(i+4), width=octet(i+5)*256+octet(i+6);
+      if (frame || !width || !height || height>512 || width>512 ||
+          octet(i+2)!==8 || ![1,3].includes(octet(i+7)) || length!==8+3*octet(i+7)) throw Error("frame");
+      frame=true;
+    } else if (![0xc4,0xdb,0xdd,0xda].includes(marker)) throw Error("unsupported");
+    i+=length;
+    if (marker===0xda) {
+      if (!frame || ++scans>16) throw Error("scans");
+      while (i<raw.length) {
+        if (octet(i)!==255) {i++;continue;}
+        const next=octet(i+1);
+        if (next!==0 && !(next>=0xd0 && next<=0xd7)) break;
+        i+=2;
+      }
+    }
+    clean+=raw.slice(start,i);
+  }
+  jpeg.decode(Uint8Array.from(clean,c=>c.charCodeAt(0)),{
+    useTArray:true,maxResolutionInMP:0.27,maxMemoryUsageInMB:24,tolerantDecoding:false
+  });
+  return btoa(clean);
+}
+
+function publication(value:string):[string,string,string?]|null {
+  try {
+    const pair=JSON.parse(value);
+    if (Array.isArray(pair) && (pair.length===2 || (pair.length===3 && typeof pair[2]==="string")) && catalogTitle(pair[0]) &&
+        typeof pair[1]==="string" && token.test(pair[1]) && JSON.stringify(pair)===value) {
+      return [pair[0],pair[1],pair[2]];
+    }
+  } catch { /* not a signed JSON tuple */ }
+  return null;
+}
+
 async function proof(role:string, action:string, id:string, issued:number, value:string, pub:string, sig:string) {
   try {
     if (role==="owner" && id!=="d18f0"+(await digest("tariq/owner/1/"+pub)).slice(5,32)) return false;
@@ -25,11 +97,18 @@ async function proof(role:string, action:string, id:string, issued:number, value
   } catch { return false; }
 }
 
-async function rpc(args:Record<string,unknown>) {
+// Exactly 48×48 RGB pixels, or the explicit empty value for removal. No
+// filenames, EXIF, data URLs, alpha channel, variable-size or padded encodings.
+function portraitData(value:unknown):value is string {
+  return typeof value==="string" && (value==="" || (value.length===9216 && /^[A-Za-z0-9+/]+$/.test(value)));
+}
+
+type Endpoint="tilawa_room_publication"|"tilawa_rooms"|"tilawa_channel_photo"|"tilawa_portrait";
+async function rpc(args:Record<string,unknown>, endpoint:Endpoint) {
   const url = Deno.env.get("SUPABASE_URL");
   const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !secret) throw Error("environment");
-  const r = await fetch(url+"/rest/v1/rpc/tilawa_rooms",{
+  const r = await fetch(url+"/rest/v1/rpc/"+endpoint,{
     method:"POST",redirect:"error",signal:AbortSignal.timeout(4500),
     headers:{apikey:secret,Authorization:"Bearer "+secret,"Content-Type":"application/json"},
     body:JSON.stringify(args)
@@ -41,7 +120,7 @@ async function rpc(args:Record<string,unknown>) {
 Deno.serve(async (request:Request) => {
   const origin = request.headers.get("origin") || "";
   const headers = new Headers({
-    "Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type",
+    "Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"content-type",
     "Access-Control-Max-Age":"600","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"
   });
   const send = (data:unknown,status=200) => Response.json(data,{status,headers});
@@ -50,14 +129,29 @@ Deno.serve(async (request:Request) => {
   if (origin && !allowed.has(origin)) return send({},403);
   if (origin) headers.set("Access-Control-Allow-Origin",origin);
   if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
+  if (request.method==="GET") {
+    const query=new URL(request.url).searchParams, id=query.get("id"), revision=query.get("photo");
+    if (query.size!==2 || !id || !/^d18f0[0-9a-f]{27}$/.test(id) || !revision || !token.test(revision)) return invalid();
+    try {
+      const {image:data}=await rpc({room_id:id,requested_revision:revision},"tilawa_channel_photo");
+      if (data===null) return send({status:"missing"},404);
+      if (typeof data!=="string") return unavailable();
+      const image=photoData(jpegPrefix+data);
+      headers.set("Content-Type","image/jpeg");
+      return new Response(Uint8Array.from(image,c=>c.charCodeAt(0)),{headers});
+    } catch {return unavailable();}
+  }
   if (request.method!=="POST") return send({},405);
   if (request.headers.get("content-type")?.split(";")[0]!=="application/json") return send({},415);
   const size = Number(request.headers.get("content-length"));
-  if (!Number.isInteger(size) || size<1 || size>3072 || request.headers.has("content-encoding")) return send({},413);
+  if (!Number.isInteger(size) || size<1 || size>46080 || request.headers.has("content-encoding")) return send({},413);
   try {
     const m = await request.json().catch(()=>null);
     if (!m || typeof m!=="object" || Array.isArray(m)) return invalid();
     const {action,id,issued,value,pub,sig,tokens}=m;
+    const publishing=["publish","profile","photo","delete"].includes(action);
+    const vault=action==="portrait-get" || action==="portrait-set";
+    if (size>(action==="portrait-set"?10240:3072) && action!=="publish" && action!=="photo") return send({},413);
     let args:Record<string,unknown>;
     if (action==="poll") {
       if (Object.keys(m).length!==2 || !Array.isArray(tokens) || tokens.length<1 || tokens.length>30 ||
@@ -68,7 +162,13 @@ Deno.serve(async (request:Request) => {
       if (Object.keys(m).length!==6 || typeof id!=="string" || !/^d18f0[0-9a-f]{27}$/.test(id) ||
           typeof pub!=="string" || !pubKey.test(pub) || typeof sig!=="string" || !/^[a-f0-9]{128}$/.test(sig) ||
           !Number.isSafeInteger(issued) || typeof value!=="string") return invalid();
+      let pair:[string,string,string?]|null=null;
       switch(action) {
+        case "portrait-get": if (value!=="") return invalid(); break;
+        case "portrait-set": if (!portraitData(value)) return invalid(); break;
+        case "publish": pair=publication(value); if (!pair) return invalid(); break;
+        case "photo": break;
+        case "profile": if (value!=="") return invalid(); break;
         case "register": if (!token.test(value)) return invalid(); break;
         case "request": if (!nickname(value)) return invalid(); break;
         case "decide": if (!/^(approve|deny):04[0-9a-f]{128}$/.test(value)) return invalid(); break;
@@ -79,14 +179,35 @@ Deno.serve(async (request:Request) => {
       if (issued<now-120000 || issued>now+30000) return send({status:"clock"},409);
       const role = action==="request" || action==="status" ? "listener" : "owner";
       if (!await proof(role,action,id,issued,value,pub,sig)) return send({status:"forbidden"},403);
-      args = {op:action,room_id:id,actor:pub,payload:value,signed_at:issued,hashes:[]};
+      if (vault) {
+        // The client generates a separate vault-only key. Only its derived
+        // identifier and signed operation reach this private namespace.
+        args={op:action,vault_id:id,signed_at:issued,pixels:value};
+      } else if (publishing) {
+        const photo=action==="photo" ? value : pair?.[2];
+        let photo_base64=photo??null;
+        if (photo) {
+          try { photo_base64=photoUpload(photo); } catch { return invalid(); }
+        }
+        args={op:action,room_id:id,actor:pub,signed_at:issued,label:pair?.[0]??null,capability_hash:pair?.[1]??null,
+          photo_base64,photo_revision:photo ? await digest(photo) : null};
+      } else args={op:action,room_id:id,actor:pub,payload:value,signed_at:issued,hashes:[]};
     }
     // Construct narrow responses explicitly, never forward arbitrary database data.
-    const {status,state,items,stamp} = await rpc(args);
+    const endpoint=vault?"tilawa_portrait":publishing?"tilawa_room_publication":"tilawa_rooms";
+    const {status,state,items,stamp,title,photo,portrait} = await rpc(args,endpoint);
     if (status==="slow") { headers.set("Retry-After","60"); return send({status},429); }
     if (status==="stale" || status==="clock") return send({status},409);
     if (status==="missing") return send({status},404);
+    if (status==="invalid") return invalid();
     if (status!=="ok") return unavailable();
+    if (action==="portrait-get") return portraitData(portrait) ? send({status,portrait}) : unavailable();
+    if (action==="portrait-set") return send({status});
+    if (publishing && action!=="delete") {
+      if (photo!==null && !(typeof photo==="string" && token.test(photo))) return unavailable();
+      if (action==="profile") return title===null || catalogTitle(title) ? send({status,title,photo}) : unavailable();
+      return send({status,photo});
+    }
     if (action==="poll") return Number.isSafeInteger(stamp) && stamp>=0 ? send({status,stamp}) : unavailable();
     if (action==="inbox") {
       if (!Array.isArray(items) || items.length>100) return unavailable();

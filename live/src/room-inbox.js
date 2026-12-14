@@ -85,7 +85,7 @@ const roomInbox=(()=>{
     if(waiting.has(id))return waiting.get(id);
     const job=(async()=>{
       let owner=await classroomKeys.find(id);
-      if(!owner||removing.has(id))return false;
+      if(!owner||removing.has(id)||owner.cloud&&!owner.roomRegistered)return false;
       if(owner.roomRegistered&&tokenOK(owner.roomToken))return true;
       if(!tokenOK(owner.roomToken)){
         const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -113,7 +113,16 @@ const roomInbox=(()=>{
       await waiting.get(id);
       const owner=await classroomKeys.find(id);
       if(!owner)return false;
-      if(owner.roomToken||owner.listed)await command(owner,'delete',id);
+      if(owner.roomToken||owner.listed){
+        try{await command(owner,'delete',id)}
+        catch(error){
+          if(!owner.cloud)throw error;
+          // Only a confirmed missing owner record makes discarding the key safe.
+          let missing=false;
+          try{await command(owner,'profile',id)}catch(check){missing=check.message==='missing'}
+          if(!missing)throw error;
+        }
+      }
       await syncAlerts(id);
       return true;
     }catch{
@@ -312,5 +321,5 @@ const roomInbox=(()=>{
   window.addEventListener('online',connect);
   window.addEventListener('tilawa-open-requests',open);
   void connect();
-  return {open,ask,register,remove};
+  return {open,ask,register,remove,command,syncAlerts};
 })();

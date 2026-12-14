@@ -2,7 +2,7 @@ const directory=lessonDirectory(),rail=$('tlRail'),pane=$('livePane');
 let activeTab='all',phase='',publicRooms=[],own=[],scanning=false,revision=0,signature='',restoreButton=null;
 const night=$('tlNight'),auto=$('tlAuto'),query=$('tlQuery'),filter=$('tlFilter');
 const nightMedia=matchMedia('(prefers-color-scheme: dark)');
-const directoryNotice='سيفتح الدليل تلقائيًا وقد يظهر عنوان شبكتك لمُضيفه. يمكنك إيقاف ذلك من الإعدادات.';
+const directoryNotice='عند الاستكشاف قد يظهر عنوان شبكتك لمضيف البث.';
 // Room names are multilingual. The recitation normalizer deliberately ignores
 // other scripts and digits, so keep text search independent of it.
 function searchKey(text){
@@ -50,14 +50,16 @@ function scan(){
 }
 function consent(){
   storePref('public',auto.checked?'yes':'no');
-  if(!auto.checked){stopScan();readCatalog();storePref('catalog','');phase='';publicRooms=[];render(true)}
+  if(!auto.checked){stopScan();readCatalog();phase='';publicRooms=[];render(true)}
   else scan();
 }
 auto.onchange=consent;
 let shelfRev=0;
 async function refreshSaved(){
   const ticket=++shelfRev;
-  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.map(({id,title,listed})=>({id,title,listed,local:true}));render()}}
+  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.filter(room=>room.title).map(({id,title,listed,cloud})=>({id,title,listed,cloud,local:true}));
+    if(!catalogChecked&&catalogState==='local'&&list.some(room=>room.cloud))readCatalog(false,true);
+    render()}}
   catch{if(activeTab==='saved')message('تعذّر فتح الحلقات المحفوظة على هذا الجهاز.')}
 }
 function empty(){
@@ -202,8 +204,8 @@ function render(reset=false){
     art.append(createEmblem(!!room),el('i'),el('i'));
     if(room){
       slide.dataset.room=room.id;
-      const type=room.local?el('span','tl-type','محفوظة على هذا الجهاز'):liveLabel('حلقة عامة · مباشر');
-      if(room.local)type.prepend(icon('bookmark'));
+      const type=room.local?el('span','tl-type',room.cloud?'قناتك العامة':'حلقتك'):liveLabel('حلقة عامة · مباشر');
+      if(room.local)type.prepend(icon(room.cloud?'radio':'bookmark'));
       const title=el('h2');title.append(el('bdi','',room.title));
       const action=button('tl-action '+(room.local?'tl-manage':'tl-enter'),room.local?'إدارة الحلقة':'طلب الانضمام',room.local?'sliders':'headphones',()=>{
         if(!room.local&&!publicRooms.some(item=>item.id===room.id))return;
@@ -333,25 +335,25 @@ $('tlCheck').addEventListener('close',()=>{
   if(!pane.hidden&&history.state?.screen==='check')syncFeedHistory();
 });
 let formVisit=0;
-const saveChannel=button('tl-local','حفظ القناة دون بث','bookmark',async()=>{
+const saveChannel=button('tl-local','إنشاء ونشر','radio',async()=>{
   if(saveChannel.disabled||roomName.disabled||!roomName.required||openLesson.layer())return;
   const title=classroomKeys.clean(roomName.value),visit=formVisit;
   if(!title){
     roomName.setAttribute('aria-invalid','true');
-    $('lessonStatus').textContent='أدخل اسم القناة لحفظها والعودة إليها.';
+    $('lessonStatus').textContent='اكتب اسم القناة لنشرها.';
     roomName.focus();return;
   }
   saveChannel.disabled=true;roomName.readOnly=true;
   try{
-    const saved=await classroomKeys.create(title);
-    void roomInbox.register(saved);
+    $('lessonStatus').textContent='جارٍ النشر…';saveChannel.setAttribute('aria-busy','true');
+    await createPublishedChannel(title);
     if(visit!==formVisit||!feed.hidden){refreshSaved();return}
     roomName.value='';
     if(roomName.required){showFeed();$('tlMine').click()}
-    message('حُفظت القناة على جهازك. انشرها من «قنواتي» إذا أردت أن يجدها الجميع.');
-  }catch{
-    if(visit===formVisit)$('lessonStatus').textContent='تعذّر حفظ القناة. تحقّق من مساحة التخزين.';
-  }finally{saveChannel.disabled=false;roomName.readOnly=false}
+    message('نُشرت قناتك. يمكنك بدء البث في أي وقت.');
+  }catch(error){
+    if(visit===formVisit)$('lessonStatus').textContent=publishError(error);
+  }finally{saveChannel.removeAttribute('aria-busy');saveChannel.disabled=false;roomName.readOnly=false}
 });
 saveChannel.id='tlSaveChannel';$('lessonStart').after(saveChannel);
 roomName.addEventListener('input',()=>{
@@ -361,10 +363,10 @@ roomName.addEventListener('input',()=>{
 });
 function openForm(host=false,id='',channel=false){
   if(feed.hidden)return;
-  formVisit++;
+  formVisit++;clearDraftPhoto();roomName.value='';
   restoreButton=document.activeElement;
   roomName.toggleAttribute('data-channel',channel);
-  roomName.placeholder=channel?'اسم قناتك مطلوب لحفظها على الجهاز':roomHint;
+  roomName.placeholder=channel?'اكتب اسم القناة العامة':roomHint;
   stopScan();feed.hidden=true;pane.hidden=false;
   syncFeedHistory();
   enterSection(pane);
@@ -380,7 +382,7 @@ function roomOpened(){stopScan();$('lessonWorkspace').focus({preventScroll:true}
 function showFeed(){
   if(!feed.hidden)return;
   document.dispatchEvent(new Event('quran:before-view'));
-  pane.hidden=true;feed.hidden=false;
+  pane.hidden=true;feed.hidden=false;formVisit++;clearDraftPhoto();
   syncFeedHistory();
   // Browser Back already restored the previous tab, hash and search state.
   enterSection(rail.hidden?catalog:rail);
