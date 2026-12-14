@@ -122,7 +122,15 @@ def main():
             "downloads/Tariq-Al-Deen.delta",
         ):
             shutil.copyfile(ROOT / file, target / file)
-        shutil.copytree(PUBLIC / "asr", target / "asr")
+        # The classroom worker returns per-word acoustic spans. Copy the
+        # APK-verified live files, not a second app's speech directory.
+        (target / "asr").mkdir()
+        for name in assets:
+            shutil.copyfile(ROOT / name, target / name)
+            require(
+                (target / name).read_bytes() == (ROOT / name).read_bytes(),
+                f"Published speech asset mismatch: {name}",
+            )
     print("Tilawa Live", release["version"], release["bytes"], release["sha256"])
 
 
