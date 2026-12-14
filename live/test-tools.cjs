@@ -11,6 +11,9 @@ async function test(engine,width,height){
     const errors=[],speech=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',route=>{
+      // Model the background update check even on slow runners. Do not abort a real fixture request.
+      if(route.request().url()===base+'version.json?build='+require('./version.json').build)
+        return route.fulfill({json:require('./version.json')});
       const name=route.request().url().slice(base.length);
       if(name.startsWith('asr/'))speech.push(name);
       if(['quran.html','icon-512.png','icon-192.png'].includes(name))return route.fulfill({path:path.join(__dirname,name)});

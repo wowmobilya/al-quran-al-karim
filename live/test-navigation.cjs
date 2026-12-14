@@ -13,6 +13,11 @@ async function navigation(engine,width,height){
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',r=>{
+      // Model the background update check even on slow runners. Do not abort a real fixture request.
+      if(r.request().url()===base+'version.json?build='+require('./version.json').build)
+        return r.fulfill({json:require('./version.json')});
+      if(r.request().url()==='https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory')
+        return r.fulfill({json:{items:[],next:null},headers:{'access-control-allow-origin':new URL(base).origin}});
       const name=r.request().url().slice(base.length);
       if(['quran.html','icon-512.png','icon-192.png'].includes(name))return r.fulfill({path:path.join(__dirname,name)});
       return r.abort();

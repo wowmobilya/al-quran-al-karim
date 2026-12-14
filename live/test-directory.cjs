@@ -159,6 +159,9 @@ async function picture(p,selector,revision){
     const req=r.request(),url=req.url();
     // WebKit also intercepts local object URLs used to decode the input.
     if(url.startsWith('blob:'+new URL(base).origin+'/'))return r.continue();
+    // Model the background update check even on slow runners. Do not abort a real fixture request.
+    if(r.request().url()===base+'version.json?build='+require('./version.json').build)
+      return r.fulfill({json:require('./version.json')});
     const file=url.slice(base.length);
     if(url.startsWith(base)&&['quran.html','icon-192.png','icon-512.png'].includes(file))
       return r.fulfill({path:path.join(__dirname,file)});

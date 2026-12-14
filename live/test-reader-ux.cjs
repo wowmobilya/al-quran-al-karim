@@ -16,6 +16,9 @@ async function test(engine,width,height){
       if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>{localStorage.setItem('micRequested','yes');throw Error('No microphone')};
     });
     await p.route('**/*',r=>{
+      // Model the background update check even on slow runners. Do not abort a real fixture request.
+      if(r.request().url()===base+'version.json?build='+require('./version.json').build)
+        return r.fulfill({json:require('./version.json')});
       const name=r.request().url().slice(base.length);
       if(name.startsWith('asr/'))unexpected.push(name);
       if(['quran.html','icon-512.png','icon-192.png'].includes(name))return r.fulfill({path:path.join(__dirname,name)});
