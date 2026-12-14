@@ -32,7 +32,7 @@ module.exports=function upgrade(source,cursor){
   }
   const n=()=>{clearTimeout(d);d=setTimeout(expire,g&&v&&!guard?8000:45000)};`);
   edit('  armed=true;', '  watchdogRetried=false;armed=true;');
-  edit('if(k===b&&n.transcript)await N(n.transcript,e,k);','if(k===b&&n.transcript)await N(n.transcript,e,k);else probe=null;');
+  edit('if(k===b&&n.transcript)await N(n.transcript,e,k);','if(k===b&&n.transcript)await N(n.transcript,e,k);else if(k===b){probe=null;C=null}');
   // Keep an alternate cut of the same consented sample. An unfortunate
   // boundary at a breath can fail the two-half consistency check. Retry
   // once, without recording longer or lowering the verification threshold.
@@ -68,6 +68,15 @@ function forgetCut(){otherCut?.fill(0);otherCut=null}`);
   // the full six-second speaker enrollment window unchanged.
   edit('Math.max(T,A+1920));o.set(S.subarray(0,A))','Math.max(T,Math.min(A,65536)+1920));o.set(S.subarray(Math.max(0,A-65536),A))');
   edit('A<12800||L<hop','A<10240||L<hop');
+  edit('L=0;let i=0;for(let e=Math.max(0,A-T);e<A;e++)i=Math.max(i,Math.abs(S[e]));if(i<.002)return;',`L=0;
+    if(!voiceCandidate(S,A)){
+      // Discard stale speech before a fresh utterance. Keep the recent
+      // unvoiced onset so an initial consonant is never intentionally cut.
+      probe=null;C=null;stalledAt=null;
+      if(A>12800){S.copyWithin(0,A-12800,A);S.fill(0,12800,A);A=12800}
+      return;
+    }
+    `);
   edit('n.stop()}),2200)','n.stop()}),1150)');
   // On devices that do not accept a 16k AudioContext, use the native
   // device sample rate. Area-weighted downsampling carries fractional samples

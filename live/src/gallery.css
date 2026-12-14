@@ -1,0 +1,67 @@
+/* Keep the reader and their classmates on stage when the tools fold away. */
+#livePane #lessonWorkspace.ls-reading .lesson-verse{flex:1 1 0;min-height:0}
+#livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats]{
+  flex:0 0 calc(var(--header) + var(--rack));--rail:0px;
+}
+#livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats]:has(#lessonListen:not([hidden])){
+  flex-basis:calc(var(--header) + max(62px,var(--rack)))
+}
+#livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats] .ls-peers{
+  --room:calc(100cqw - 12px);--label:18px;
+  --line:calc((var(--rack) - 6px) / var(--tl-rows,1));
+  --slot:min(calc(var(--room) / var(--tl-cols,1)),calc(var(--line) + 6px));
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;
+  grid-template:none;right:6px;left:6px;width:min(var(--room),calc(var(--slot) * var(--tl-cols,1) * 1.34));height:var(--rack);
+  top:var(--header);margin:0 auto;max-width:none;gap:0;
+}
+#livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats] .ls-peer{
+  display:flex;flex:none;width:calc(100% / var(--tl-cols,1) - .1px);max-width:calc(var(--slot) * 1.34);
+  --face:min(calc(var(--slot) - 12px),calc(var(--line) - 28px));
+  grid-area:auto;justify-content:center;align-items:center;height:var(--line);
+}
+#livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats] .ls-peer.is-reader{
+  --face:min(calc(var(--slot) - 10px),calc(var(--line) - 26px));
+}
+#livePane #lessonWorkspace.ls-quiet .ls-reference>.ls-round,
+#livePane #lessonWorkspace.ls-quiet .ls-reference>#lessonTracker:is([data-state="off"],[data-state="idle"]){display:none}
+#livePane #lessonWorkspace.ls-quiet .tl-slot .ls-title,
+#livePane #lessonWorkspace.ls-quiet .tl-slot .ls-page{display:inline;vertical-align:middle}
+#livePane #lessonWorkspace.ls-quiet .tl-slot .ls-page:before{content:" · "}
+#livePane #lessonWorkspace.ls-quiet .tl-slot{min-height:42px}
+#livePane #lessonWorkspace.ls-quiet .ls-reference{min-height:44px}
+#livePane #lessonWorkspace.ls-quiet .tl-slot .tl-grip{min-height:42px}
+#livePane #lessonWorkspace.ls-quiet .ls-top #lessonAlerts{display:none}
+.tl-room-guide{padding:5px 12px;color:var(--live-label);font:500 12px/1.8 var(--ui);border-top:1px solid var(--live-line)}
+.tl-room-guide summary{line-height:44px;cursor:pointer;color:var(--live-accent);font-weight:700}
+.tl-room-guide p{margin:0 0 7px}
+#lessonSizesPanel:has(.ls-gallery[open]) .tl-room-guide{display:none}
+#livePane #lessonWorkspace .ls-gallery[open] .ls-tile .ls-thumb{height:auto;aspect-ratio:16/9}
+#livePane #lessonWorkspace .ls-gallery[open] .ls-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+#livePane #lessonWorkspace .ls-gallery[open] .ls-tiles .ls-tile{font-size:clamp(10px,2.7cqw,12px);min-height:46px}
+@container lesson (width < 355px){
+  #livePane #lessonWorkspace .ls-gallery[open] .ls-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container lesson (height < 460px){
+  #livePane #lessonWorkspace.ls-quiet .ls-status{font-size:11px;line-height:1.25;max-height:30px;overflow:auto}
+  #livePane #lessonWorkspace.ls-quiet .lesson-desk{gap:0;padding-block:0 var(--st-bot)}
+  #livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats] .ls-peers{--label:12px}
+}
+@container frame (height < 184px){
+  #livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats] .ls-peer bdi{display:none}
+  #livePane #lessonWorkspace.ls-quiet.ls-reading .ls-upper[data-seats] .ls-peers .ls-peer{--face:min(calc(var(--slot) - 10px),calc(var(--line) - 8px))}
+}
+/* In video focus a shallow preview still accommodates the whole class.
+   Keep camera thumbnails above the row of tools, outside its tap zones. */
+@container frame (height < 380px){
+  #livePane #lessonWorkspace:not(.ls-reading) .ls-upper[data-seats] .ls-peers{
+    --thumb:min(76px,calc((100cqw - 10px) / var(--slots)),calc(100cqh - var(--header) - 53px));
+    top:var(--header);bottom:auto;right:5px;left:5px;width:auto;max-width:none;justify-content:center;
+    display:grid;grid-template-columns:repeat(var(--slots),var(--thumb));grid-template-rows:auto;
+  }
+  #livePane #lessonWorkspace:not(.ls-reading) .ls-upper[data-seats] .ls-peers .ls-peer{
+    display:flex;--face:calc(var(--thumb) - 10px);min-height:0;grid-area:auto;
+  }
+  #livePane #lessonWorkspace:not(.ls-reading) .ls-upper[data-seats] .ls-portrait{display:none}
+  #livePane #lessonWorkspace:not(.ls-reading) .ls-upper[data-seats] .ls-rail{bottom:4px;left:50%;transform:translateX(-50%);gap:8px}
+  #livePane #lessonWorkspace:not(.ls-reading) .ls-upper[data-seats] .ls-rail .ls-tool span{display:none}
+}

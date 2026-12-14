@@ -1,6 +1,52 @@
 // Recognition and rendering have separate clocks. Queue only the observed
 // contiguous path. Cancelling or reassigning the reader invalidates the queue.
 const pendingWords=[];
+// The microphone has already been downsampled to 16 kHz. Examine at most
+// 800 ms in-place, with no FFT, network request or additional audio buffer.
+// This is only a cheap exclusion test. A voice-like sound still has to pass
+// the recognizer and text check, and (if armed) the separate speaker check.
+function voiceCandidate(pcm,end){
+  let frames=0,peak=0;
+  for(let stop=end;stop>=320&&stop>end-12800;stop-=320){
+    let mean=0,energy=0,diff=0,delta2=0,crossings=0,inner=0,bend=0;
+    let a=pcm[stop-320],b=a;
+    for(let j=stop-320;j<stop;j++){
+      const v=pcm[j];
+      if(!Number.isFinite(v))return false;
+      peak=Math.max(peak,Math.abs(v));
+      mean+=v;energy+=v*v;
+      if(j>stop-320){
+        diff+=(v-a)*(v-a);
+        if((a>=0)!==(v>=0))crossings++;
+      }
+      if(j>stop-319){
+        const d=v-2*a+b;
+        inner+=a*a;bend+=d*a;delta2+=d*d;
+      }
+      b=a;a=v;
+    }
+    energy-=mean*mean/320;
+    // Discard DC, inaudible frames, isolated taps, broadband hiss and
+    // nearly sinusoidal tones. Natural vowels contain several harmonics.
+    if(energy<320*.00038**2||diff<.00085*energy||diff>1.58*energy||crossings>111)continue;
+    // The discrete second derivative of a single tone is proportional
+    // to its centre sample, even for a non-integer number of cycles.
+    if(bend*bend>=.985*delta2*inner)continue;
+    frames++;
+  }
+  return peak>=.002&&frames>=3;
+}
+// Fraction of recognized words supported by a contiguous Quranic phrase.
+// This is evidence from the text, not a calibrated classifier probability.
+function supportedPhrase(hit,query){
+  if(hit.count===1)return query.length<=2;
+  if(hit.count>=query.length*.70)return true;
+  // The last CTC word may be cut off. A strong opening can also survive
+  // several unstable suffixes, but never a conversational preamble.
+  const start=hit.path[0];
+  return !hit.gap&&start&&i.equalWord(start.forms,query[0])&&
+    (hit.count>=3||hit.count===2&&query.length===3);
+}
 let paintTimer=null,probe=null,paintTime=-Infinity,pace=330,burstAt=0,burstSize=0,period=330;
 let stalledAt=null,lastMismatch=0,waitingForReader=false,watchdogRetried=false;
 function trackCadence(count){
@@ -107,13 +153,13 @@ async function N(text,token,position){
   const ref=pendingWords.at(-1)||y;
   let hit=ref&&locate(query,ref);
   if(ref&&(!hit||hit.gap||!forward(hit,ref)))hit=connectedPhrase(query,ref)||hit;
-  if(!hit&&ref&&query.length<=2)hit=confirmSingle(query,ref);
+  if((!hit||hit.count===1)&&ref&&query.length<=2)hit=confirmSingle(query,ref);
   else probe=null;
   if(!hit&&!x&&!guard&&query.length>=4){
     const found=await openIdentifier.match(raw.join(' '));
     if(!found||token!==h||position!==b||x)return;
     hit=locate(query,found);
-    if(!hit||hit.s!==found.s||hit.a!==found.a||hit.count<4)return;
+    if(!hit||hit.s!==found.s||hit.a!==found.a||hit.count<4||!supportedPhrase(hit,query)){C=null;return}
     const confirmed=C&&hit.s===C.s&&hit.a-C.a<=2&&forward(hit,C);
     C=hit;
     if(!confirmed&&hit.count<6)return;
@@ -123,7 +169,7 @@ async function N(text,token,position){
     if(!adjacent&&hit.count<3)return;
   }
   if(token!==h||position!==b)return;
-  if(!hit||hit.gap&&(guard||ref?.word||x&&ref)){
+  if(!hit||!supportedPhrase(hit,query)||hit.gap&&(guard||ref?.word||x&&ref)){
     if(query.length>=2)uncertain();
     return;
   }

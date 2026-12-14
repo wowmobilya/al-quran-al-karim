@@ -36,6 +36,33 @@ async function check(engine,width,height,all){
     assert.equal(await page.locator('#tlPassage .tl-lit').getAttribute('data-index'),'2');
     await page.tap('#tlMode');
     assert.equal(await page.inputValue('#tlSheet'),'604');
+    const zoom=page.locator('#tlZoom');
+    const verifyWord=async()=>{
+      assert.equal(await page.getAttribute(w,'aria-current'),'true');
+      assert(await page.locator(w).evaluate(word=>{
+        const b=word.getBoundingClientRect(),paper=word.closest('#tlPassage');
+        const area=paper.getBoundingClientRect();
+        return b.top>=area.top-1&&b.bottom<=area.bottom+1&&paper.scrollWidth<=paper.clientWidth+1;
+      }),'Keep the last word visible through changes of scale');
+    };
+    const grip=await zoom.boundingBox(),x=grip.x+grip.width/2,y=grip.y+grip.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();
+    await page.mouse.move(x,y-55,{steps:8});await page.mouse.up();
+    assert(+await zoom.getAttribute('aria-valuenow')>100);
+    await verifyWord();
+    for(const [key,expected] of [['End',200],['Home',80],['ArrowUp',85],['Enter',100]]){
+      await zoom.press(key);assert.equal(await zoom.getAttribute('aria-valuenow'),String(expected));
+      await verifyWord();
+    }
+    if(engine===chromium){
+      const cdp=await page.context().newCDPSession(page);
+      const fingers=(type,d)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:180-d,y:350,id:1},{x:180+d,y:350,id:2}]:[]});
+      await fingers('touchStart',38);await fingers('touchMove',57);await fingers('touchEnd',0);
+      assert.equal(await zoom.getAttribute('aria-valuenow'),'150');
+      assert.equal(await page.getAttribute(w,'aria-current'),'true');
+      await zoom.tap();assert.equal(await zoom.getAttribute('aria-valuenow'),'100');
+      await cdp.detach();
+    }
     const result=await page.evaluate(all=>{
       const picker=document.getElementById('tlSheet'),paper=document.getElementById('tlPassage');
       const source=JSON.parse(document.getElementById('quran-data').textContent).surahs;

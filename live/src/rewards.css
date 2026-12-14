@@ -1,0 +1,13 @@
+
+#lessonWorkspace .tl-reward-guide{font:500 12px/1.9 var(--ui);color:var(--live-label);padding:0 5px}
+#lessonWorkspace .tl-reward-guide summary{min-height:44px;padding:10px 0;color:var(--live-accent);font-weight:700;cursor:pointer}
+#lessonWorkspace .tl-reward-guide p{margin:0 0 8px}
+#lessonWorkspace .lesson-person:has(.tl-cheer){flex-wrap:wrap}
+#lessonWorkspace .tl-cheer{
+  display:grid;grid-template-columns:50px minmax(0,1fr) 50px;grid-column:1/-1;gap:6px;
+  align-items:center;min-width:0;text-align:center
+}
+#lessonWorkspace .tl-score{display:block;min-width:0;color:var(--live-accent);font:700 12px/1.65 var(--ui);font-variant-numeric:tabular-nums}
+#lessonWorkspace .tl-score:not([data-level=""]){color:var(--live-accent);background:var(--live-soft);border-radius:13px;padding:4px}
+#livePane #lessonWorkspace .tl-cheer [data-cheer]{border-radius:14px;font-size:16px}
+#lessonWorkspace .tl-cheer [aria-disabled=true]{opacity:.45;cursor:default}

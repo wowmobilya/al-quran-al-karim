@@ -51,10 +51,21 @@ function buildSheet(page){
 // A single layout read per row when the page, font or viewport changes.
 // Never rebuild a page, fetch a font or measure every line on each word.
 function fitSheet(){
-  if(!fullSheet||!checkRoom.open)return;
+  if(!fullSheet||!checkRoom.open||passage.classList.contains('tl-reflow'))return;
   const rows=[...passage.querySelectorAll('.tl-run')];
   const widths=rows.map(run=>run.parentElement.clientWidth/Math.max(1,run.offsetWidth));
   rows.forEach((run,i)=>run.style.transform=widths[i]<1?'scaleX('+widths[i]+')':'');
+}
+function turnLeaf(box,page){
+  const previous=Number(box.dataset.leaf);
+  box.dataset.leaf=String(page);
+  box.getAnimations?.().forEach(effect=>effect.cancel());
+  if(!box.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const dir=page<previous?-1:1;
+  return box.animate([
+    {transform:'perspective(1000px) translateX('+(-10*dir)+'px) rotateY('+(dir*4)+'deg)',opacity:.81},
+    {transform:'perspective(1000px) translateX(0) rotateY(0)',opacity:1}
+  ],{duration:215,easing:'cubic-bezier(.18,.75,.2,1)'});
 }
 let fitFrame=0;
 function scheduleFit(){
@@ -62,7 +73,6 @@ function scheduleFit(){
   fitFrame=requestAnimationFrame(()=>{fitFrame=0;fitSheet()});
 }
 function renderSheet(page){
-  const next=page>=currentSheet;
   const content=buffered?.page===page?buffered.content:buildSheet(page);
   buffered=null;
   passage.classList.toggle('tl-opening',page<=2);
@@ -71,11 +81,7 @@ function renderSheet(page){
   $('tlPagePrev').disabled=page===1;$('tlPageNext').disabled=page===604;
   passage.setAttribute('aria-label','صفحة '+num(page));
   fitSheet();
-  pageTurn?.cancel();
-  if(passage.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    pageTurn=passage.animate([{transform:'translateX('+(next?-9:9)+'px)',opacity:.78},
-      {transform:'none',opacity:1}],{duration:190,easing:'cubic-bezier(.18,.75,.2,1)'});
-  }
+  pageTurn=turnLeaf(passage,page);
   if(page<604){
     clearTimeout(warmPage);
     warmPage=setTimeout(()=>{
@@ -113,4 +119,75 @@ function setupPages(){
   if(window.ResizeObserver)new ResizeObserver(scheduleFit).observe(passage);
   else window.addEventListener('resize',scheduleFit);
   document.fonts?.addEventListener('loadingdone',scheduleFit);
+}
+
+// Keep the selected word (or the word between the fingers) in view.
+// Reflow only above printed-page size to avoid squeezing wider glyphs.
+function setupPracticeZoom(){
+  const control=$('tlZoom');
+  const stored=Number(pref('practiceZoom'));
+  let zoom=100,pinch=null,frame=0,suppressUntil=0;
+  const persist=()=>storePref('practiceZoom',String(zoom));
+  function resize(value){
+    const next=Math.round(Math.max(80,Math.min(200,value)));
+    if(next===zoom)return;
+    const area=passage.getBoundingClientRect();
+    const focus=pinch?.word||checkWord;
+    const anchor=focus?.isConnected?focus.getBoundingClientRect():null;
+    const visible=anchor&&anchor.bottom>=area.top&&anchor.top<=area.bottom;
+    const ratio=passage.scrollTop/Math.max(1,passage.scrollHeight-passage.clientHeight);
+    zoom=next;
+    passage.style.setProperty('--tl-zoom',String(zoom/100));
+    passage.classList.toggle('tl-reflow',zoom>100);
+    fitSheet();
+    if(visible){
+      const after=focus.getBoundingClientRect(),box=passage.getBoundingClientRect();
+      const offset=Math.max(0,Math.min(box.height-after.height-6,anchor.top-area.top));
+      passage.scrollTop+=after.top-box.top-offset;
+    }else passage.scrollTop=ratio*(passage.scrollHeight-passage.clientHeight);
+    grip.update();
+  }
+  const grip=bindGrip(control,'حجم خط المصحف',ev=>({
+    value:zoom,min:80,max:200,rate:Math.max(.6,100/Math.max(64,(ev?.clientY||180)-12))
+  }),
+    resize,()=>{resize(100);persist()},persist);
+  grip.update();
+  if(Number.isInteger(stored)&&stored>=80&&stored<=200)resize(stored);
+  function span([a,b]){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+  function draw(){
+    frame=0;
+    if(pinch)resize(pinch.next);
+  }
+  function end(){
+    if(!pinch)return;
+    if(frame){cancelAnimationFrame(frame);draw()}
+    pinch=null;suppressUntil=performance.now()+350;
+    passage.classList.remove('tl-pinching');
+    persist();
+  }
+  passage.addEventListener('touchstart',event=>{
+    if(event.touches.length!==2){end();return}
+    const [a,b]=event.touches;
+    if(!passage.contains(a.target)||!passage.contains(b.target))return;
+    const distance=span(event.touches);
+    if(distance<12)return;
+    if(event.cancelable)event.preventDefault();
+    grip.finish();
+    const center=document.elementFromPoint((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+    const word=center?.closest('.tl-word')||a.target.closest?.('.tl-word');
+    pinch={distance,start:zoom,next:zoom,word};
+    passage.classList.add('tl-pinching');
+  },{passive:false});
+  passage.addEventListener('touchmove',event=>{
+    if(!pinch||event.touches.length!==2)return;
+    if(event.cancelable)event.preventDefault();
+    pinch.next=pinch.start*span(event.touches)/pinch.distance;
+    if(!frame)frame=requestAnimationFrame(draw);
+  },{passive:false});
+  for(const n of ['touchend','touchcancel'])passage.addEventListener(n,end,{passive:true});
+  function release(){grip.finish();end()}
+  checkRoom.addEventListener('close',release);
+  window.addEventListener('blur',release);
+  window.addEventListener('pagehide',release);
+  return ev=>ev.detail!==0&&(pinch||performance.now()<suppressUntil);
 }

@@ -1,0 +1,39 @@
+/* Fine rules and a locally drawn eightfold floral band. No replacement
+   glyphs or generated text are used for verses or surah names. */
+:root{
+  --leaf:#fffdf5;--leaf-ink:#162827;--leaf-green:#075e57;--leaf-gold:#b6944c;--leaf-frame:#c5b582;
+  --leaf-band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24' width='40' height='24'%3E%3Cg stroke='%23b79653' stroke-width='.85' fill='none'%3E%3Cpath d='M0 2 10 12 0 22-10 12ZM20 1 23 5 28 4 27 9 31 12 27 15 28 20 23 19 20 23 17 19 12 20 13 15 9 12 13 9 12 4 17 5Z M40 2 50 12 40 22 30 12Z'/%3E%3Cpath fill='%230e7368' d='M20 5 22 10 26 12 22 14 20 19 18 14 14 12 18 10ZM0 8 4 12 0 16-4 12ZM40 8 44 12 40 16 36 12Z'/%3E%3C/g%3E%3C/svg%3E");
+  --leaf-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath stroke='%23b6944c' stroke-width='1.4' d='M20 1 24 4 29 3.55 32 8 36.45 11 36 16 39 20 36 24 36.45 29 32 32 29 36.45 24 36 20 39 16 36 11 36.45 8 32 3.55 29 4 24 1 20 4 16 3.55 11 8 8 11 3.55 16 4Z' fill='%23c4af6a' fill-opacity='.15'/%3E%3Ccircle cx='20' cy='20' r='14.6' stroke='%232f9386' fill='none' stroke-width='1.35'/%3E%3C/svg%3E")
+}
+.dawn-dark{--leaf:#172b29;--leaf-ink:#fff9df;--leaf-green:#96e6d4;--leaf-frame:#80714b}
+#tlCheck.tl-full #tlPassage,#livePane #lessonWorkspace .ls-paper{
+  background:linear-gradient(90deg,#9676380e,transparent 6%,transparent 94%,#97733411),var(--leaf);
+  color:var(--leaf-ink);border:1px solid var(--leaf-frame);border-radius:8px;
+  box-shadow:inset 0 0 0 3px var(--leaf),inset 0 0 0 4px var(--leaf-frame),inset 0 0 0 6px #a98b4612
+}
+#livePane #lessonWorkspace .ls-paper{margin:4px;padding-block:9px 14px;font-family:var(--quran);line-height:2}
+#tlCheck.tl-full #tlPassage{padding-inline:11px}
+#tlCheck.tl-full #tlPassage .tl-heading,#livePane #lessonWorkspace .ls-paper .ls-heading{
+  background:linear-gradient(90deg,#ad975234,transparent 38%,transparent 62%,#ad975234);
+  color:var(--leaf-green);border-block:1px solid var(--leaf-gold);border-radius:2px;
+  display:flex;align-items:center;justify-content:center;padding:0 2px;gap:8px;line-height:1.95;
+  font-family:var(--quran);font-size:1em;text-align:center;white-space:nowrap
+}
+#tlCheck.tl-full #tlPassage .tl-heading{font-size:clamp(17px,3.28cqh,23px);line-height:1.72}
+#tlCheck.tl-full #tlPassage .tl-heading:before,#tlCheck.tl-full #tlPassage .tl-heading:after,
+#livePane #lessonWorkspace .ls-paper .ls-heading:before,#livePane #lessonWorkspace .ls-paper .ls-heading:after{
+  content:"";flex:1;height:1.12em;max-width:none;opacity:1;background:var(--leaf-band) center/auto 100% repeat-x
+}
+#tlPassage .tl-verse-end,#livePane #lessonWorkspace .ls-paper .ls-number{
+  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;border:0;box-shadow:none;
+  font:500 .54em/1 var(--ui);width:2.43em;height:2.43em;flex-shrink:0;letter-spacing:-.025em;
+  border-radius:50%;color:var(--leaf-green);background:var(--leaf-ring) center/contain no-repeat
+}
+#tlPassage .tl-verse-end{margin:0 .035em}
+#livePane #lessonWorkspace .ls-paper .ls-number{font-size:.49em;margin:0 .025em}
+#livePane #lessonWorkspace .ls-paper .ls-heading{margin:2px 0 .25em;font-size:clamp(21px,5.6cqw,29px)}
+#tlCheck.tl-full #tlPassage.tl-opening:not(.tl-reflow){align-content:safe center}
+#tlCheck.tl-full #tlPassage.tl-opening:not(.tl-reflow):after{content:"";display:block;height:23px;background:var(--leaf-band) center / auto 100% repeat-x;margin:15px 5% 3px;opacity:.7}
+#livePane #lessonWorkspace .ls-paper.tl-opening{text-align:center;text-wrap:balance}
+#tlCheck.tl-full #tlPassage.tl-reflow .tl-heading{font-size:clamp(19px,1em,33px)}
+#tlPassage .tl-word.tl-lit{background:#58aa8a10;color:var(--leaf-green)}

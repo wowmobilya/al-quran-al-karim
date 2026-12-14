@@ -58,6 +58,8 @@ def manifest(text):
 
 
 def reader(text):
+    scenes = ['room-' + str(n) + '.webp' for n in [*range(1,9), 'previews']]
+    text = once(text, 'case "interiors.webp": case "mosques.webp":', ' '.join('case "' + f + '":' for f in scenes))
     text = text.replace('0xfffafcfb', '0xfff4faf8')
     text = once(text, 'root.setBackgroundColor(0xff114b46);',
                 'root.setBackgroundColor(night ? 0xff102522 : 0xff09746e);')
@@ -179,8 +181,10 @@ def build(args):
                 if f'"{PUBLIC}{endpoint}"' not in text:
                     raise ValueError(f'Review live URL in {name}: {endpoint}')
             (temp / name).write_text(text, encoding='utf-8')
+        core.WEB_FILES = [n for n in core.WEB_FILES if n not in ('mosques.webp', 'interiors.webp')]
+        core.WEB_FILES += ['room-' + str(n) + '.webp' for n in [*range(1,9), 'previews']]
         for name in core.WEB_FILES:
-            origin = ROOT if name.startswith('asr/') or name in ('mosques.webp', 'interiors.webp') else LIVE
+            origin = ROOT if name.startswith('asr/') else LIVE
             (temp / name).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(origin / name, temp / name)
         core.WEB = core.SOURCE = temp

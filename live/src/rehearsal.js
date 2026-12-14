@@ -66,6 +66,7 @@ function pointCheck(anchor=0){
   else if(!checkAnchor)checkStatus.textContent='المس كلمة للبدء منها. لن يُبث صوتك أو يُسجّل.';
 }
 passage.onclick=event=>{
+  if(ignoreZoomTap(event))return;
   const choice=event.target.closest('button[data-index]');
   if(!choice)return;
   selectPractice(...choice.dataset.ref.split(':').map(Number));
@@ -110,6 +111,7 @@ checkStart.onclick=async()=>{
   }catch{if(rev===checkRev)stopCheck('تعذّر تشغيل الميكروفون. راجع إذن الصوت وحاول مجددًا.')}
 };
 setupPages();
+const ignoreZoomTap=setupPracticeZoom();
 $('tlTry').onclick=openCheck;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&checkRoom.open)stopCheck('توقّف الميكروفون عند مغادرة التطبيق.')});
 window.addEventListener('pagehide',()=>{if(checkRoom.open)stopCheck()});

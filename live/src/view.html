@@ -44,6 +44,8 @@
     <label><input type="checkbox" id="tlAuto">عرض الحلقات العامة عند الفتح</label>
     <small>يتّصل جهازك بدليل الحلقات وقد يظهر عنوان شبكتك لمُضيف الدليل.</small>
     <h3>التسميع في الحلقة</h3>
+    <p>اسحب اسم السورة لأعلى أو لأسفل لضبط المساحة. باعد بين إصبعين لتكبير الخط، والمس المقبض لإعادة الحجم التلقائي. اطوِ الأدوات بالسهم أعلى الحلقة لتوسيع صور الطلاب.</p>
+    <p>في التجربة اسحب المقبض بين السورة والآية لتغيير حجم الخط. عند التكبير يلتف النص حسب الشاشة.</p>
     <p>يرفع الطالب يده، ثم يختاره المعلّم للتلاوة ويشغّل التتبّع. لأفضل نتيجة استخدم ميكروفونًا قريبًا. قد يخطئ التتبّع عند تداخل الأصوات.</p>
     <button id="tlPack" class="tl-action">تنزيل حزمة التتبّع</button><small id="tlPackNote" role="status"></small>
     <button id="tlTry"><svg class="icon"><use href="#i-wave"/></svg>جرّب التسميع قبل البث</button>
@@ -54,7 +56,11 @@
 <dialog id="tlCheck" aria-labelledby="tlCheckLabel">
   <div class="dialog-header"><h2 id="tlCheckLabel">التسميع</h2><button id="tlMode" aria-label="عرض صفحة المصحف" aria-pressed="false"><svg class="icon"><use href="#i-book"/></svg><span>المصحف</span></button><button id="tlCheckClose" aria-label="إغلاق التجربة"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="dialog-body">
-    <div class="tl-selects"><select id="tlCheckSurah" aria-label="السورة"></select><select id="tlCheckAyah" aria-label="الآية"></select></div>
+    <div class="tl-selects">
+      <select id="tlCheckSurah" aria-label="السورة"></select>
+      <div id="tlZoom" class="tl-grip" aria-controls="tlPassage"></div>
+      <select id="tlCheckAyah" aria-label="الآية"></select>
+    </div>
     <div id="tlPassage" lang="ar" dir="rtl"></div>
     <div id="tlPager" hidden>
       <button id="tlPagePrev" aria-label="الصفحة السابقة"><svg class="icon"><use href="#i-arrow-right"/></svg></button>

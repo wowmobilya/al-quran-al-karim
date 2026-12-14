@@ -16,7 +16,11 @@ for(const tag of tags){
 }
 const toc=range(7851,7923);
 const fonts=[range(547,547).match(/@font-face\s*{[^}]+}/)[0],range(2731,2732)].join('\n');
-const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/mushaf.css')].join('\n');
+const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/mushaf.css'),read('src/gallery.css'),read('src/paper.css'),read('src/rewards.css')].join('\n')
+  .replace('.ls-quiet .ls-upper[data-seats] :is(.ls-rail,.ls-peers),','.ls-quiet .ls-upper[data-seats] .ls-rail,')
+  .replace('aspect-ratio:1;\n  background-image:url("./interiors.webp");background-repeat:no-repeat;background-size:300% 300%',
+    'aspect-ratio:16/9;\n  background-image:url("./room-previews.webp");background-repeat:no-repeat;background-size:400% 200%')
+  .replace(/^.*\.ls-gallery.*ls-mosque.*$/gm,'');
 let live=range(18698,22950)+'\n'+range(23131,24962);
 function change(from,to){
   assert.equal(live.split(from).length,2,from.slice(0,80));
@@ -34,6 +38,15 @@ change('const e=$("noorBack");if(e)e.click();else A.setView("home")','showFeed()
 change('()=>$("openHelp")?.click()','()=>settings.showModal()');
 change('if(a&&A.getState().view==="live"){(m?S:T).focus({preventScroll:true});e.scrollTop=main.scrollTop=0}', 'if(a&&!o)showFeed();else if(a)(m?S:T).focus({preventScroll:true})');
 change('document.body.classList.add("live-connected");','document.body.classList.add("live-connected");roomOpened();');
+change('  applySizes(false);\n  function bt(',`  const divider=roomGrip(k,x,_,te,e,()=>Ue(Ie?Re:ne,Pe,false));
+  applySizes(false);
+  function bt(`);
+change('sizeValues[0]=100;sizeValues[1]=0;', 'sizeValues[0]=100;sizeValues[1]=0;divider.reset();');
+change('sizeValues[j]+=dir;', 'sizeValues[j]+=dir;divider.reset();');
+change('Math.min(78,r.height*.27)', 'Math.max(0,Math.min(78,r.height*.27,r.height-i.height-8))');
+change('el("span","ls-number ayah-marker",num(r))','el("span","ls-number ayah-marker",sheetNumber(r))');
+change('Re.replaceChildren(t);Re.scrollTop=0;motion(Re,6)', 'Re.classList.toggle("tl-opening",i<=2);Re.replaceChildren(t);Re.scrollTop=0;turnLeaf(Re,i)');
+change('cleanButton.setAttribute("aria-pressed","false");','cleanButton.setAttribute("aria-pressed","false");cleanButton.setAttribute("aria-description","طي الأدوات وتوسيع صور المشاركين");');
 live=live.replaceAll('طريق الدين','تلاوة لايف').replaceAll('tariq-live-vault','tilawa-live-vault').replaceAll('tariq.recurring.v1','tilawa.recurring.v1').replaceAll('tariq.live.sizes.v1','tilawa.live.sizes.v1')
   .replace('يمكنك قراءة المصحف دون اتصال.','ستتمكّن من الدخول عند عودة الاتصال.')
   .replace('نزّل حزمة الصوت من «تعرّف على السورة» ثم أعد فتح التطبيق.','جهّز حزمة التتبّع من إعدادات تلاوة لايف.')
@@ -49,6 +62,10 @@ live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'k
 live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','اكتب اسمًا لحفظ قناتك على هذا الجهاز. تبقى خاصة حتى تفعّل الظهور العام أثناء البث. مسح بيانات التطبيق يفقدك إدارتها.');
 live=live.replace('"Tariq-"+e.date','"Tilawa-"+e.date');
 live=require('./src/tracking.cjs')(live,read('src/cursor.js'));
+live=require('./src/rewards.cjs')(live);
+live=require('./src/camera.cjs')(live);
+live=require('./src/studio.cjs')(live);
+assert(!/\b(?:interiors|mosques)\.webp|loadAtlas|sceneMode!==16/.test(css+live));
 const layout=JSON.parse(read('src/madinah.json'));
 assert.equal(layout.length,604);
 const js=[
@@ -57,7 +74,8 @@ const js=[
   'const modelHashes='+JSON.stringify(modelHashes)+';',
   'const checks='+JSON.stringify(hashes)+';',
   range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
-  range(18593,18625),read('src/core.js'),live,updates,read('src/channels.js'),read('src/feed.js'),read('src/mushaf.js'),read('src/rehearsal.js'),
+  range(18593,18625),read('src/core.js'),read('src/grip.js'),live,updates,read('src/channels.js'),read('src/feed.js'),read('src/mushaf.js'),read('src/rehearsal.js'),
+  require('./src/offline.cjs').script,
   '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
 ].join('\n').replace(/[ \t]+$/gm,'');
 new Function(js);
@@ -71,5 +89,5 @@ const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="ut
 assert(!/id="(?:homePane|readPane|voicePane|listenPane|toolsPane|homeTab|libraryDialog)"/.test(html));
 save('quran.html',html);
 const sw=read('../sw.js').replace('al-quran-karim:', 'tilawa-live:').replace(/const version=prefix\+'[a-f0-9]+';/,"const version=prefix+'"+digest(html).slice(0,16)+"';");
-save('sw.js',sw);
+save('sw.js',require('./src/offline.cjs')(sw));
 console.log('Standalone classroom',Buffer.byteLength(html),'bytes',digest(html).slice(0,10));

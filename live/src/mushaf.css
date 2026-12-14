@@ -29,3 +29,36 @@
 #tlCheck.tl-full .tl-selects select{height:46px;padding:3px 8px}
 #tlCheck.tl-full #tlSheet{padding:2px 8px}
 @supports not (width:1cqw){#tlPassage .tl-row,#tlPassage .tl-bismillah{font:normal 20px/2 var(--quran)}}
+
+/* The entire reference label is a drag target. The grip is deliberately
+   small, so the previous/next and microphone targets keep their space. */
+.tl-slot{position:relative;min-width:0;flex:1;display:grid;place-items:center;min-height:46px}
+.tl-slot strong{padding-top:7px;width:100%}
+#livePane #lessonWorkspace .tl-slot .ls-title{line-height:1.23;overflow:hidden;text-overflow:ellipsis}
+.tl-grip{display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:ns-resize;color:var(--td-accent)}
+.tl-grip:before{content:"";border-radius:6px;background:currentColor;opacity:.67;height:4px;width:36px}
+.tl-slot .tl-grip{position:absolute;inset:0;color:var(--live-accent);align-items:start;padding-top:3px}
+.tl-grip:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.tl-grip.tl-dragging:before,.tl-grip:hover:before{opacity:1;transform:scaleX(1.17)}
+.tl-grip.tl-dragging:after{content:attr(data-value);position:absolute;inset:0;background:var(--td-soft);color:var(--td-accent);font:700 13px/1 var(--ui);display:grid;place-items:center;border-radius:inherit}
+.tl-slot .tl-grip.tl-dragging:after{inset:9px 0 1px}
+@media(prefers-reduced-motion:no-preference){.tl-grip:before{transition:transform .14s,opacity .14s}}
+#livePane #lessonWorkspace:not(.ls-reading) .lesson-verse.tl-manual{max-height:none;flex:0 0 var(--tl-verse-size)}
+#livePane #lessonWorkspace .lesson-verse.tl-manual{container:verse / size}
+#livePane #lessonWorkspace .lesson-verse.tl-manual p.ayah{flex:1;min-height:0;align-content:safe center;padding-block:.18em;font-size:calc(var(--ls-font,1) * clamp(22px,13cqh,36px));overflow-wrap:anywhere}
+#tlCheck .tl-selects{grid-template-columns:minmax(0,1.45fr) 48px minmax(0,1fr);gap:6px}
+#tlCheck .tl-selects select{padding-inline:5px}
+#tlZoom{position:relative;background:var(--td-soft)}
+#tlZoom:before{width:24px}
+#tlZoom:not(.tl-dragging):after{content:"";position:absolute;inset:4px 0;background:currentColor;clip-path:polygon(38% 18%,50% 4%,62% 18%,59% 22%,50% 12%,41% 22%,38% 18%,38% 82%,41% 78%,50% 88%,59% 78%,62% 82%,50% 96%,38% 82%)}
+#tlPassage{touch-action:pan-y;overflow-anchor:none;font-size:calc(clamp(27px,7.5vw,34px) * var(--tl-zoom,1))}
+#tlPassage.tl-pinching{user-select:none;-webkit-user-select:none}
+#tlPassage .tl-row,#tlPassage .tl-bismillah{font-size:calc(clamp(17px,min(5.8cqw,3.24cqh),30px) * var(--tl-zoom,1))}
+#tlPassage.tl-opening .tl-row,#tlPassage.tl-opening .tl-bismillah{font-size:calc(clamp(21px,min(7.6cqw,5.5cqh),37px) * var(--tl-zoom,1))}
+#tlCheck.tl-full #tlPassage.tl-reflow{font-size:calc(clamp(17px,min(3.7vw + 5px,3.24vh),28px) * var(--tl-zoom,1));line-height:2;text-align:justify;text-align-last:center}
+#tlCheck.tl-full #tlPassage.tl-reflow.tl-opening{font-size:calc(clamp(21px,min(5vw + 6px,5vh),37px) * var(--tl-zoom,1))}
+#tlPassage.tl-reflow .tl-row,#tlPassage.tl-reflow .tl-run{display:contents;white-space:normal}
+#tlCheck.tl-full #tlPassage.tl-reflow .tl-word{margin-inline:.08em}
+#tlCheck.tl-full #tlPassage.tl-reflow .tl-word,#tlCheck:not(.tl-full) #tlPassage .tl-word{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#tlPassage.tl-reflow .tl-bismillah{font-size:1em}
+@media(max-width:360px){#tlCheck .tl-selects select{font-size:14px}}

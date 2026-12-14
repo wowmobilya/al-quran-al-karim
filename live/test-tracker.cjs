@@ -6,7 +6,7 @@ const Q=JSON.parse(html.match(/<script id="quran-data" type="application\/json">
 const ref=html.slice(html.indexOf('const LETTER='),html.indexOf('function intervalIndex('));
 const begin=html.indexOf('function lessonTracker(');
 const impl=html.slice(begin,html.indexOf('function liveArchive(',begin)).replace('return{protect,setStream:H',
-  'return{feed:text=>N(text,h,b),reject:waitForSpeaker,stale:()=>((t,p)=>text=>N(text,t,p))(h,b),protect,setStream:H');
+  'return{voiceCandidate,feed:text=>N(text,h,b),reject:waitForSpeaker,stale:()=>((t,p)=>text=>N(text,t,p))(h,b),protect,setStream:H');
 const events=[],timers=new Map(),status={textContent:''};
 let now=1,id=0;
 const fixture={Q,status,document:{hidden:false,removeEventListener(){}},window:{removeEventListener(){}},
@@ -28,6 +28,25 @@ function advance(ms){
 function beginAt(s,a,w=0){events.length=0;tr.setReference(s,a,true,w)}
 function words(){return events.map(([s,a,w])=>[s,a,w].join('.'))}
 (async()=>{
+  const signal=fn=>Float32Array.from({length:16000},(_,j)=>fn(j,Math.PI*2*j/16000));
+  let seed=23;
+  for(const sample of [
+    signal(()=>0),signal(()=>.4),signal(j=>j===12200?1:0),
+    signal((j,t)=>.15*Math.sin(60*t)),signal((j,t)=>.15*Math.sin(440*t)),
+    signal(()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32-.5)*.3)
+  ])assert.equal(tr.voiceCandidate(sample,sample.length),false,'skip silence, offsets, clicks, steady tones and white noise');
+  const voiced=signal((j,t)=>.055*Math.sin(168*t)+.035*Math.sin(672*t)+.01*Math.sin(1512*t));
+  assert(tr.voiceCandidate(voiced,voiced.length));
+  voiced[9309]=NaN;assert(!tr.voiceCandidate(voiced,voiced.length));
+  beginAt(96,1);
+  await tr.feed('تعال إلى الغرفة ثم اسمع اقرأ باسم');advance(1600);
+  assert.equal(events.length,0,'casual speech with isolated matching pair');
+  beginAt(1,2);
+  await tr.feed('الحمد');advance(300);
+  assert.equal(events.length,0,'a single isolated ASR hypothesis is tentative');
+  tr.reject();await tr.feed('الحمد');advance(200);
+  assert.equal(events.length,0,'no confirmation across uncertain voices');
+  await tr.feed('الحمد');advance(500);assert.deepEqual(words(),['1.2.1']);
   beginAt(96,1);
   await tr.feed('اقرأ باسم ربك مقطع غير مكتمل');
   assert.deepEqual(words(),['96.1.1']);
