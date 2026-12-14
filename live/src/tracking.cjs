@@ -38,11 +38,12 @@ module.exports=function upgrade(source,cursor){
   // once, without recording longer or lowering the verification threshold.
   edit('let armed=false,guard=0,phase="",elapsed=0;',`let armed=false,guard=0,phase="",elapsed=0,otherCut=null;
 function forgetCut(){otherCut?.fill(0);otherCut=null}`);
-  edit('clearCursor();armed=keep;', 'forgetCut();clearCursor();armed=keep;');
+  edit('clearCursor();armed=keep;', 'stopRecovery();forgetCut();clearCursor();armed=keep;');
   edit('clearCursor();y={s:e,a:t,word};','forgetCut();clearCursor();y={s:e,a:t,word};');
   edit('elapsed+=t.length;',`elapsed+=t.length;
       if(!otherCut&&elapsed>=6.5*T&&elapsed<7*T&&A===S.length)otherCut=S.slice();`);
-  edit('if(n.retry){P(false,"failed");',`if(n.retry&&phase==="checking"&&otherCut){
+  edit('if(n.retry){P(false,"failed");',`if(phase==="active"&&k!==b){clearTimeout(d);v=false;return}
+      if(n.retry&&phase==="checking"&&otherCut){
         const liveEnroll=otherCut;otherCut=null;
         s.postMessage({liveEnroll},[liveEnroll.buffer]);
         return;
@@ -66,14 +67,16 @@ function forgetCut(){otherCut?.fill(0);otherCut=null}`);
       if(phase!=="active"||n.speaker!=="match"){`);
   // Limit CTC context and avoid running a second inference concurrently. Keep
   // the full six-second speaker enrollment window unchanged.
+  edit('A+=t.length;L+=t.length;', 'A+=t.length;L+=t.length;if(!guard||phase==="active")observeCapture(t.length);');
+  edit('if(phase!=="active"||A<28672','if(phase!=="active"||heardAt===-Infinity||A<28672');
   edit('Math.max(T,A+1920));o.set(S.subarray(0,A))','Math.max(T,Math.min(A,65536)+1920));o.set(S.subarray(Math.max(0,A-65536),A))');
   edit('A<12800||L<hop','A<10240||L<hop');
   edit('L=0;let i=0;for(let e=Math.max(0,A-T);e<A;e++)i=Math.max(i,Math.abs(S[e]));if(i<.002)return;',`L=0;
-    if(!voiceCandidate(S,A)){
+    if(heardAt===-Infinity){
       // Discard stale speech before a fresh utterance. Keep the recent
       // unvoiced onset so an initial consonant is never intentionally cut.
       probe=null;C=null;stalledAt=null;
-      if(A>12800){S.copyWithin(0,A-12800,A);S.fill(0,12800,A);A=12800}
+      if(A>12800&&!voiceCandidate(S,A)){S.copyWithin(0,A-12800,A);S.fill(0,12800,A);A=12800}
       return;
     }
     `);
@@ -100,6 +103,7 @@ function forgetCut(){otherCut?.fill(0);otherCut=null}`);
       }
       r(out.subarray(0,count));
     }
-    p.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);try{collect(e.inputBuffer.getChannelData(0))}`);
+    p.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);if(resumeTimer!==null)return;try{collect(e.inputBuffer.getChannelData(0))}`);
+  edit('p.connect(u.destination)','p.connect(u.destination);watchCapture(u,e,()=>{mass=total=0})');
   return source.slice(0,begin)+tracker+source.slice(end);
 };

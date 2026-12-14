@@ -8,15 +8,18 @@ try{
     if(item&&/^d18f0[a-f0-9]{27}$/.test(item.id)&&classroomKeys.clean(item.title))followed.set(item.id,classroomKeys.clean(item.title));
   }
 }catch{}
-function follow(room){
-  if(followed.has(room.id))followed.delete(room.id);
-  else if(publicRooms.some(v=>v.id===room.id)){
-    if(followed.size>=200){message('وصلت إلى حد المتابعة على هذا الجهاز.');return}
-    followed.set(room.id,room.title);
-  }
+function saveFollowing(){
   const data=JSON.stringify(Array.from(followed,([id,title])=>({id,title})));
   storePref('follow',data);
   if(pref('follow')!==data)message('المتابعة متاحة لهذه الجلسة فقط.');
+}
+function follow(room){
+  if(followed.has(room.id))followed.delete(room.id);
+  else if(publicRooms.some(v=>v.id===room.id)||publishedChannels.some(v=>v.id===room.id)){
+    if(followed.size>=200){message('وصلت إلى حد المتابعة على هذا الجهاز.');return}
+    followed.set(room.id,room.title);
+  }else return;
+  saveFollowing();
   render();
 }
 function followButton(room){
@@ -39,49 +42,94 @@ function liveLabel(label){
   wave.append(el('i'),el('i'),el('i'),el('i'),el('i'));mark.prepend(wave);
   return mark;
 }
+function channelStatus(count,terms,offline){
+  if(terms.length&&!count)return 'لا توجد نتائج في القنوات المعروضة. جرّب اسمًا آخر.';
+  if(channelFilter==='mine')return count?'قنوات تديرها من هذا الجهاز.':'أنشئ قناة باسمها لتجدها هنا بعد كل لقاء.';
+  if(offline)return 'دون اتصال. يمكنك تصفّح القنوات المحفوظة على جهازك.';
+  if(channelFilter==='following'&&!count)return 'تابع قناة لتجدها هنا حتى بعد انتهاء البث.';
+  if(!auto.checked)return 'المتابعات محفوظة على هذا الجهاز.';
+  if(phase==='connecting'||catalogState==='loading')return 'جارٍ تحديث القنوات…';
+  if(phase==='error')return 'تعذّر التحقّق من البثوث المباشرة. حاول مجددًا.';
+  if(channelFilter==='onAir')return count?'':'لا توجد قنوات تبثّ علنًا الآن.';
+  if(catalogState==='error')return 'تعذّر تحديث الدليل العام. قد لا تظهر بعض القنوات.';
+  if(!count)return 'لم تظهر قنوات بعد.';
+  if(catalogState==='local')return 'تظهر قنواتك ومتابعاتك والبثوث العامة المتاحة.';
+  return '';
+}
 function renderChannels(terms,reset){
-  const onAir=new Set(publicRooms.map(room=>room.id));
-  const all=[...publicRooms,...Array.from(followed,([id,title])=>({id,title})).filter(v=>!onAir.has(v.id))];
-  const entries=all.filter(v=>(channelFilter==='every'||(channelFilter==='onAir'?onAir.has(v.id):followed.has(v.id)))&&terms.every(w=>normalize(v.title).includes(w)));
-  const key=JSON.stringify([entries,[...onAir],[...followed],phase,channelFilter,terms,auto.checked]);
+  const offline=!navigator.onLine||phase==='offline';
+  const liveKnown=!offline&&auto.checked&&(phase==='ready'||phase==='empty');
+  // Preserve live order and take ownership only from this device's vault.
+  // Do not place private owner titles in public records or subscriptions.
+  const live=new Map((liveKnown?publicRooms:[]).map(({id,title})=>[id,title]));
+  const published=new Map(publishedChannels.map(({id,title})=>[id,title]));
+  const mine=new Map(own.map(({id,title})=>[id,title]));
+  const ids=new Set([...live.keys(),...mine.keys(),...published.keys(),...followed.keys()]);
+  const entries=[];
+  let renamed=false;
+  for(const id of ids){
+    const publicTitle=live.get(id)||published.get(id);
+    if(publicTitle&&followed.has(id)&&followed.get(id)!==publicTitle){
+      followed.set(id,publicTitle);renamed=true;
+    }
+    if(channelFilter==='mine'&&!mine.has(id)||channelFilter==='following'&&!followed.has(id)||
+      channelFilter==='onAir'&&!live.has(id))continue;
+    const room={id,title:mine.get(id)||publicTitle||followed.get(id),local:mine.has(id)};
+    if(matchesTitle(room,terms))entries.push(room);
+  }
+  if(renamed)saveFollowing();
+  const key=JSON.stringify([entries,[...live.keys()],[...published.keys()],[...followed],catalogState,phase,channelFilter,terms,auto.checked,scanning,offline]);
   if(catalogKey===key&&!reset)return;
   catalogKey=key;
   if(reset)catalog.scrollTop=0;
-  const focused=document.activeElement?.closest('.tl-channel')?.dataset.room;
+  const focus=document.activeElement,focused=focus?.closest('.tl-channel')?.dataset.room;
+  const action=focus?.dataset.action;
   const frag=document.createDocumentFragment();
-  let status=entries.length?'':'لا توجد قنوات مطابقة.';
-  if(!terms.length){
-    if(channelFilter==='following')status=entries.length?'محفوظة على هذا الجهاز.':'تابع قناة من القائمة لتجدها هنا بعد انتهاء البث.';
-    else if(!auto.checked)status='تظهر القنوات التي يختار معلّموها نشرها. قد يظهر عنوان شبكتك لمُضيف الدليل.';
-    else if(phase==='offline')status='أنت غير متصل. تبقى القنوات التي تتابعها محفوظة هنا.';
-    else if(phase==='connecting')status='جارٍ تحديث القنوات…';
-    else if(phase==='error')status='تعذّر تحديث دليل القنوات.';
-    else if(!entries.length)status='لا توجد قنوات تبثّ علنًا الآن.';
-    else status='تظهر القنوات العامة أثناء البث. تبقى القنوات التي تتابعها هنا.';
+  const browse=$('tlBrowse'),status=$('tlChannelStatus');
+  browse.hidden=offline||channelFilter==='mine'||(auto.checked&&scanning&&phase!=='error'&&catalogState!=='error');
+  if(!browse.hidden){
+    browse.textContent=auto.checked?'تحديث القنوات':'عرض القنوات العامة';
+    browse.prepend(icon(auto.checked?'repeat':'radio'));
   }
-  $('tlChannelStatus').textContent=status;
-  if(channelFilter!=='following'&&(!auto.checked||phase==='error'||phase==='offline')){
-    const enable=button('tl-action',auto.checked?'إعادة المحاولة':'عرض القنوات العامة','radio',()=>{auto.checked=true;consent()});
-    frag.append(enable);
-  }
+  const hint=channelStatus(entries.length,terms,offline);
+  status.textContent=!auto.checked&&!browse.hidden?(terms.length&&!entries.length?hint+' ':'')+directoryNotice:hint;
+  status.hidden=!status.textContent;
+  status.parentElement.hidden=status.hidden&&browse.hidden;
   for(const room of entries){
-    const live=onAir.has(room.id);
+    const onAir=live.has(room.id);
     const card=el('article','tl-channel'),badge=el('span','tl-monogram');
     card.dataset.room=room.id;badge.setAttribute('aria-hidden','true');
-    badge.textContent=Array.from(room.title.replace(/^حلقة\s+|^قناة\s+/u,'').trim())[0]||'ت';
+    card.classList.toggle('tl-on-air',onAir);
+    card.classList.toggle('tl-owner',room.local);
+    const shortName=room.title.replace(/[\p{M}ـ]/gu,'').trim().replace(/^(?:حلقة|قناة)\s+/u,'').replace(/^ال(?=\p{L})/u,'');
+    badge.textContent=shortName.match(/[\p{L}\p{N}]/u)?.[0]||'ت';
     badge.style.setProperty('--tl-hue',String(150+parseInt(room.id.slice(-2),16)%33));
     const name=el('div','tl-channel-name'),title=el('h2');title.append(el('bdi','',room.title));
-    name.append(title,live?liveLabel('مباشر الآن'):el('small','','لا يوجد بث عام حاليًا'));
+    const state=room.local?'قناتك':published.has(room.id)?'قناة عامة':'محفوظة في المتابعات';
+    name.append(title,onAir?liveLabel(room.local?'قناتك · مباشر الآن':'مباشر الآن'):el('small','',liveKnown?state+' · لا يوجد بث عام الآن':state));
     const row=el('div','tl-row');row.append(badge,name);
     const actions=el('div','tl-buttons');
-    if(live){
+    if(room.local){
+      actions.append(button('tl-watch tl-manage','إدارة القناة','sliders',()=>openForm(true,room.id)),ownerListingButton(room));
+    }else if(onAir){
       row.append(titled(button('tl-share','','share',()=>shareChannel(room)),'مشاركة قناة '+room.title));
-      actions.append(button('tl-watch','دخول الحلقة','headphones',()=>openForm(false,room.id)));
+      actions.append(button('tl-watch','دخول الحلقة','headphones',()=>{
+        if(navigator.onLine&&publicRooms.some(item=>item.id===room.id))openForm(false,room.id);
+      }),followButton(room));
+    }else row.append(followButton(room));
+    card.append(row);
+    if(actions.childElementCount)card.append(actions);
+    for(const control of card.querySelectorAll('button')){
+      control.dataset.action=control.classList[0];
     }
-    actions.append(followButton(room));card.append(row,actions);frag.append(card);
+    frag.append(card);
   }
   list.replaceChildren(frag);
-  if(focused)Array.from(list.querySelectorAll('.tl-channel')).find(n=>n.dataset.room===focused)?.querySelector('.tl-follow')?.focus({preventScroll:true});
+  if(focused){
+    const card=Array.from(list.children).find(n=>n.dataset.room===focused);
+    const equivalent=card&&Array.from(card.querySelectorAll('button')).find(b=>b.dataset.action===action&&!b.hidden);
+    (equivalent||card?.querySelector('button:not([hidden])')||one('.tl-filters [aria-pressed=true]')).focus({preventScroll:true});
+  }
 }
 function notifyReturning(rooms){
   const currentIds=new Set(rooms.map(r=>r.id));
@@ -91,15 +139,12 @@ function notifyReturning(rooms){
   }
   lastPublished=currentIds;
 }
-for(const [id,mode] of [['tlEvery','every'],['tlFollowing','following'],['tlOnAir','onAir']]){
+for(const [id,mode] of [['tlEvery','every'],['tlFollowing','following'],['tlOnAir','onAir'],['tlMine','mine']]){
   $(id).onclick=()=>{
     channelFilter=mode;
     for(const b of document.querySelectorAll('.tl-filters button'))b.setAttribute('aria-pressed',String(b.id===id));
     render(true);
   };
 }
-$('tlNewChannel').onclick=()=>{
-  openForm(true);
-  const name=$('lessonRoomName');
-  if(name){name.focus();name.placeholder='اسم قناتك للحفظ والعودة إليها'}
-};
+$('tlNewChannel').onclick=()=>openForm(true,'',true);
+$('tlBrowse').onclick=()=>discover();

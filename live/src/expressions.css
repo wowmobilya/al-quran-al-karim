@@ -1,0 +1,70 @@
+.tl-emote{display:inline-block;vertical-align:middle;width:24px;height:24px;flex:none;object-fit:contain;pointer-events:none;user-select:none}
+.tl-head #tlRead{width:auto;min-width:44px;gap:6px;border-radius:22px;padding-inline:12px;font-size:13px;font-weight:700}
+#tlRead .icon,#tlTry .icon,#tlUpdates .icon,#tlJoin .icon,.tl-nav [aria-pressed=true] .icon,#tlSearch[aria-expanded=true] .icon,
+#livePane :is(#lessonAsHost,#lessonAsGuest)[aria-pressed=true] .icon,#livePane .join-choose .icon,#livePane #lessonRaise .icon,
+#tlNewChannel .icon{display:none}
+#tlSearch[aria-expanded=false] .tl-emote,.tl-nav [aria-pressed=false] .tl-emote,#livePane .live-choices [aria-pressed=false] .tl-emote,
+#livePane .join-choose:has(canvas) .tl-emote,#tlFollowing[aria-pressed=false] .tl-emote{display:none}
+.tl-nav .tl-emote,#tlNewChannel .tl-emote,#livePane .tl-emote,#tlFollowing .tl-emote{width:21px;height:21px}
+.tl-nav [aria-pressed=true] .tl-emote,#tlSearch[aria-expanded=true] .tl-emote,#livePane .live-choices [aria-pressed=true] .tl-emote,
+#livePane #lessonRaise[aria-pressed=true] .tl-emote,#tlFollowing[aria-pressed=true] .tl-emote{animation:tl-icon .28s ease-out}
+#tlSearch[aria-expanded=true],#tlRead:hover{background:var(--td-soft)}
+#tlJoin .tl-emote{width:23px;height:23px;filter:drop-shadow(0 1px 1px #0c584650)}
+#tlPackDialog[open] #tlPackBox {animation:tl-in .18s ease-out}
+#tlCheckStart::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:currentColor;opacity:.8}
+.tl-listening #tlCheckStart::before{border-radius:2px;opacity:1;animation:tl-listen 1.2s ease-in-out infinite alternate}
+@keyframes tl-listen{to{transform:scale(.8);opacity:.6}}
+#tlSettings summary:focus-visible,#tlFeed input:focus-visible,#tlCheck select:focus-visible{outline:2px solid var(--td-accent);outline-offset:2px}
+#tlSettings .dialog-header{background:var(--td-paper);position:sticky;top:0;z-index:1}
+#tlSettings .dialog-body{gap:8px}
+#tlSettings label{gap:10px;font-size:13px;padding:4px 0;line-height:1.8}
+#tlSettings label input{appearance:none;-webkit-appearance:none;margin:0;margin-inline-start:auto;cursor:pointer;width:42px;height:25px;padding:2px;background:var(--td-field);border:1px solid var(--td-line);border-radius:16px}
+#tlSettings label input::before{content:"";display:block;width:19px;height:19px;background:white;box-shadow:0 1px 4px #03242436;border-radius:50%;transition:transform .19s ease}
+#tlSettings label input:checked{background:var(--td-primary)}
+#tlSettings label input:checked::before{transform:translateX(-17px)}
+@media(forced-colors:active){#tlSettings label input{appearance:auto}#tlSettings label input::before{display:none}}
+#tlGuide{border-bottom:1px solid var(--td-line)}
+#tlGuide summary{display:flex;align-items:center;gap:9px;list-style:none;min-height:48px;color:var(--td-accent);cursor:pointer;font-weight:700;font-size:13px}
+#tlGuide summary::-webkit-details-marker{display:none}
+#tlGuide summary:after{content:'';width:8px;height:8px;margin-inline-start:auto;margin-inline-end:5px;border-bottom:2px solid;border-left:2px solid;transform:rotate(-45deg);transition:transform .2s ease}
+#tlGuide[open] summary:after{transform:rotate(135deg)}
+#tlGuide[open] p{margin:4px 0 10px;animation:tl-in .2s ease;font-size:13px}
+#tlPackBox{display:grid;gap:7px;padding:12px 13px;border:1px solid var(--td-line);border-radius:17px;font-size:14px}
+#tlPackBox small,#tlPackDialog p{color:var(--td-muted);line-height:1.9}
+#tlPackBox .tl-emote{width:20px;height:20px;margin-inline-end:6px}
+#tlPack{margin:0;min-height:46px}
+#tlPack bdi{font:600 13px system-ui;white-space:nowrap}
+#tlPackProgress{width:100%;height:9px;accent-color:var(--td-primary)}
+#tlPackDialog .dialog-body{display:grid;gap:12px;font-size:14px}
+#tlPackDialog .dialog-header h2{font-size:16px}
+#tlSettings .dialog-body>small{font-size:12px}
+#tlSettings .dialog-body>small:last-child{font-size:11px;text-align:center}
+#tlTry,#tlUpdates{font-size:14px}
+#tlPackDialog .tl-local{width:100%}
+#tlRail .tl-caption .tl-local:not(.tl-action){min-width:min(100%,245px)}
+#tlFollowing[aria-pressed=true]{gap:4px}
+#tlRail .tl-caption .tl-emote{width:25px;height:25px}
+#livePane #lessonWorkspace [role=status] .tl-emote{margin-inline-end:5px;animation:tl-icon .34s ease-out}
+#tlCatalog{min-height:0}
+#tlFeed:has(#tlFilter:not([hidden])) .tl-art{width:min(47vw,25vh)}
+#tlFeed:has(#tlFilter:not([hidden])) .tl-caption{animation:none}
+#tlFeed:has(#tlFilter:not([hidden])) .tl-art img{animation:none}
+@media(max-width:400px){
+  .tl-head{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));gap:6px}
+  .tl-head strong{font-size:16px;white-space:nowrap;gap:3px}
+  .tl-head strong .icon{width:23px;height:23px}
+  .tl-head #tlRead{font-size:12px;padding-inline:9px}
+  #tlFollowing .tl-emote{display:none}
+  #tlSettings .dialog-body{padding-inline:16px}
+}
+@media(max-width:336px){.tl-head strong .icon{display:none}.tl-head #tlRead{padding-inline:7px}.tl-head strong{font-size:15px}}
+@media(max-width:300px){#tlRead span{display:none}}
+@media(max-height:520px){
+ #tlFeed:has(#tlFilter:not([hidden])) .tl-art{display:none}
+ #tlFeed:has(#tlFilter:not([hidden])) .tl-caption{width:min(100%,480px)}
+ #tlFeed:has(#tlFilter:not([hidden])) .tl-slide{justify-content:safe center}
+}
+@media(max-height:450px){#tlFeed:has(#tlFilter:not([hidden])) .tl-slide{align-items:safe center}.tl-caption p{font-size:12px}}
+.tl-paused *,.tl-paused *::before,.tl-paused *::after{animation-play-state:paused!important}
+body.reduce-motion *,body.reduce-motion *::after,body.reduce-motion *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -12,7 +12,9 @@
   box-shadow:inset 0 0 0 3px var(--leaf),inset 0 0 0 4px var(--leaf-frame),inset 0 0 0 6px #a98b4612
 }
 #livePane #lessonWorkspace .ls-paper{margin:4px;padding-block:9px 14px;font-family:var(--quran);line-height:2}
-#tlCheck.tl-full #tlPassage{padding-inline:11px}
+/* A real double border stays outside the scrolling text; an inset shadow
+   lets the first and last visible lines cross the gilded frame. */
+#tlCheck.tl-full #tlPassage{padding:5px 8px;border:4px double var(--leaf-frame);box-shadow:none}
 #tlCheck.tl-full #tlPassage .tl-heading,#livePane #lessonWorkspace .ls-paper .ls-heading{
   background:linear-gradient(90deg,#ad975234,transparent 38%,transparent 62%,#ad975234);
   color:var(--leaf-green);border-block:1px solid var(--leaf-gold);border-radius:2px;

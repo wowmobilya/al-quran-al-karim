@@ -2,6 +2,22 @@ const directory=lessonDirectory(),rail=$('tlRail'),pane=$('livePane');
 let activeTab='all',phase='',publicRooms=[],own=[],scanning=false,revision=0,signature='',restoreButton=null;
 const night=$('tlNight'),auto=$('tlAuto'),query=$('tlQuery'),filter=$('tlFilter');
 const nightMedia=matchMedia('(prefers-color-scheme: dark)');
+const directoryNotice='سيفتح الدليل تلقائيًا وقد يظهر عنوان شبكتك لمُضيفه. يمكنك إيقاف ذلك من الإعدادات.';
+// Room names are multilingual. The recitation normalizer deliberately ignores
+// other scripts and digits, so keep text search independent of it.
+function searchKey(text){
+  return text.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu,'')
+    .replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15).replace(/[ٱأإآ]/g,'ا').replace(/[ىی]/g,'ي')
+    .replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+function matchesTitle(room,terms){
+  const key=searchKey(room.title);
+  return terms.every(term=>key.includes(term));
+}
+function discover(){
+  if(!navigator.onLine){scan();return}
+  catalogChecked=0;auto.checked=true;consent();
+}
 function theme(value){
   document.body.classList.toggle('theme-light',!value);
   document.documentElement.classList.toggle('dawn-dark',value);
@@ -13,10 +29,10 @@ night.onchange=()=>{theme(night.checked);storePref('mode',night.checked?'night':
 nightMedia.addEventListener?.('change',()=>{if(!pref('mode'))theme(nightMedia.matches)});
 auto.checked=pref('public')==='yes';
 function stopScan(){
-  directory.stop();scanning=false;revision++;lastPublished=null;
+  stopCatalog();directory.stop();scanning=false;revision++;lastPublished=null;
 }
 function scan(){
-  stopScan();
+  stopScan();readCatalog();
   if(document.hidden||feed.hidden||activeTab==='saved')return;
   if(!auto.checked){phase='';publicRooms=[];render();return}
   if(!navigator.onLine){publicRooms=[];phase='offline';render();return}
@@ -25,6 +41,7 @@ function scan(){
   directory.browse(state=>{
     if(mine!==revision)return;
     phase=state.status;
+    if(state.ended)scanning=false;
     // A heartbeat must not move the room being read or tapped.
     const order=new Map(publicRooms.map((r,i)=>[r.id,i]));
     publicRooms=state.rooms.slice().sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));if(!['connecting','error'].includes(phase))notifyReturning(publicRooms);render();
@@ -32,24 +49,27 @@ function scan(){
 }
 function consent(){
   storePref('public',auto.checked?'yes':'no');
-  if(!auto.checked){stopScan();phase='';publicRooms=[];render(true)}
+  if(!auto.checked){stopScan();readCatalog();storePref('catalog','');phase='';publicRooms=[];render(true)}
   else scan();
 }
 auto.onchange=consent;
 let shelfRev=0;
 async function refreshSaved(){
   const ticket=++shelfRev;
-  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.map(({id,title})=>({id,title,local:true}));render()}}
+  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.map(({id,title,listed})=>({id,title,listed,local:true}));render()}}
   catch{if(activeTab==='saved')message('تعذّر فتح الحلقات المحفوظة على هذا الجهاز.')}
 }
 function empty(){
-  if(query.value.trim())return ['لم نجد حلقة بهذا الاسم','جرّب كلمة أقصر أو عد إلى كل الحلقات.','مسح البحث','search',()=>search(false)];
+  const searching=!!query.value.trim();
+  const noMatches=['لم نجد حلقة بهذا الاسم','جرّب كلمة أقصر أو عد إلى كل الحلقات.','مسح البحث','search',clearQuery];
+  if(activeTab==='saved'&&searching)return noMatches;
   if(activeTab==='saved')return ['حلقاتي','سمِّ حلقتك عند إنشائها لتجدها هنا في اللقاء القادم.','إنشاء حلقة','radio',()=>openForm(true)];
-  if(!navigator.onLine||phase==='offline')return ['أنت غير متصل','تحتاج حلقات البث إلى الإنترنت. يمكنك تجربة التسميع على جهازك.','إعادة المحاولة','repeat',scan];
-  if(!auto.checked)return ['حلقات التلاوة','استمع للقرّاء أو سمّع لمعلّمك دون حساب.','استكشاف الحلقات','headphones',()=>{auto.checked=true;consent()},'قد يظهر عنوان شبكتك لمُضيف الدليل. أوقف الفتح التلقائي في الإعدادات.'];
+  if(!navigator.onLine||phase==='offline')return ['أنت غير متصل','تعود الحلقات عند الاتصال. يمكنك فتح المصحف الآن.','المصحف والتسميع','book',openCheck];
+  if(!auto.checked)return [searching?'ابحث في الحلقات العامة':'حلقات التلاوة',searching?'فعّل الاستكشاف للبحث عن البثوث المباشرة.':'استمع للقرّاء أو سمّع لمعلّمك دون حساب.','استكشاف الحلقات','headphones',discover,directoryNotice];
   if(phase==='connecting'||!phase)return ['نبحث عن حلقات مباشرة…','يمكنك الدخول برمز الدعوة في أي وقت.','دخول بدعوة','share',()=>openForm()];
   if(phase==='error')return ['تعذّر الاتصال بالدليل','يمكنك استخدام رابط المعلّم أو رمز الحلقة.','إعادة المحاولة','repeat',scan];
-  return ['لا توجد حلقات عامة الآن','سيظهر البث هنا عند نشره. يمكنك بدء حلقة أو الدخول بدعوة.','بدء حلقة','radio',()=>openForm(true)];
+  if(searching)return noMatches;
+  return ['لا توجد حلقات عامة الآن','يمكنك إنشاء حلقة أو الدخول بدعوة من المعلّم.','تحديث الحلقات','repeat',scan];
 }
 function current(){
   let best=0,distance=Infinity;
@@ -81,13 +101,13 @@ rail.addEventListener('keydown',e=>{
 });
 function render(reset=false){
   if(feed.hidden)return;
-  const terms=query.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const terms=searchKey(query.value).split(' ').filter(Boolean);
   if(activeTab==='channels'){renderChannels(terms,reset);return}
   const ids=new Set(publicRooms.map(r=>r.id));
   const rooms=(activeTab==='saved'?own:[...publicRooms,...own.filter(r=>!ids.has(r.id))])
-    .filter(room=>terms.every(word=>normalize(room.title).includes(word)));
+    .filter(room=>matchesTitle(room,terms));
   const rows=rooms.length?rooms:[null];
-  const next=JSON.stringify([activeTab,rooms,[...followed],!rooms.length&&empty()[0]]);
+  const next=JSON.stringify([activeTab,rooms,[...followed],phase,auto.checked,scanning,!rooms.length&&empty()[0]]);
   if(next===signature&&!reset)return;
   const prior=rail.children[current()]?.dataset.room,focused=rail.contains(document.activeElement);
   signature=next;
@@ -105,6 +125,11 @@ function render(reset=false){
         openForm(!!room.local,room.id);
       });
       caption.append(type,title,el('p','',room.local?'افتح حلقتك أو عدّل إعداداتها.':'تدخل مستمعًا بعد موافقة المعلّم.'),action);
+      if(room.local&&activeTab==='all'&&!publicRooms.length){
+        if(!navigator.onLine)caption.append(el('small','','أنت غير متصل. المصحف متاح من زر التسميع.'));
+        else if(!auto.checked)caption.append(button('tl-local','استكشاف الحلقات العامة','radio',discover),el('small','',directoryNotice));
+        else if(!scanning)caption.append(button('tl-local','تحديث الحلقات العامة','repeat',scan));
+      }
       if(!room.local){
         const actions=el('div','tl-buttons');
         actions.append(followButton(room),titled(button('tl-share','','share',()=>shareChannel(room)),'مشاركة القناة'));
@@ -115,12 +140,12 @@ function render(reset=false){
       const [title,desc,text,glyph,run,note]=empty();
       const cta=button('tl-action',text,glyph,run);
       if(note)cta.id='tlDiscover';
+      if(glyph==='book')cta.classList.add('tl-local');
+      const kind=activeTab==='saved'?'saved':glyph==='book'?'book':glyph==='search'?'search':glyph==='headphones'?'listen':glyph==='share'?'invite':'radio';
+      cta.querySelector('svg').replaceWith(emote(kind));
       caption.setAttribute('aria-live','polite');
       caption.append(el('h1','',title),el('p','',desc),cta);
       if(note)caption.append(el('small','',note));
-    }
-    if(!room&&(!navigator.onLine||phase==='offline')&&activeTab==='all'&&!query.value.trim()){
-      caption.append(button('tl-local','تجربة التسميع بلا إنترنت','wave',openCheck));
     }
     slide.append(art,caption);frag.append(slide);
   }
@@ -129,37 +154,113 @@ function render(reset=false){
   go(dest,true);steps();
   if(focused)rail.children[dest].querySelector('button').focus({preventScroll:true});
 }
-function search(value){
+function clearQuery(){query.value='';render(true);query.focus()}
+// The bottom tabs share one entry above the feed. A history traversal is
+// asynchronous, so keep rendering taps immediately and reconcile the latest
+// visible layers on popstate. Never put invitation codes or queries in history.
+let returning=false;
+function syncFeedHistory(practicing=$('tlCheck').open){
+  if(returning)return;
+  const screens=['feed'];
+  const tabURL=baseURL+(activeTab==='all'?'':'#'+activeTab);
+  if(activeTab!=='all')screens.push(activeTab);
+  if(!filter.hidden)screens.push('search');
+  if(!pane.hidden)screens.push('room');
+  if(practicing)screens.push('check');
+  else if(settings.open||$('updateDialog')?.open)screens.push('settings');
+  const depth=history.state?.depth||0;
+  if(depth>=screens.length){
+    returning=true;
+    history.go(screens.length-1-depth);
+    return;
+  }
+  for(let i=depth;i<screens.length;i++){
+    const screen=screens[i];
+    if(i===depth&&history.state?.screen===screen)continue;
+    const url=screen==='check'||screen==='room'||(screen==='settings'&&!pane.hidden)?'#live':tabURL;
+    history[i===depth?'replaceState':'pushState']({screen,depth:i},'',url);
+  }
+}
+function search(value,fromBack=false){
   filter.hidden=!value;$('tlSearch').setAttribute('aria-expanded',String(value));
+  if(!fromBack)syncFeedHistory();
   if(value)query.focus();else{query.value='';render(true);$('tlSearch').focus({preventScroll:true})}
 }
 function select(tab,fromBack=false){
   const changed=tab!==activeTab;
-  if(changed&&!fromBack){
-    const hash=tab==='channels'?'#channels':tab==='saved'?'#saved':'';
-    if(activeTab==='all'&&history.state?.screen!=='all')history.pushState({screen:tab},'',baseURL+hash);
-    else history.replaceState({screen:tab},'',baseURL+hash);
-  }
   rail.hidden=tab==='channels';catalog.hidden=!rail.hidden;
   $('tlChannels').setAttribute('aria-pressed',String(tab==='channels'));
   if(changed)motion(rail.hidden?catalog:rail,9);
   activeTab=tab;query.value='';filter.hidden=true;$('tlSearch').setAttribute('aria-expanded','false');
+  if(!fromBack)syncFeedHistory();
+  query.placeholder=tab==='channels'?'ابحث باسم القناة':tab==='saved'?'ابحث في حلقاتي':'ابحث باسم الحلقة';
+  query.setAttribute('aria-label',query.placeholder);
   $('tlAll').setAttribute('aria-pressed',String(tab==='all'));$('tlSaved').setAttribute('aria-pressed',String(tab==='saved'));
-  if(tab==='saved'){stopScan();publicRooms=[]}else if(!scanning)scan();
+  if(tab==='saved'){stopScan();publicRooms=[]}else if(!scanning)scan();else readCatalog();
   render(true);refreshSaved();steps();
 }
 $('tlChannels').onclick=()=>select('channels');
 $('tlAll').onclick=()=>select('all');$('tlSaved').onclick=()=>select('saved');
 $('tlSearch').onclick=()=>search(filter.hidden);$('tlClear').onclick=()=>search(false);query.oninput=()=>render(true);
-$('tlOptions').onclick=()=>settings.showModal();$('tlClose').onclick=()=>settings.close();
+query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();query.blur()}};
+$('tlOptions').onclick=()=>openPreferences();$('tlClose').onclick=()=>settings.close();
 $('tlHost').onclick=()=>openForm(true);$('tlJoin').onclick=()=>openForm();
 const baseURL=location.pathname+location.search;
-function openForm(host=false,id=''){
+const roomName=$('lessonRoomName'),roomHint=roomName.placeholder;
+function openPreferences(guide=false){
+  if(settings.open)return;
+  $('tlGuide').open=guide;
+  $('tlTry').hidden=!!openLesson.layer();
+  settings.showModal();settings.scrollTop=0;
+  syncFeedHistory();
+}
+for(const dialog of [settings,$('updateDialog')])dialog?.addEventListener('close',()=>{
+  if(!dialog.open&&history.state?.screen==='settings')syncFeedHistory();
+});
+function enterPractice(){
+  if(!feed.hidden)restoreButton=history.state?.screen==='settings'?$('tlOptions'):document.activeElement;
+  syncFeedHistory(true);
+}
+$('tlRead').onclick=openCheck;
+$('tlCheck').addEventListener('close',()=>{
+  if(!pane.hidden&&history.state?.screen==='check')syncFeedHistory();
+});
+let formVisit=0;
+const saveChannel=button('tl-local','حفظ القناة دون بث','bookmark',async()=>{
+  if(saveChannel.disabled||roomName.disabled||!roomName.required||openLesson.layer())return;
+  const title=classroomKeys.clean(roomName.value),visit=formVisit;
+  if(!title){
+    roomName.setAttribute('aria-invalid','true');
+    $('lessonStatus').textContent='أدخل اسم القناة لحفظها والعودة إليها.';
+    roomName.focus();return;
+  }
+  saveChannel.disabled=true;roomName.readOnly=true;
+  try{
+    await classroomKeys.create(title);
+    if(visit!==formVisit||!feed.hidden){refreshSaved();return}
+    roomName.value='';
+    if(roomName.required){showFeed();$('tlMine').click()}
+    message('حُفظت القناة على جهازك. انشرها من «قنواتي» إذا أردت أن يجدها الجميع.');
+  }catch{
+    if(visit===formVisit)$('lessonStatus').textContent='تعذّر حفظ القناة. تحقّق من مساحة التخزين.';
+  }finally{saveChannel.disabled=false;roomName.readOnly=false}
+});
+saveChannel.id='tlSaveChannel';$('lessonStart').after(saveChannel);
+roomName.addEventListener('input',()=>{
+  if(roomName.hasAttribute('aria-invalid')){
+    roomName.removeAttribute('aria-invalid');$('lessonStatus').textContent='';
+  }
+});
+function openForm(host=false,id='',channel=false){
   if(feed.hidden)return;
+  formVisit++;
   restoreButton=document.activeElement;
+  roomName.toggleAttribute('data-channel',channel);
+  roomName.placeholder=channel?'اسم قناتك مطلوب لحفظها على الجهاز':roomHint;
   stopScan();feed.hidden=true;pane.hidden=false;
-  history.pushState({screen:'room'},'','#live');
+  syncFeedHistory();
   if(host&&id)openLesson.manage(id);else openLesson.invite(id,host);
+  if(channel)roomName.focus();
   if(id&&!host){
     const title=publicRooms.find(r=>r.id===id)?.title;
     if(title)$('lessonStatus').textContent='طلب الانضمام إلى «'+title+'»';
@@ -171,14 +272,14 @@ function showFeed(){
   if(!feed.hidden)return;
   document.dispatchEvent(new Event('quran:before-view'));
   pane.hidden=true;feed.hidden=false;
-  if(['room','check'].includes(history.state?.screen))history.back();
-  else history.replaceState({screen:'feed'},'',baseURL);
+  syncFeedHistory();
+  // Browser Back already restored the previous tab, hash and search state.
   refreshSaved();scan();steps();
   (restoreButton?.isConnected?restoreButton:$('tlAll')).focus({preventScroll:true});
   document.dispatchEvent(new Event('quran:view'));
 }
 function back(){
-  const dialog=one('dialog[open]');
+  const dialog=$('tlPackDialog').open?$('tlPackDialog'):one('dialog[open]');
   if(dialog){
     if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
     return;
@@ -194,75 +295,34 @@ $('tlStay').onclick=()=>$('tlExit').close();
 $('tlLeave').onclick=()=>{if(bundled&&safeToRestart())window.prompt('tariq-app-exit','')};
 window.addEventListener('tariq-back',e=>{e.preventDefault();back()});
 window.addEventListener('popstate',()=>{
-  if(checkRoom.open){checkRoom.close();return}
+  if(returning){returning=false;syncFeedHistory();return}
+  if(checkRoom.open){back();if(checkRoom.open)syncFeedHistory();return}
+  if(settings.open||$('updateDialog')?.open){back();return}
+  const screen=history.state?.screen;
+  if(screen==='settings'){openPreferences();return}
+  if(screen==='check'){openCheck();return}
   if(feed.hidden){
+    if(screen==='room')return;
     if(!openLesson.layer()&&!one('dialog[open]')){showFeed();return}
-    history.pushState({screen:'room'},'','#live');back();
-  }else if(location.hash==='#live')history.replaceState({screen:'feed'},'',baseURL);
-  else{
-    const tab=location.hash==='#channels'?'channels':location.hash==='#saved'?'saved':'all';
-    if(tab!==activeTab)select(tab,true);
+    // Retain the live entry until the participant confirms leaving.
+    syncFeedHistory();back();return;
   }
+  // Forward may restore the lobby but must never reconnect automatically.
+  if(screen==='room'){openForm();return}
+  const tab=location.hash==='#channels'?'channels':location.hash==='#saved'?'saved':'all';
+  if(tab!==activeTab)select(tab,true);
+  if((screen==='search')===filter.hidden)search(screen==='search',true);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!e.defaultPrevented&&!one('dialog[open]')&&!openLesson.layer()){e.preventDefault();back()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan();else if(!scanning)scan()});
 window.addEventListener('pagehide',stopScan);
-window.addEventListener('pageshow',e=>{if(e.persisted){if(feed.hidden)showFeed();else scan()}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&!checkRoom.open){if(feed.hidden)showFeed();else scan()}});
 window.addEventListener('online',scan);
 window.addEventListener('tariq-network',()=>{if(!scanning||phase==='error')scan()});
 window.addEventListener('offline',()=>{stopScan();publicRooms=[];phase='offline';render()});
-history.replaceState({screen:'feed'},'',baseURL);
+history.replaceState({screen:'feed',depth:0},'',baseURL);
 const invite=initialHash.match(/^#room=([a-f0-9]{32})$/i);
 if(invite||initialHash==='#host')openForm(!invite,invite?.[1]?.toLowerCase()||'');
 else select(initialHash==='#channels'?'channels':initialHash==='#saved'?'saved':'all');
-
-async function voicePack(){
-  const install=$('tlPack'),note=$('tlPackNote'),folder=new URL('./',location.href).href;
-  if(bundled){
-    install.hidden=true;note.textContent='حزمة التتبّع مدمجة في التطبيق. البث المباشر يحتاج إلى الإنترنت.';return;
-  }
-  if(!window.caches||!navigator.serviceWorker){
-    install.hidden=true;note.textContent='حفظ حزمة التتبّع غير مدعوم في هذا المتصفّح.';return;
-  }
-  const registration=navigator.serviceWorker.register('./sw.js',{scope:'./'});
-  const cache=await caches.open('noor-speech-v1:'+folder),entries=Object.entries(modelHashes);
-  const path=name=>folder+'asr/'+name;
-  async function cached(name,sum){
-    const found=await cache.match(path(name));
-    if(!found)return false;
-    if(found.headers.get('X-Tilawa-Sha256')===sum)return true;
-    return name==='recognize.js'&&await sha(await found.arrayBuffer())===sum;
-  }
-  function success(){
-    install.hidden=true;note.textContent='حزمة التتبّع جاهزة على هذا الجهاز. تحتاج إلى اتصال أثناء البث.';
-  }
-  note.textContent='تُعالج التلاوة محليًا على جهاز المعلّم. استخدم شبكة واي فاي للتنزيل.';
-  let task=null;
-  install.onclick=async()=>{
-    if(task){task.abort();return}
-    task=new AbortController();
-    install.textContent='إلغاء التنزيل';
-    try{
-      await registration;
-      for(const [i,[name,sum]] of entries.entries()){
-        if(await cached(name,sum))continue;
-        note.textContent='تنزيل ملف '+num(i+1)+' من '+num(entries.length);
-        const response=await fetch(path(name)+'?voice=1',{cache:'no-store',redirect:'error',signal:task.signal});
-        if(!response.ok)throw Error('download');
-        const data=await response.arrayBuffer();
-        if(await sha(data)!==sum)throw Error('checksum');
-        if(task.signal.aborted)throw new DOMException('Aborted','AbortError');
-        await cache.put(path(name),new Response(data,{headers:{'Content-Type':response.headers.get('Content-Type')||'application/octet-stream','X-Tilawa-Sha256':sum}}));
-      }
-      success();
-    }catch(error){
-      note.textContent=error.name==='AbortError'?'توقّف التنزيل. يمكنك المتابعة لاحقًا.':'تعذّر حفظ الحزمة. تحقّق من الإنترنت ومساحة الجهاز.';
-      install.textContent='متابعة التنزيل';
-    }finally{task=null}
-  };
-  await registration;
-  if((await Promise.all(entries.map(([n,s])=>cached(n,s)))).every(Boolean))success();
-}
-voicePack().catch(()=>{$('tlPack').hidden=true;$('tlPackNote').textContent='تعذّر تشغيل التخزين المحلي. افتح التطبيق من رابط آمن.'});

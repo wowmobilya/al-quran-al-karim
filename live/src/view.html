@@ -3,11 +3,12 @@
 <section id="tlFeed" aria-label="تلاوة لايف">
   <header class="tl-head">
     <strong><svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>تلاوة<span>لايف</span></strong>
+    <button id="tlRead" aria-label="فتح المصحف والتسميع" title="المصحف والتسميع" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>التسميع</span></button>
     <button id="tlSearch" aria-label="بحث عن حلقة" aria-controls="tlFilter" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button>
     <button id="tlOptions" aria-label="الإعدادات"><svg class="icon"><use href="#i-settings"/></svg></button>
   </header>
   <div id="tlFilter" hidden>
-    <input type="search" placeholder="ابحث باسم الحلقة" id="tlQuery" aria-label="اسم الحلقة" maxlength="80" autocomplete="off">
+    <input type="search" placeholder="ابحث باسم الحلقة" id="tlQuery" aria-label="اسم الحلقة" enterkeyhint="search" maxlength="80" autocomplete="off">
     <button id="tlClear" aria-label="إغلاق البحث"><svg class="icon"><use href="#i-close"/></svg></button>
   </div>
   <div id="tlRail" tabindex="0" role="region" aria-label="اسحب للأعلى أو للأسفل لتصفّح الحلقات">
@@ -19,12 +20,16 @@
         <h1 id="tlChannelTitle">قنوات التلاوة</h1>
         <button id="tlNewChannel"><svg class="icon"><use href="#i-radio"/></svg>إنشاء قناة</button>
       </div>
-      <div class="tl-filters">
+      <div class="tl-filters" role="group" aria-label="تصفية القنوات">
         <button id="tlEvery" aria-pressed="true">كل القنوات</button>
         <button id="tlFollowing" aria-pressed="false">أتابعها</button>
         <button id="tlOnAir" aria-pressed="false">مباشر الآن</button>
+        <button id="tlMine" aria-pressed="false">قنواتي</button>
       </div>
-      <p id="tlChannelStatus" role="status"></p>
+      <div class="tl-catalog-note">
+        <p id="tlChannelStatus" role="status"></p>
+        <button id="tlBrowse" class="tl-local" aria-describedby="tlChannelStatus" hidden></button>
+      </div>
       <div id="tlList"></div>
     </div>
   </section>
@@ -41,20 +46,42 @@
   <div class="dialog-header"><h2 id="tlSettingsLabel">الإعدادات</h2><button id="tlClose" aria-label="إغلاق"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="dialog-body">
     <label><input type="checkbox" id="tlNight">الوضع الليلي</label>
+    <label><input type="checkbox" id="tlCalm">تقليل الحركة</label>
     <label><input type="checkbox" id="tlAuto">عرض الحلقات العامة عند الفتح</label>
     <small>يتّصل جهازك بدليل الحلقات وقد يظهر عنوان شبكتك لمُضيف الدليل.</small>
-    <h3>التسميع في الحلقة</h3>
-    <p>اسحب اسم السورة لأعلى أو لأسفل لضبط المساحة. باعد بين إصبعين لتكبير الخط، والمس المقبض لإعادة الحجم التلقائي. اطوِ الأدوات بالسهم أعلى الحلقة لتوسيع صور الطلاب.</p>
-    <p>في التجربة اسحب المقبض بين السورة والآية لتغيير حجم الخط. عند التكبير يلتف النص حسب الشاشة.</p>
-    <p>يرفع الطالب يده، ثم يختاره المعلّم للتلاوة ويشغّل التتبّع. لأفضل نتيجة استخدم ميكروفونًا قريبًا. قد يخطئ التتبّع عند تداخل الأصوات.</p>
-    <button id="tlPack" class="tl-action">تنزيل حزمة التتبّع</button><small id="tlPackNote" role="status"></small>
+    <details id="tlGuide"><summary>طريقة التسميع والتحكّم في الحلقة</summary>
+      <p>من «القنوات» احفظ قناة دون بث. انشر اسمها للجميع من «قنواتي» إذا أردت ظهورها بعد اللقاء. لإتاحة بث اللقاء فعّل الظهور العام من إدارة المشاركين.</p>
+      <p>من إعدادات الحجم اختر «دوائر» أو «شبكة» على جهازك. حدّد القارئ في الحلقة ثم اختر طريقة عرض المصحف له أو لجميع الطلاب.</p>
+      <p>ارفع يدك ليختارك المعلّم للتلاوة، ثم افتح الميكروفون. يبدأ المعلّم التتبّع. قرّب الميكروفون منك لأن تداخل الأصوات قد يؤثّر في المطابقة.</p>
+      <p>اسحب اسم السورة لتغيير مساحة المصحف، والمس الشريط لاستعادة الحجم التلقائي. اطوِ الأدوات بالسهم أعلى الحلقة لتوسيع صور الطلاب.</p>
+      <p>كبّر الخط بإصبعين. في التجربة يمكنك أيضًا سحب المقبض بين السورة والآية أو لمس كلمة للبدء منها.</p>
+    </details>
     <button id="tlTry"><svg class="icon"><use href="#i-wave"/></svg>جرّب التسميع قبل البث</button>
+    <div id="tlPackHome">
+      <div id="tlPackBox">
+        <small id="tlPackNote" role="status"></small>
+        <progress id="tlPackProgress" aria-label="تقدّم تنزيل حزمة التتبّع" hidden></progress>
+        <button id="tlPack" class="tl-action" disabled>فحص حزمة التتبّع…</button>
+        <button id="tlVerify" class="tl-local" hidden>فحص سلامة ملفات التسميع</button>
+      </div>
+    </div>
     <button id="tlUpdates"><svg class="icon"><use href="#i-download"/></svg>التحديثات والتطبيق</button>
     <small>نص المصحف من <a href="https://tanzil.net/" target="_blank" rel="noopener noreferrer">مشروع تنزيل</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a></small>
   </div>
 </dialog>
+<dialog id="tlPackDialog" aria-labelledby="tlPackTitle">
+  <div class="dialog-header"><h2 id="tlPackTitle">تجهيز التتبّع الصوتي</h2><button id="tlPackClose" aria-label="العودة إلى المصحف"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="dialog-body"><p>يمكنك القراءة الآن. للتسميع بالميكروفون، نزّل الحزمة مرة واحدة على هذا الجهاز.</p><div id="tlPackSlot"></div>
+  <button class="tl-local" id="tlPackReturn">متابعة القراءة</button></div>
+</dialog>
 <dialog id="tlCheck" aria-labelledby="tlCheckLabel">
-  <div class="dialog-header"><h2 id="tlCheckLabel">التسميع</h2><button id="tlMode" aria-label="عرض صفحة المصحف" aria-pressed="false"><svg class="icon"><use href="#i-book"/></svg><span>المصحف</span></button><button id="tlCheckClose" aria-label="إغلاق التجربة"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="dialog-header">
+    <h2 id="tlCheckLabel">التسميع</h2>
+    <button id="tlReveal" aria-label="إظهار كل الكلمات" hidden>إظهار الكل</button>
+    <button id="tlPracticeToggle" aria-expanded="false" aria-controls="tlPracticeTools"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>أدوات</button>
+    <button id="tlMode" aria-label="عرض صفحة المصحف" aria-pressed="false"><svg class="icon"><use href="#i-book"/></svg><span>المصحف</span></button>
+    <button id="tlCheckClose" aria-label="إغلاق التجربة"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
   <div class="dialog-body">
     <div class="tl-selects">
       <select id="tlCheckSurah" aria-label="السورة"></select>
@@ -62,6 +89,15 @@
       <select id="tlCheckAyah" aria-label="الآية"></select>
     </div>
     <div id="tlPassage" lang="ar" dir="rtl"></div>
+    <section id="tlPracticeTools" aria-label="أدوات التسميع" hidden>
+      <div class="tl-tool-buttons">
+        <button id="tlMask" class="tl-local" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-view-off"/></svg><span>إخفاء الكلمات</span></button>
+        <button id="tlSaveMark" class="tl-local"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>حفظ الموضع</button>
+      </div>
+      <h3>علاماتي على هذا الجهاز</h3>
+      <p id="tlMarksNote" role="status"></p>
+      <ul id="tlMarks"></ul>
+    </section>
     <div id="tlPager" hidden>
       <button id="tlPagePrev" aria-label="الصفحة السابقة"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
       <select id="tlSheet" aria-label="صفحة المصحف"></select>

@@ -5,6 +5,22 @@ const checkStatus=$('tlCheckStatus'),checkStart=$('tlCheckStart'),checkClose=$('
 let checkStream=null,checkRev=0,checkWord=null,checkPosition='',checkAnchor=0;
 const sheetChoice=$('tlSheet');
 let fullSheet=false,currentSheet=0,buffered=null,pageTurn=null,warmPage=0;
+// Keep one local reading reference, never a stream or a listening preference.
+// Periodic writes keep synchronous storage off the per-word paint path.
+let bookmark=null,bookmarkTimer=0;
+function readBookmark(){
+  if(bookmark)return bookmark;
+  try{
+    const {s,a,word,page}=JSON.parse(pref('practicePosition'));
+    if(![s,a,word].every(Number.isInteger)||s<1||s>Q.length||a<1||a>Q[s-1].ayahs.length)return;
+    const valid=!word||parts(Q[s-1].ayahs[a-1],s,a).some(part=>part.word&&part.ayah&&part.position===word);
+    return {s,a,word:valid?word:0,page:page===true};
+  }catch{}
+}
+function saveBookmark(){
+  clearTimeout(bookmarkTimer);bookmarkTimer=0;
+  if(bookmark)storePref('practicePosition',JSON.stringify(bookmark));
+}
 function selectPractice(s,a){
   if(surahSelect.value!==String(s)){surahSelect.value=String(s);fillAyahs(s)}
   ayahSelect.value=String(a);
@@ -19,7 +35,10 @@ function showRehearsal(s,a,word=0){
     selectPractice(s,a);
     if(fullSheet){
       const page=H.pageFor(s,a);
-      if(page!==currentSheet)renderSheet(page);
+      if(page!==currentSheet){
+        renderSheet(page);
+        if(practiceMasked)maskPracticeWords();
+      }
     }else{
       const frag=document.createDocumentFragment();
       for(const part of parts(Q[s-1].ayahs[a-1],s,a)){
@@ -27,6 +46,7 @@ function showRehearsal(s,a,word=0){
         else frag.append(document.createTextNode(part.text));
       }
       passage.replaceChildren(frag);passage.scrollTop=0;
+      if(practiceMasked)maskPracticeWords();
     }
     checkPosition=key;
   }
@@ -37,16 +57,20 @@ function showRehearsal(s,a,word=0){
   if(checkWord){
     checkWord.classList.add('tl-lit');checkWord.setAttribute('aria-current','true');
   }
-  const target=checkWord||(fullSheet&&passage.querySelector('[data-ref="'+key+'"]'));
-  if(target){
-    const box=target.getBoundingClientRect(),area=passage.getBoundingClientRect();
-    if(box.top<area.top+6||box.bottom>area.bottom-6)passage.scrollTop+=box.top-area.top-area.height*.32;
-  }
+  checkAnchor=Number(checkWord?.dataset.index)||0;
+  bookmark={s,a,word:checkAnchor,page:fullSheet};
+  if(!bookmarkTimer)bookmarkTimer=setTimeout(saveBookmark,900);
+  revealPracticeWord(checkWord||(fullSheet&&passage.querySelector('[data-ref="'+key+'"]')));
   return true;
+}
+function revealPracticeWord(target){
+  if(!target||passage.classList.contains('tl-pinching'))return;
+  const box=target.getBoundingClientRect(),area=passage.getBoundingClientRect();
+  if(box.top<area.top+6||box.bottom>area.bottom-6)passage.scrollTop+=box.top-area.top-area.height*.32;
 }
 const rehearsal=lessonTracker(checkStatus,showRehearsal,()=>{},()=>false);
 function stopCheck(text=''){
-  checkAnchor=Number(checkWord?.dataset.index)||0;checkRev++;checkRoom.classList.remove('tl-listening');
+  checkRev++;checkRoom.classList.remove('tl-listening');
   rehearsal.reset();
   checkStream?.getTracks().forEach(t=>t.stop());checkStream=null;
   checkStart.disabled=false;checkStart.textContent='تشغيل الميكروفون للتجربة';
@@ -63,39 +87,42 @@ function pointCheck(anchor=0){
   checkAnchor=Number.isInteger(anchor)?anchor:0;
   rehearsal.setReference(s,a,true,Math.max(0,checkAnchor-1));showRehearsal(s,a,checkAnchor);
   if(checkStream)checkStatus.textContent='';
-  else if(!checkAnchor)checkStatus.textContent='المس كلمة للبدء منها. لن يُبث صوتك أو يُسجّل.';
+  else checkStatus.textContent=practiceHint();
 }
 passage.onclick=event=>{
   if(ignoreZoomTap(event))return;
   const choice=event.target.closest('button[data-index]');
   if(!choice)return;
+  if(practiceMasked)togglePracticeWord(choice);
   selectPractice(...choice.dataset.ref.split(':').map(Number));
   pointCheck(Number(choice.dataset.index));
-  if(!checkStream)checkStatus.textContent='ابدأ القراءة من «'+choice.textContent+'» بعد تشغيل الميكروفون.';
 };
 function openCheck(){
-  if(!feed.hidden){
-    if(settings.open)settings.close();
-    stopScan();feed.hidden=true;pane.hidden=true;
-    history.pushState({screen:'check'},'','#live');
-    checkRoom.showModal();
-    if(!surahSelect.length){
-      Q.forEach((s,i)=>surahSelect.add(new Option(num(i+1)+' · '+s.name,i+1)));
-      fillAyahs(1);
-    }
-    pointCheck();
+  if(checkRoom.open||feed.hidden&&(pane.hidden||openLesson.layer()))return;
+  if(settings.open)settings.close();
+  enterPractice();
+  stopScan();feed.hidden=true;
+  checkRoom.showModal();
+  if(!surahSelect.length){
+    Q.forEach((s,i)=>surahSelect.add(new Option(num(i+1)+' · '+s.name,i+1)));
+    fillAyahs(1);
   }
+  const last=readBookmark();
+  if(last){selectPractice(last.s,last.a);setPracticeView(last.page)}
+  pointCheck(last?.word||0);
 }
 surahSelect.onchange=()=>{fillAyahs(Number(surahSelect.value));pointCheck()};
 ayahSelect.onchange=()=>pointCheck();
 checkClose.onclick=()=>checkRoom.close();
 checkRoom.addEventListener('close',()=>{
-  stopCheck();resetSheet();checkPosition='';passage.replaceChildren();showFeed();
+  saveBookmark();stopCheck();resetSheet();checkPosition='';checkWord=null;passage.replaceChildren();
+  if(pane.hidden)showFeed();
 });
 checkStart.onclick=async()=>{
   if(checkStream){stopCheck('توقّف الميكروفون.');return}
-  if(!bundled&&(!$('tlPack').hidden||!navigator.serviceWorker?.controller)){
-    checkStatus.textContent='جهّز حزمة التتبّع من الإعدادات ثم أعد فتح التطبيق قبل بدء التجربة.';return;
+  if(!bundled&&!voicePackReady){showPackHelp();return}
+  if(!bundled&&!navigator.serviceWorker?.controller){
+    checkStatus.textContent='أعد فتح التطبيق لتفعيل التتبّع. يمكنك القراءة الآن.';return;
   }
   if(!navigator.mediaDevices?.getUserMedia){checkStatus.textContent='لا يتوفّر الميكروفون في هذا المتصفّح.';return}
   const rev=++checkRev;
@@ -113,6 +140,11 @@ checkStart.onclick=async()=>{
 setupPages();
 const ignoreZoomTap=setupPracticeZoom();
 $('tlTry').onclick=openCheck;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&checkRoom.open)stopCheck('توقّف الميكروفون عند مغادرة التطبيق.')});
-window.addEventListener('pagehide',()=>{if(checkRoom.open)stopCheck()});
-window.addEventListener('noor-native-pause',()=>{if(checkStream)stopCheck('توقّف الميكروفون عند مغادرة التطبيق.')});
+function pausePractice(){
+  if(!checkRoom.open)return;
+  if(bookmarkTimer)saveBookmark();
+  if(checkStream||checkStart.disabled)stopCheck('توقّف الميكروفون عند مغادرة التطبيق.');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePractice()});
+window.addEventListener('pagehide',pausePractice);
+window.addEventListener('noor-native-pause',pausePractice);

@@ -101,9 +101,17 @@ async function named(p,ids){
 
 async function publish(name,title){
   const h=await client({width:390,height:844,reduced:true});
-  await h.tap('#tlHost');
+  await h.tap('#tlChannels');
+  await h.tap('#tlNewChannel');
+  await h.fill('#lessonRoomName','  ');
+  await h.locator('#lessonRoomName').press('Enter');
+  assert(await h.locator('#lessonRoomName[aria-invalid=true]:focus').count());
+  await h.tap('#lessonStart');
+  assert(await h.isVisible('#lessonRoomName[aria-invalid=true]'));
+  await noCapture(h);
   await h.fill('#lessonName',name);
   await h.fill('#lessonRoomName',title);
+  assert.equal(await h.locator('#lessonRoomName').getAttribute('aria-invalid'),null);
   await h.tap('#lessonStart');
   await h.waitForSelector('#lessonCopy');
   await h.tap('#lessonMembers');
@@ -281,6 +289,9 @@ async function pair(){
   await h.tap('#lessonClean');
   console.log('PASS local grip, participant gallery and reading position');
   await named(h,['lessonMic','lessonCamera']);
+  await require('./test-display.cjs')({h,s,waitForPage,noCapture});
+  await require('./test-seats.cjs')({h,s,waitForPage,noCapture});
+  await require('./test-room-ux.cjs')({h,s,waitForPage,noCapture});
   await require('./test-rewards.cjs')({h,s,client,invite,waitForPage});
   await h.tap('#lessonCamera');
   await waitForPage(s,()=>lessonVideo.videoWidth>0&&!lessonVideo.hidden&&lessonVideo.srcObject?.getAudioTracks()[0]?.readyState==='live');

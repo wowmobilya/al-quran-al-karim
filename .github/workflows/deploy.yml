@@ -15,6 +15,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -22,6 +23,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Apply reader library fix
         run: python3 scripts/fix-reader-library.py
       - name: Verify and prepare public application
@@ -103,16 +109,26 @@ jobs:
           PY
           touch public/.nojekyll
           node live/build.cjs
-          git diff --exit-code --stat -- live/quran.html live/sw.js
+          git diff --exit-code --stat -- live/quran.html live/sw.js live/downloads/index.html
           python3 live/prepare.py --publish
       - name: Validate reconstruction and rejection of damaged downloads
         run: |
           javac -d "$RUNNER_TEMP" android/UpdateSlice.java scripts/CheckUpdateSlice.java
           java -cp "$RUNNER_TEMP" com.wowmobilya.tariqaldeen.CheckUpdateSlice downloads/Tariq-Al-Deen.apk downloads/Tariq-Al-Deen.apk downloads/Tariq-Al-Deen.delta
-      - name: Install browser test runner
+          if git cat-file -e HEAD^:live/downloads/Tariq-Al-Deen.apk 2>/dev/null; then
+            git show HEAD^:live/downloads/Tariq-Al-Deen.apk > "$RUNNER_TEMP/tilawa-prior.apk"
+            java -cp "$RUNNER_TEMP" com.wowmobilya.tariqaldeen.CheckUpdateSlice "$RUNNER_TEMP/tilawa-prior.apk" live/downloads/Tariq-Al-Deen.apk live/downloads/Tariq-Al-Deen.delta
+          else
+            echo "::notice::No Tilawa APK in the preceding commit for a delta upgrade test."
+          fi
+      - name: Install locked test tools and check Tilawa JavaScript syntax
         run: |
-          npm install --no-save --no-package-lock playwright@1.51.1
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm run lint
+      - name: Install Chromium, Firefox and WebKit
+        run: npm run install:browsers
+      - name: Verify Tilawa tracking, reader, simulated rooms, downloads and offline upgrades
+        run: npm run test:live
       - name: Verify reader library on phone and desktop
         run: node scripts/test-reader-library.mjs
       - name: Check bounded transfers and interrupted downloads

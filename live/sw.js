@@ -1,11 +1,11 @@
 /* Offline shell, scoped to this project. Never cache audio, requests to other sites, or personal data. */
 const prefix='tilawa-live:'+self.registration.scope+':';
-const version=prefix+'fb028a75223346b03b5c36ec';
+const version=prefix+'c3eea2dbeb8872c7374b4f07';
 const speechFiles=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
 const voiceKey='noor-speech-v1:'+self.registration.scope;
 const folder=new URL('asr/',self.registration.scope).href;
 const script=folder+'recognize.js';
-const sums={"index.html":"ERWmNzuCfoqSRAlBWvh5/f4PyLMXjcQ5gwlkjMkq/3A=","quran.html":"Fj0oxQUhiNnVa00jgaxprGPW8y3CpCj8+uKR08lk3+4=","app.webmanifest":"l/KS90Akw2Tgec5uQLmN3MejW4z0h99DOX1vOo3mQWg=","icon-192.png":"zf2O82qeO6lz0TqNcksdt3diJhVnP2I5g8tfkfCvU5w=","icon-512.png":"Ip7yXgkWmixwD5ZOSveVShrRcrfgrpMNzj43jGjdGv4=","room-1.webp":"qn/jqfPhGidBBMdtsuLl0wHHZGH7kMCYjodUwAu7uS0=","room-2.webp":"TpkartWh9PhX34PLIlYpt1WhX+hv0k9iU7a3Kn+TSwc=","room-3.webp":"xnaeFtwZGTlKNbXUC3jvmXtewVcLVGeO0QTIjkYepM0=","room-4.webp":"41/mF3bKXlT/Tv5/jpLwrqIK8Yt67fhHtNNmF5Q4hTQ=","room-5.webp":"iqP9cHKPFjjzLtFaTEX/LP6EkwMk3m2KpIubUX2Kme0=","room-6.webp":"3/YfXVho5//kHq3wVT3PB3muikW/utIYApAFCAR8Mkg=","room-7.webp":"sgXXXBK1Un9h855mzTaA5JR5gD+QcQjxX1CqQNpeszg=","room-8.webp":"zkcTGDDGqItJNsygGEfJk1mR4hKxpTDSR4LpMO/NynM=","room-previews.webp":"ZLVtFfyoMVgSadgSQkEx01m1sSIdKGfZbCFspUbpEbk="},release=7,speechHash="S0nwDsf7NFPPKBfT4k/ZZgJt25U4f1XeqWmJadQsD8I=";
+const sums={"index.html":"ERWmNzuCfoqSRAlBWvh5/f4PyLMXjcQ5gwlkjMkq/3A=","quran.html":"fBAe2byh3hufDi/0BfOGzmNsKlqWbDx1ovKX2iDsU68=","app.webmanifest":"l/KS90Akw2Tgec5uQLmN3MejW4z0h99DOX1vOo3mQWg=","icon-192.png":"zf2O82qeO6lz0TqNcksdt3diJhVnP2I5g8tfkfCvU5w=","icon-512.png":"Ip7yXgkWmixwD5ZOSveVShrRcrfgrpMNzj43jGjdGv4=","room-1.webp":"F3GB7ERZEKJIZeFU5iQG/Mk6JH2SsIFFeiviMSJRdVY=","room-2.webp":"tzeGMwLIA908b/8vPsE0YAIfmQpDzU+UjEE0+BfBX4A=","room-3.webp":"PhcBf4I0EA7m0No8wHr+DuSJs3nxXriJDNLkDnX6mek=","room-4.webp":"akFfp4Vo8gArdc5v8hf2YMVKNb7coHniqdpAmSJW2zA=","room-5.webp":"aHGakS0NpHoVii4ZzxeImYw4oosFNImYdlpiOkjD5Mk=","room-6.webp":"IVb5cFxwa880NfCG5h4BzmTbNh8CAqMFVzI9DNpu0F8=","room-7.webp":"TFTQORtzQMYIyNkGdB6VAEW4B38oE8vfQNGvc66ju7Y=","room-8.webp":"jK612LAC+SLx6cjrfM4ySPMEqhjfBu5lcrVkXfPOrPc=","room-previews.webp":"ZKCtcIl/LAH89PImyHre6f9JJgkH8s8XUbzLJxD54Gc="},release=8,speechHash="S0nwDsf7NFPPKBfT4k/ZZgJt25U4f1XeqWmJadQsD8I=";
 
 const assets=Object.keys(sums).map(name=>new URL(name,self.registration.scope).href);
 async function valid(response,hash){

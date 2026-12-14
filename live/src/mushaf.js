@@ -60,7 +60,7 @@ function turnLeaf(box,page){
   const previous=Number(box.dataset.leaf);
   box.dataset.leaf=String(page);
   box.getAnimations?.().forEach(effect=>effect.cancel());
-  if(!box.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!box.animate||reduced())return;
   const dir=page<previous?-1:1;
   return box.animate([
     {transform:'perspective(1000px) translateX('+(-10*dir)+'px) rotateY('+(dir*4)+'deg)',opacity:.81},
@@ -69,8 +69,12 @@ function turnLeaf(box,page){
 }
 let fitFrame=0;
 function scheduleFit(){
-  if(!fullSheet||!checkRoom.open||fitFrame)return;
-  fitFrame=requestAnimationFrame(()=>{fitFrame=0;fitSheet()});
+  if(!checkRoom.open||fitFrame)return;
+  fitFrame=requestAnimationFrame(()=>{
+    fitFrame=0;
+    fitSheet();
+    if(checkRoom.open)revealPracticeWord(checkWord);
+  });
 }
 function renderSheet(page){
   const content=buffered?.page===page?buffered.content:buildSheet(page);
@@ -100,15 +104,59 @@ function openSheet(page){
   const {surah,ayah}=H.pageVerses(page)[0];
   selectPractice(surah,ayah);pointCheck();
 }
+function setPracticeView(page){
+  fullSheet=page;
+  if(fullSheet&&!sheetChoice.length)sheetChoice.replaceChildren(...madinah.map((_,p)=>new Option('صفحة '+sheetNumber(p+1)+' من ٦٠٤',p+1)));
+  checkRoom.classList.toggle('tl-full',fullSheet);
+  $('tlPager').hidden=!fullSheet;
+  $('tlMode').setAttribute('aria-pressed',String(fullSheet));
+  $('tlMode').querySelector('span').textContent=fullSheet?'آية مكبّرة':'المصحف';
+  $('tlMode').setAttribute('aria-label',fullSheet?'عرض آية مكبّرة':'عرض صفحة المصحف');
+}
+// Keep the native list and add direct entry, including on Arabic keypads.
+function setupPageJump(){
+  const pager=$('tlPager'),jump=el('button'),form=el('form'),input=el('input');
+  const go=el('button','','انتقل'),cancel=el('button','','إلغاء');
+  jump.id='tlJump';jump.type=cancel.type='button';
+  jump.title='اكتب رقم الصفحة';jump.setAttribute('aria-label',jump.title);
+  jump.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>';
+  sheetChoice.after(jump);
+  form.id='tlJumpForm';form.hidden=true;
+  input.inputMode='numeric';input.enterKeyHint='go';input.autocomplete='off';
+  input.setAttribute('aria-label','رقم الصفحة من ١ إلى ٦٠٤');input.placeholder='١ – ٦٠٤';
+  form.append(input,go,cancel);pager.after(form);
+  function end(focus=true){
+    if(form.hidden)return;
+    form.hidden=true;pager.hidden=!fullSheet;
+    if(focus&&fullSheet)jump.focus({preventScroll:true});
+  }
+  jump.onclick=()=>{
+    pager.hidden=true;form.hidden=false;
+    input.setCustomValidity('');input.value=sheetNumber(currentSheet);input.focus();input.select();
+  };
+  cancel.onclick=()=>end();
+  input.oninput=()=>input.setCustomValidity('');
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const value=input.value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16));
+    const page=Number(value);
+    if(!/^\d{1,3}$/.test(value)||page<1||page>604){
+      input.setCustomValidity('أدخل رقم صفحة من ١ إلى ٦٠٤');input.reportValidity();input.select();return;
+    }
+    end();
+    if(page!==currentSheet)openSheet(page);
+  };
+  checkRoom.addEventListener('cancel',event=>{
+    if(!form.hidden){event.preventDefault();end()}
+  });
+  checkRoom.addEventListener('close',()=>end(false));
+  return ()=>end(false);
+}
 function setupPages(){
+  const dismissJump=setupPageJump();
   $('tlMode').onclick=()=>{
-    fullSheet=!fullSheet;
-    if(!sheetChoice.length)sheetChoice.replaceChildren(...madinah.map((_,p)=>new Option('صفحة '+sheetNumber(p+1)+' من ٦٠٤',p+1)));
-    checkRoom.classList.toggle('tl-full',fullSheet);
-    $('tlPager').hidden=!fullSheet;
-    $('tlMode').setAttribute('aria-pressed',String(fullSheet));
-    $('tlMode').querySelector('span').textContent=fullSheet?'آية مكبّرة':'المصحف';
-    $('tlMode').setAttribute('aria-label',fullSheet?'عرض آية مكبّرة':'عرض صفحة المصحف');
+    dismissJump();
+    setPracticeView(!fullSheet);
     const at=Number(checkWord?.dataset.index)||0;
     resetSheet();checkPosition='';
     showRehearsal(+surahSelect.value,+ayahSelect.value,at);

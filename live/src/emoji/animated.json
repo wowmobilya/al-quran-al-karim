@@ -1,0 +1,20 @@
+{
+  "project": "Google Noto Animated Emoji",
+  "publisher": "Google",
+  "gallery": "https://googlefonts.github.io/noto-emoji-animation/",
+  "license": "CC-BY-4.0",
+  "license_reference": "https://googlefonts.github.io/noto-emoji-animation/",
+  "modifications": "Resized original animated WebP frames to 96 x 96 pixels with Lanczos and encoded as WebP quality 80 using Pillow 11.3.0. Original frame timing and loop setting retained.",
+  "files": [
+    {
+      "file": "thumbs-up.webp",
+      "source": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp",
+      "source_sha256": "f456f329ec2457828e0511f31b855e1b3b21c91f53d7d465dc3a1aa7d3b73383",
+      "sha256": "84e24fd9bea307b12e974b76363a7d0d2816b5e0e6e31144ce2b00347c5c42ea",
+      "bytes": 66322,
+      "frames": 24
+    }
+  ],
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Animated Noto Emoji by Google. Licensed under Creative Commons Attribution 4.0 International. Resized and re-encoded locally."
+}

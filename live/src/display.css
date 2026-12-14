@@ -1,0 +1,7 @@
+#livePane #lessonWorkspace .lesson-verse p.ayah{font-family:var(--quran)}
+#livePane #lessonWorkspace .lesson-verse .ls-text.ls-gap{
+  display:inline-block;inline-size:var(--gap-width,1.5em);max-inline-size:100%;vertical-align:baseline
+}
+#livePane #lessonWorkspace .ls-view-modes button[aria-pressed=true]{
+  background:var(--live-soft);color:var(--live-accent);box-shadow:inset 0 0 0 1.5px currentColor
+}

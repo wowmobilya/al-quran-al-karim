@@ -10,10 +10,15 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Apply reader library fix
         run: python3 scripts/fix-reader-library.py
       - name: Check release integrity and entry point
@@ -73,9 +78,18 @@ jobs:
           assert re.fullmatch(r"0\s*;\s*url\s*=\s*\./quran\.html", entry.redirect, re.I), "Incorrect entry redirect"
           print("Release checksum, entry point and executable script policy verified.")
 
-      - name: Install browser test runner
+      - name: Verify generated Tilawa files and Android release
         run: |
-          npm install --no-save --no-package-lock playwright@1.51.1
-          npx playwright install --with-deps chromium
+          node live/build.cjs
+          git diff --exit-code --stat -- live/quran.html live/sw.js live/downloads/index.html
+          python3 live/prepare.py
+      - name: Install locked test tools and check Tilawa JavaScript syntax
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm run lint
+      - name: Install Chromium, Firefox and WebKit
+        run: npm run install:browsers
+      - name: Verify Tilawa tracking, reader, simulated rooms, downloads and offline upgrades
+        run: npm run test:live
       - name: Verify reader library on phone and desktop
         run: node scripts/test-reader-library.mjs

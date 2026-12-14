@@ -9,7 +9,9 @@ function bindGrip(node, label, read, apply, reset, commit) {
   node.title='اسحب لأعلى للتكبير أو لأسفل للتصغير، واضغط لاستعادة الحجم التلقائي';
   node.setAttribute('aria-description',node.title);
   function update(){
-    const {min,max,value}=read();
+    const state=read();
+    if(!state)return;
+    const {min,max,value}=state;
     node.setAttribute('aria-valuemin',min);
     node.setAttribute('aria-valuemax',max);
     node.setAttribute('aria-valuenow',value);
@@ -64,11 +66,12 @@ function bindGrip(node, label, read, apply, reset, commit) {
     blockClick=false;
   });
   node.addEventListener('keydown',ev=>{
-    if(drag)return;
+    if(drag||ev.altKey||ev.ctrlKey||ev.metaKey)return;
     const state=read();
     if(!state)return;
     const {min,max,value}=state;
-    const next={ArrowUp:value+5,ArrowDown:value-5,PageUp:value+15,PageDown:value-15,Home:min,End:max}[ev.key];
+    const next={ArrowUp:value+5,ArrowRight:value+5,ArrowDown:value-5,ArrowLeft:value-5,
+      PageUp:value+15,PageDown:value-15,Home:min,End:max}[ev.key];
     if(next!==undefined){apply(Math.max(min,Math.min(max,next)));commit()}
     else if(ev.key==='Enter'||ev.key===' ')reset();
     else return;
@@ -89,7 +92,7 @@ function roomGrip(stage,upper,card,title,workspace,keepWord){
   const guide=el('details','tl-room-guide');
   guide.append(el('summary',null,'كيف أضبط الحلقة على جهازي؟'),
     el('p',null,'اسحب عنوان السورة لأعلى أو لأسفل لتغيير مساحة المصحف. المسه مرّة لإعادة الضبط. قرّب إصبعين على الآيات أو باعد بينهما لتغيير حجم الخط.'),
-    el('p',null,'اضغط السهم في الأعلى لطيّ الأدوات وتكبير دوائر الطلاب. اضغطه مرّة أخرى للعودة. يتغيّر العرض على جهازك فقط.'),
+    el('p',null,'اضغط السهم في الأعلى لطيّ الأدوات وتكبير دوائر الطلاب على جهازك فقط. يمكنك طلب التلاوة أو قبول الطلب والأدوات مطويّة. اضغط السهم مرّة أخرى لإظهارها.'),
     el('p',null,'يختار المعلّم القارئ من الحضور، ويشغّل الطالب ميكروفونه بنفسه. للتشجيع والنقاط افتح قائمة الحضور.'));
   workspace.querySelector('#lessonSizesPanel').append(guide);
   let saved={},lastMode='',bounds=null;
@@ -120,14 +123,15 @@ function roomGrip(stage,upper,card,title,workspace,keepWord){
     const reserve=page?Math.max(multiple?(lastMode==='gallery'?106:136):78,tools+6):Math.min(260,Math.max(136,h*.33));
     const max=Math.floor(room-header-reserve);
     bounds={room,min,max};
-    handle.hidden=max-min<14;
+    const sideBySide=lastMode==='gallery'&&getComputedStyle(stage).flexDirection==='row';
+    handle.hidden=sideBySide||max-min<14;
     if(lastMode==='gallery'){
       const rows=multiple&&!(h<410&&upper.clientWidth>=seats*59)?2:1,cols=Math.ceil(seats/rows);
       upper.style.setProperty('--tl-cols',cols);
       upper.style.setProperty('--tl-rows',rows);
       const ideal=rows*Math.min((upper.clientWidth-12)/cols,Math.max(132,h*.27));
       const rack=Math.max(rows===2?106:68,Math.min(ideal,h*(multiple ? .43 : .31),room-header-min));
-      upper.style.setProperty('--rack',rack+'px');
+      upper.style.setProperty('--rack',(sideBySide?Math.max(0,h-header):rack)+'px');
     }
   }
   function read(){
@@ -153,9 +157,12 @@ function roomGrip(stage,upper,card,title,workspace,keepWord){
   const grip=bindGrip(handle,'مساحة المصحف',read,apply,reset,()=>{
     saved[lastMode]=Math.max(0,Math.min(100,read().value));save();
   });
+  const tools=upper.querySelector('#lessonClean');
   function refresh(){
     grip.finish();
     clear();lastMode=mode();
+    tools.setAttribute('aria-description',workspace.classList.contains('ls-quiet')
+      ?'إعادة أدوات الحلقة والدردشة':'طيّ الأدوات وتوسيع صور المشاركين');
     if(!stage.clientHeight||card.hidden)return;
     measure();
     if(handle.hidden){keepWord();return}

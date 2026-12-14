@@ -1,0 +1,114 @@
+/* Keep both choices in the existing settings panel, beside camera sizing. */
+#lessonSizesPanel .tl-seat-switch{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--live-soft);
+  border-radius:16px;padding:4px;margin-block:6px
+}
+#lessonSizesPanel:has(.ls-gallery[open]) .tl-seat-switch{display:none}
+#lessonSizesPanel .tl-seat-view{
+  display:flex;align-items:center;justify-content:center;gap:6px;border:none;
+  font:650 14px/1.45 var(--ui);border-radius:12px;min-height:44px;padding:4px;
+  background:none;color:var(--live-ink);box-shadow:none
+}
+#lessonSizesPanel .tl-seat-view .icon{width:19px;height:19px}
+#lessonSizesPanel .tl-seat-view[aria-pressed=true]{color:var(--live-on);background:var(--live-green)}
+#lessonSizesPanel .tl-seat-view:focus-visible{outline:2px solid var(--live-accent);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.reduce-motion) #lessonSizesPanel .tl-seat-view{transition:background-color .14s,color .14s}
+}
+
+/* Use the actual frame size, including while the user drags the Qur'an.
+   The first seat remains the reader. Four and six get a tall final seat. */
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers{
+  --tile-rows:1;--bottom:4px;--label:19px;--badge:19px;
+  display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1.45fr);
+  grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(var(--tile-rows),minmax(0,1fr));
+  top:calc(var(--header) + 4px);bottom:auto;left:auto;right:5px;margin:0;padding:0;
+  width:var(--room);max-width:none;height:calc(100cqh - var(--header) - 4px - var(--bottom));
+  gap:4px;mask:none;align-content:stretch;justify-content:stretch
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper:is([data-seats="4"],[data-seats="5"],[data-seats="6"],[data-seats="7"]) .ls-peers{--tile-rows:2}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers .ls-peer{
+  display:flex;grid-area:auto;position:relative;isolation:isolate;overflow:hidden;
+  padding:0;border-radius:11px;height:100%;width:100%;max-width:none;min-height:0;min-width:0;
+  --face:clamp(40px,16cqw,92px);--badge:19px
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers .is-reader{
+  grid-column:1;grid-row:1/-1;--face:clamp(54px,21cqw,124px);
+  outline:2px solid var(--live-accent);outline-offset:-2px
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper:is([data-seats="4"],[data-seats="6"]) .ls-peers .ls-peer:last-child{
+  grid-column:calc(var(--others) + 1);grid-row:1/-1
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers .ls-peer:focus-visible{
+  outline:3px solid var(--td-ring);outline-offset:0
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers .ls-face{
+  width:100%;height:100%;border:0;box-shadow:none;border-radius:inherit;
+  font-size:min(calc(var(--face) * .36),15cqh)
+}
+#livePane #lessonWorkspace[data-seat-view=grid] .ls-peer .ls-initial{margin-bottom:14px}
+#livePane #lessonWorkspace[data-seat-view=grid] .ls-peer .ls-face video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%;border-radius:inherit
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers .ls-peer bdi{
+  display:block;position:absolute;inset:auto 0 0;z-index:3;width:100%;
+  padding:5px 3px 1px;height:25px;line-height:19px;font-size:clamp(11px,3cqw,13px);
+  border-radius:0;color:#fff;text-shadow:0 1px 2px #00241d;
+  background:linear-gradient(transparent,#031e19cb 55%)
+}
+#livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peer .ls-indicator{
+  top:3px;inset-inline-end:3px
+}
+#livePane #lessonWorkspace[data-seat-view=grid][data-muted=true] .ls-upper[data-seats] .is-reader::after{
+  top:12px;inset-inline-end:6px
+}
+#livePane #lessonWorkspace[data-seat-view=grid] .ls-peer[data-audio] .ls-face::after{
+  bottom:auto;top:5px;left:auto;right:5px;width:9px
+}
+#livePane #lessonWorkspace[data-seat-view=grid] .ls-peer>.ls-medal{
+  top:auto;bottom:18px;left:50%;transform:translateX(-50%);width:clamp(16px,9cqh,29px)
+}
+
+/* In expanded broadcast view use the same video elements as in reading
+   mode. Leave a separate row for tools so none block a face. */
+#livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading) .ls-upper[data-seats] :is(#lessonVideo,.ls-portrait){display:none}
+#livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading) .ls-upper[data-seats] .ls-peers{
+  --room:calc(100% - 10px);--bottom:56px
+}
+#livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading).ls-quiet .ls-upper[data-seats] .ls-peers{--bottom:4px}
+#livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading) .ls-upper[data-seats] .ls-rail{
+  display:flex;flex-direction:row;bottom:5px;left:50%;transform:translateX(-50%);gap:8px
+}
+#livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading) .ls-upper[data-seats] .ls-rail .ls-tool span{display:none}
+@container frame (height < 212px){
+  /* In short landscape, preserve a full tap row above the video tools. */
+  #livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading) .ls-upper[data-seats] .ls-peers{
+    --tile-rows:1;gap:clamp(0px,calc((100cqw - 318px) / 6),4px);
+    grid-template-columns:minmax(44px,1.45fr);grid-auto-columns:minmax(44px,1fr)
+  }
+  #livePane #lessonWorkspace[data-seat-view=grid]:not(.ls-reading) .ls-upper[data-seats] .ls-peers .ls-peer:last-child:not(.is-reader){
+    grid-area:auto
+  }
+}
+@container frame (width >= 580px){
+  /* The invitation label is longer for the teacher. */
+  #livePane #lessonWorkspace[data-seat-view=grid].ls-reading:not(.ls-quiet) .ls-upper[data-seats] .ls-peers{
+    --room:calc(100cqw - 115px);right:12px
+  }
+  #livePane #lessonWorkspace[data-seat-view=grid].ls-reading[data-host=true]:not(.ls-quiet) .ls-upper[data-seats] .ls-peers{
+    --room:calc(100cqw - 270px)
+  }
+}
+@container frame (height >= 335px) and (aspect-ratio < 6/5){
+  /* On tall screens, give the reader the whole top row. */
+  #livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats]:not([data-seats="1"]) .ls-peers{
+    grid-auto-flow:row;grid-template-rows:minmax(0,1.5fr);grid-auto-rows:minmax(0,1fr);
+    grid-template-columns:repeat(var(--others),minmax(0,1fr))
+  }
+  #livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper[data-seats] .ls-peers .ls-peer.is-reader{
+    grid-column:1/-1;grid-row:1
+  }
+  #livePane #lessonWorkspace.stage11[data-seat-view=grid] .ls-upper:is([data-seats="4"],[data-seats="6"]) .ls-peers .ls-peer:last-child{
+    grid-row:3;grid-column:span 2
+  }
+}

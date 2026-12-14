@@ -101,7 +101,7 @@ if(!bundled&&navigator.serviceWorker&&window.caches){
       for(const key of keys){
         const cache=await caches.open(key);
         if(await cache.match(scope+'quran.html')&&await cache.match(scope+'index.html')){
-          shellNote.textContent='التطبيق محفوظ على هذا الجهاز. يمكنك فتح المصحف دون إنترنت، وللتسميع نزّل الحزمة مرة واحدة. يحتاج البث إلى اتصال.';
+          shellNote.textContent='تم حفظ المصحف للقراءة دون إنترنت. البث يحتاج إلى اتصال.';
           return;
         }
       }

@@ -31,8 +31,15 @@ async function verify(engine,width,height,dark=false,ios=false){
       await check();
     }
     await p.locator('#android').press('ArrowLeft');assert.equal(await p.locator('[aria-selected=true]').getAttribute('id'),'iphone');
+    await p.tap('#web');
     await p.evaluate(()=>{location.hash='#room='+'a'.repeat(32)});
     await p.waitForFunction(()=>document.querySelector('#open').href.endsWith('a'.repeat(32)));
+    await p.tap('.menu [data-dialog=help]');
+    assert.equal(await p.locator('#proceed').getAttribute('href'),app+'quran.html#room='+'a'.repeat(32));
+    await p.tap('#close');
+    await p.evaluate(()=>{location.hash=''});
+    await p.waitForFunction(()=>document.querySelector('#proceed').href.endsWith('quran.html'));
+    await p.evaluate(()=>{location.hash='#room='+'a'.repeat(32)});
     await p.tap('#copy');assert.equal(await p.evaluate(()=>window.copied),domain);
     await p.tap('.share');assert.equal(await p.evaluate(()=>window.shared),domain);
     for(const key of ['code','news','about','help']){
@@ -40,9 +47,32 @@ async function verify(engine,width,height,dark=false,ios=false){
       assert(await p.locator('#'+key).isVisible());await p.keyboard.press('Escape');
       assert(!await p.locator('dialog').isVisible());
     }
-    await p.tap('#language');await check();assert.equal(await p.locator('html').getAttribute('dir'),'ltr');
-    await p.tap('#language');await p.tap('nav a[href="#guide"]');await check();
+    await p.tap('.mascot');
+    await p.tap('.features button >> nth=1');
+    assert.equal(await p.locator('#features .selected').count(),1);
+    await p.tap('#close');
+    await p.tap('.menu [data-dialog="code"]');
+    await p.tap('#code summary');await p.tap('#copyMessage');
+    assert((await p.evaluate(()=>window.copied)).endsWith(domain));
+    assert(!(await p.evaluate(()=>window.copied)).includes('room='));
+    const [download]=await Promise.all([p.waitForEvent('download'),p.tap('#saveQR')]);
+    assert.match(download.suggestedFilename(),/^Tilawa-Live\.(png|svg)$/);
+    assert.equal(await download.failure(),null);
+    await p.tap('#close');
+    for(const code of ['en','tr','ru','fr','ar']){
+      await p.tap('#language');await p.tap('[data-lang='+code+']');await check();
+      assert.equal(await p.locator('html').getAttribute('dir'),code==='ar'?'rtl':'ltr');
+      assert.equal(await p.locator('html').getAttribute('lang'),code);
+      await p.tap('.menu [data-dialog=help]');
+      await p.tap('#systems button >> nth=2');
+      assert.equal(await p.locator('#help li').count(),3);
+      assert.equal(await p.locator('#proceed').getAttribute('href'),app+'quran.html#room='+'a'.repeat(32));
+      assert(await p.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+      await p.tap('#close');
+    }
+    await p.tap('nav a[href="#guide"]');await check();
     if(!dark)await p.tap('#motion');
+    assert.equal(await p.evaluate(()=>document.getAnimations().filter(a=>a.effect?.getTiming().iterations===Infinity).length),0);
     assert.deepEqual(errors,[]);
     console.log('PASS',engine.name(),width,height,dark?'dark reduced':'light','tabs / QR / invite / share / guide');
   }finally{await b.close()}

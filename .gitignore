@@ -20,3 +20,4 @@
 /public/
 /node_modules/
 __pycache__/
+!live/.env.example

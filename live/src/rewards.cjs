@@ -102,7 +102,7 @@ module.exports=function rewards(source){
       label.hidden=!value;
       if(label.textContent!==`);
   edit('displayedMedals=active;',`displayedMedals=active;
-    if(feedback)w(feedback);`);
+    if(feedback){w(feedback);if(!feedback.startsWith("تحديث النقاط"))rewardEmote(n,active.get(o.me))}`);
   edit('function Bt(){resetVoice(true);','function Bt(){displayedMedals.clear();previousCheers=0;resetVoice(true);');
   edit('if(roomLabel.textContent)ye.append(roomLabel);','if(roomLabel.textContent)ye.append(roomLabel);\nif(e.length>1)ye.append(rewardGuide());');
   return source;
