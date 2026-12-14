@@ -40,3 +40,5 @@
 
 #tlSaveChannel{display:none}
 form:has(#lessonRoomName:required:enabled) #tlSaveChannel{display:flex;width:100%;min-height:46px;margin-block:8px;background:var(--td-soft);color:var(--td-accent);border-radius:15px;gap:7px;align-items:center;justify-content:center;font-weight:700}
+#tlMoreChannels{min-height:48px;display:flex;justify-content:center;margin:12px auto;padding-inline:18px}
+#tlMoreChannels[hidden]{display:none}

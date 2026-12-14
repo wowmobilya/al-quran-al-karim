@@ -1,0 +1,39 @@
+/* A right-bound mushaf. Hinges turn as separate surfaces so the ink is
+   never mirrored. The original artwork remains in place and accessible. */
+.tl-book-scene,.tl-book-scene *{box-sizing:border-box;pointer-events:none!important}
+.tl-book-scene{position:fixed;z-index:80;aspect-ratio:1;isolation:isolate;direction:ltr;--span:2980ms}
+.tl-book-scene canvas{position:absolute;inset:0;width:100%;height:100%;animation:tl-descent var(--span) both}
+.tl-book-scene .tl-aura{position:absolute;inset:-19%;opacity:0;animation:tl-aura var(--span) both;
+  background:radial-gradient(ellipse,#fffbdf 4%,#fff7ceae 15%,#fff8d33d 36%,#7ac4af20 48%,transparent 68%)}
+.tl-book-scene .tl-rays{position:absolute;inset:-84% -32% 10%;transform-origin:50% 0;animation:tl-rays var(--span) both;
+  background:conic-gradient(from 144deg at 50% 0,transparent 0deg,#eac48425 13deg,transparent 16deg,#faebb948 21deg,#fffcdd80 24deg,transparent 27deg,#e7c78140 32deg,#fff9d6a8 36deg,#fff1ba70 39deg,transparent 42deg,#fffbe793 46deg,#f5d49528 54deg,transparent 60deg,#f5d99f2e 64deg,transparent 72deg);
+  mask-image:linear-gradient(transparent,#000 37%,#000 62%,transparent 96%)}
+.tl-book-scene .tl-rays:after{content:"";position:absolute;inset:14% 0 20%;
+  background:radial-gradient(ellipse closest-side at 50% 43%,#fffbe7ab,#fff8df30 64%,transparent)}
+body:not(.theme-light) #tlFeed~.tl-book-scene .tl-aura{filter:brightness(.72)}
+@keyframes tl-descent{
+  0%{transform:translate3d(0,-84%,0) scale(.52);opacity:0;animation-timing-function:cubic-bezier(.34,.36,.32,1)}
+  13%{opacity:1}
+  36%,100%{transform:translate3d(0,0,0) scale(1);opacity:1}
+}
+@keyframes tl-rays{
+  0%{opacity:0;transform:scaleX(.62)}
+  24%{opacity:.93}
+  55%{opacity:.74}
+  95%,100%{opacity:0;transform:scaleX(1.08)}
+}
+@keyframes tl-aura{
+  0%,8%{opacity:0;transform:translateY(-28%) scale(.62)}
+  48%{opacity:.88;transform:translateY(0) scale(.85)}
+  65%{opacity:.89}
+  88%,100%{opacity:0;transform:translateY(0) scale(1.14)}
+}
+@keyframes tl-seal{0%,81%{opacity:0}96%,100%{opacity:1}}
+@keyframes tl-heading{0%,28%{opacity:0}42%,100%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  html.tl-arrival:not(.paused) :is(.stage .art,#tlRail .tl-slide:first-child .tl-art,.stage .intro){opacity:0}
+  html.tl-arrival.tl-arriving:not(.paused) :is(.stage .art,#tlRail .tl-slide:first-child .tl-art){animation:tl-seal 2980ms both}
+  html.tl-arrival.tl-arriving:not(.paused) .stage .intro{animation:tl-heading 2980ms both}
+}
+@media(prefers-reduced-motion:reduce){.tl-book-scene{display:none}}
+html.paused .tl-book-scene,body.reduce-motion .tl-book-scene{display:none}

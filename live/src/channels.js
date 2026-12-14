@@ -56,7 +56,29 @@ function channelStatus(count,terms,offline){
   if(catalogState==='local')return 'تظهر قنواتك ومتابعاتك والبثوث العامة المتاحة.';
   return '';
 }
+// Search and filters always use the whole catalog. Mount the first screen
+// and a few more rows, then extend ahead of the user's scroll. The control
+// is also a keyboard/touch fallback on browsers without IntersectionObserver.
+const channelBatch=24;
+let channelLimit=channelBatch;
+const moreChannels=$('tlMoreChannels');
+function extendChannels(){
+  if(moreChannels.hidden||catalog.hidden||!catalog.getClientRects().length)return;
+  const focus=document.activeElement===moreChannels;
+  const before=list.childElementCount;
+  channelLimit+=channelBatch;
+  render();
+  if(focus)list.children[before]?.querySelector('button')?.focus({preventScroll:true});
+}
+moreChannels.onclick=extendChannels;
+if(typeof IntersectionObserver==='function'){
+  const onApproach=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)&&document.activeElement!==moreChannels)extendChannels();
+  },{root:catalog,rootMargin:'0px 0px 480px'});
+  onApproach.observe(moreChannels);
+}
 function renderChannels(terms,reset){
+  if(reset)channelLimit=channelBatch;
   const offline=!navigator.onLine||phase==='offline';
   const liveKnown=!offline&&auto.checked&&(phase==='ready'||phase==='empty');
   // Preserve live order and take ownership only from this device's vault.
@@ -64,6 +86,7 @@ function renderChannels(terms,reset){
   const live=new Map((liveKnown?publicRooms:[]).map(({id,title})=>[id,title]));
   const published=new Map(publishedChannels.map(({id,title})=>[id,title]));
   const mine=new Map(own.map(({id,title})=>[id,title]));
+  const listed=new Set(own.filter(r=>r.listed).map(r=>r.id));
   const ids=new Set([...live.keys(),...mine.keys(),...published.keys(),...followed.keys()]);
   const entries=[];
   let renamed=false;
@@ -74,17 +97,17 @@ function renderChannels(terms,reset){
     }
     if(channelFilter==='mine'&&!mine.has(id)||channelFilter==='following'&&!followed.has(id)||
       channelFilter==='onAir'&&!live.has(id))continue;
-    const room={id,title:mine.get(id)||publicTitle||followed.get(id),local:mine.has(id)};
+    const room={id,title:mine.get(id)||publicTitle||followed.get(id),local:mine.has(id),listed:listed.has(id)};
     if(matchesTitle(room,terms))entries.push(room);
   }
   if(renamed)saveFollowing();
-  const key=JSON.stringify([entries,[...live.keys()],[...published.keys()],[...followed],catalogState,phase,channelFilter,terms,auto.checked,scanning,offline]);
+  const key=JSON.stringify([channelLimit,entries,[...live.keys()],[...published.keys()],[...followed],catalogState,phase,channelFilter,terms,auto.checked,scanning,offline]);
   if(catalogKey===key&&!reset)return;
   catalogKey=key;
   if(reset)catalog.scrollTop=0;
   const focus=document.activeElement,focused=focus?.closest('.tl-channel')?.dataset.room;
   const action=focus?.dataset.action;
-  const frag=document.createDocumentFragment();
+
   const browse=$('tlBrowse'),status=$('tlChannelStatus');
   browse.hidden=offline||channelFilter==='mine'||(auto.checked&&scanning&&phase!=='error'&&catalogState!=='error');
   if(!browse.hidden){
@@ -95,8 +118,22 @@ function renderChannels(terms,reset){
   status.textContent=!auto.checked&&!browse.hidden?(terms.length&&!entries.length?hint+' ':'')+directoryNotice:hint;
   status.hidden=!status.textContent;
   status.parentElement.hidden=status.hidden&&browse.hidden;
-  for(const room of entries){
+  // Keep buttons and focus alive across directory heartbeats. Replace
+  // only rows whose contents or permissions changed, never the whole list.
+  moreChannels.hidden=entries.length<=channelLimit;
+  const oldRows=new Map(Array.from(list.children,n=>[n.dataset.room,n]));
+  let anchor=list.firstElementChild;
+  for(const room of entries.slice(0,channelLimit)){
     const onAir=live.has(room.id);
+    const stamp=JSON.stringify([room.title,room.local,room.listed,onAir,liveKnown,
+      published.has(room.id),followed.has(room.id),offline,publishing.has(room.id)]);
+    const prev=oldRows.get(room.id);
+    oldRows.delete(room.id);
+    if(prev&&prev.tlStamp===stamp){
+      if(prev!==anchor)list.insertBefore(prev,anchor);
+      anchor=prev.nextElementSibling;
+      continue;
+    }
     const card=el('article','tl-channel'),badge=el('span','tl-monogram');
     card.dataset.room=room.id;badge.setAttribute('aria-hidden','true');
     card.classList.toggle('tl-on-air',onAir);
@@ -122,9 +159,12 @@ function renderChannels(terms,reset){
     for(const control of card.querySelectorAll('button')){
       control.dataset.action=control.classList[0];
     }
-    frag.append(card);
+    card.tlStamp=stamp;
+    if(prev===anchor)anchor=prev.nextElementSibling;
+    prev?.remove();
+    list.insertBefore(card,anchor);
   }
-  list.replaceChildren(frag);
+  for(const obsolete of oldRows.values())obsolete.remove();
   if(focused){
     const card=Array.from(list.children).find(n=>n.dataset.room===focused);
     const equivalent=card&&Array.from(card.querySelectorAll('button')).find(b=>b.dataset.action===action&&!b.hidden);

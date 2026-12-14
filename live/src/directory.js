@@ -65,14 +65,15 @@ function readCatalog(force=false){
   });
 }
 function ownerListingButton(room){
-  const saved=own.find(item=>item.id===room.id);
-  const listed=!!saved?.listed;
+  const listed=room.listed;
   const b=button('tlListing',listed?'إخفاء القناة':'نشر القناة',listed?'close':'radio',async()=>{
     if(publishing.has(room.id))return;
     if(!navigator.onLine){message('اتصل بالإنترنت لتعديل ظهور القناة.');return}
     if(!listed&&!validChannel(room)){message('اكتب اسمًا بالحروف دون روابط أو أرقام دعوة.');return}
     if(!window.confirm(listed?'إخفاء «'+room.title+'» من دليل القنوات؟ قد يظل الاسم محفوظًا عند من تابعها.':
       'نشر اسم «'+room.title+'» ومعرّفها في الدليل العام حتى بعد انتهاء البث؟ يبقى دخول الحلقة بإذن المعلّم.'))return;
+    const card=b.closest('.tl-channel');
+    if(card)card.tlStamp='';
     b.disabled=true;b.textContent='جارٍ الحفظ…';
     try{
       await setListing(room,!listed);

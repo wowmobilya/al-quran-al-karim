@@ -245,6 +245,7 @@ function downloadCentre(translations,release){
     }finally{clearTimeout(timeout)}
   }
   language(read('language'));
+  if(!location.hash)openMushaf(true);
   refresh().catch(()=>{});
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(entries=>{

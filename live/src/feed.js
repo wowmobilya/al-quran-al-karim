@@ -11,6 +11,7 @@ function searchKey(text){
     .replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
 function matchesTitle(room,terms){
+  if(!terms.length)return true;
   const key=searchKey(room.title);
   return terms.every(term=>key.includes(term));
 }
@@ -72,12 +73,17 @@ function empty(){
   return ['لا توجد حلقات عامة الآن','يمكنك إنشاء حلقة أو الدخول بدعوة من المعلّم.','تحديث الحلقات','repeat',scan];
 }
 function current(){
-  let best=0,distance=Infinity;
-  for(let i=0;i<rail.children.length;i++){
-    const d=Math.abs(rail.children[i].offsetTop-rail.offsetTop-rail.scrollTop);
-    if(d<distance){distance=d;best=i}
+  // The snap rail's rows can differ in height with large text.
+  // Find the nearest start without reading every room on every scroll.
+  let low=0,high=rail.children.length-1;
+  if(high<=0)return 0;
+  const top=rail.offsetTop+rail.scrollTop;
+  while(low<high){
+    const mid=(low+high)>>1;
+    const boundary=(rail.children[mid].offsetTop+rail.children[mid+1].offsetTop)/2;
+    if(top<=boundary)high=mid;else low=mid+1;
   }
-  return best;
+  return low;
 }
 function go(i,instant=false){
   const item=rail.children[i];if(!item)return;
@@ -108,7 +114,10 @@ function render(reset=false){
     .filter(room=>matchesTitle(room,terms));
   const rows=rooms.length?rooms:[null];
   const next=JSON.stringify([activeTab,rooms,[...followed],phase,auto.checked,scanning,!rooms.length&&empty()[0]]);
-  if(next===signature&&!reset)return;
+  if(next===signature){
+    if(reset)go(0,true);
+    return;
+  }
   const prior=rail.children[current()]?.dataset.room,focused=rail.contains(document.activeElement);
   signature=next;
   const frag=document.createDocumentFragment();
@@ -186,18 +195,33 @@ function search(value,fromBack=false){
   if(!fromBack)syncFeedHistory();
   if(value)query.focus();else{query.value='';render(true);$('tlSearch').focus({preventScroll:true})}
 }
+let tabAnimation;
+function enterSection(node){
+  tabAnimation?.cancel();
+  if(reduced()||typeof node.animate!=='function')return;
+  // Animate the content only. Buttons keep their hit boxes while tapping.
+  tabAnimation=node.animate([{opacity:.72},{opacity:1}],{duration:155,easing:'ease-out'});
+}
+let selectedOnce=false;
 function select(tab,fromBack=false){
   const changed=tab!==activeTab;
+  if(selectedOnce&&!changed&&filter.hidden&&!fromBack){
+    // A repeat tap brings the list home without another network request.
+    if(tab==='channels')catalog.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});
+    else go(0);
+    return;
+  }
+  selectedOnce=true;
   rail.hidden=tab==='channels';catalog.hidden=!rail.hidden;
   $('tlChannels').setAttribute('aria-pressed',String(tab==='channels'));
-  if(changed)motion(rail.hidden?catalog:rail,9);
+  if(changed)enterSection(rail.hidden?catalog:rail);
   activeTab=tab;query.value='';filter.hidden=true;$('tlSearch').setAttribute('aria-expanded','false');
   if(!fromBack)syncFeedHistory();
   query.placeholder=tab==='channels'?'ابحث باسم القناة':tab==='saved'?'ابحث في حلقاتي':'ابحث باسم الحلقة';
   query.setAttribute('aria-label',query.placeholder);
   $('tlAll').setAttribute('aria-pressed',String(tab==='all'));$('tlSaved').setAttribute('aria-pressed',String(tab==='saved'));
   if(tab==='saved'){stopScan();publicRooms=[]}else if(!scanning)scan();else readCatalog();
-  render(true);refreshSaved();steps();
+  render();refreshSaved();steps();
 }
 $('tlChannels').onclick=()=>select('channels');
 $('tlAll').onclick=()=>select('all');$('tlSaved').onclick=()=>select('saved');
@@ -259,6 +283,7 @@ function openForm(host=false,id='',channel=false){
   roomName.placeholder=channel?'اسم قناتك مطلوب لحفظها على الجهاز':roomHint;
   stopScan();feed.hidden=true;pane.hidden=false;
   syncFeedHistory();
+  enterSection(pane);
   if(host&&id)openLesson.manage(id);else openLesson.invite(id,host);
   if(channel)roomName.focus();
   if(id&&!host){
@@ -274,6 +299,7 @@ function showFeed(){
   pane.hidden=true;feed.hidden=false;
   syncFeedHistory();
   // Browser Back already restored the previous tab, hash and search state.
+  enterSection(rail.hidden?catalog:rail);
   refreshSaved();scan();steps();
   (restoreButton?.isConnected?restoreButton:$('tlAll')).focus({preventScroll:true});
   document.dispatchEvent(new Event('quran:view'));
@@ -325,4 +351,7 @@ window.addEventListener('offline',()=>{stopScan();publicRooms=[];phase='offline'
 history.replaceState({screen:'feed',depth:0},'',baseURL);
 const invite=initialHash.match(/^#room=([a-f0-9]{32})$/i);
 if(invite||initialHash==='#host')openForm(!invite,invite?.[1]?.toLowerCase()||'');
-else select(initialHash==='#channels'?'channels':initialHash==='#saved'?'saved':'all');
+else{
+  select(initialHash==='#channels'?'channels':initialHash==='#saved'?'saved':'all');
+  if(!initialHash)openMushaf(false,bundled);
+}

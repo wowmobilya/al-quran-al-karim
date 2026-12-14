@@ -24,7 +24,7 @@ python -B live/prepare.py
 ```sh
 node live/build.cjs
 python -B live/build_android.py
-python -B live/prepare.py --package ../../outputs/Tilawa-Live-1.0.7.apk
+python -B live/prepare.py --package ../../outputs/Tilawa-Live-1.0.8.apk
 node live/build.cjs
 python -B -O live/prepare.py
 npm run lint

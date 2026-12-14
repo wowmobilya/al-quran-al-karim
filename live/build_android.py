@@ -110,7 +110,11 @@ def reader(text):
                     if (opening == null || view != web || token != pageToken || !pageReady ||
                             isFinishing() || isDestroyed()) return;
                     opening.removeCallbacks(reveal);
+                    boolean animateOpening = opening.animate;
                     reveal.run();
+                    view.evaluateJavascript(animateOpening
+                        ? "window.dispatchEvent(new Event('tilawa-visible'))"
+                        : "window.dispatchEvent(new Event('tilawa-still'))", null);
                 };
                 opening.postDelayed(show, 350);
                 try {
@@ -126,21 +130,17 @@ def reader(text):
                     // The short fallback above also covers a failing WebView provider.
                 }''')
 
-    # The reader's seven masks belong to its logo. Animate the live mark as one
-    # layer, retaining the same tiled backdrop, dark mode and reduced motion.
-    # BitmapFactory needs the source PNG, not the adaptive launcher's XML.
+    # The WebView owns the full opening and starts after its visual fence.
+    # Keep the quiet patterned background underneath on a cold launch.
+    # Reduced motion uses the static icon in both layers.
     text = once(text, 'context.getApplicationInfo().icon, options',
                 'getResources().getIdentifier("icon", "drawable", context.getPackageName()), options')
+    start = text.index('            float side = Math.min(Math.min(w*.46f,h*.33f),192*density);')
+    text = text[:start] + "            if (animate) return;\n" + text[start:]
     start = text.index('            logo.setAlpha(255);')
     end = text.index('            c.drawRoundRect(0,0,512,512,133,133,logo);', start)
-    text = once(text, 'c.drawRoundRect(0,0,512,512,133,133,logo);', 'c.drawRect(0,0,512,512,logo);')
-    text = text[:start] + '''            if (t < 1f) {
-                float zoom = .92f + .08f * phase(t);
-                c.scale(zoom, zoom, 256, 256);
-                postInvalidateOnAnimation();
-            }
-''' + text[end:]
-    return once(text, ' / 1100f', ' / 420f')
+    text = text[:start] + text[end:]
+    return once(text, 'c.drawRoundRect(0,0,512,512,133,133,logo);', 'c.drawRect(0,0,512,512,logo);')
 
 
 def build(args):

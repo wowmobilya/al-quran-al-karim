@@ -23,7 +23,7 @@ ${symbols}${read('src/view.html')}
 ${between(read('src/core.js'),'const siteRoot=','async function sha(')}
 ${between(feed,'const directoryNotice=','function discover(')}
 const auto=$('tlAuto'),query=$('tlQuery'),classroomKeys={clean:t=>t.trim()};
-const data=${JSON.stringify(scenario)},own=data.mine;
+const data=${JSON.stringify(scenario)},own=data.mine,publishing=new Set();
 let phase='',publicRooms=[],publishedChannels=[],scanning=false,catalogState='local';
 function openForm(host,id){window.opened={host,id}}
 function ownerListingButton(room){return button('tlListing','نشر في الدليل','radio',()=>{window.listing=room.id})}
@@ -33,6 +33,12 @@ function discover(){
 }
 function render(reset){renderChannels(searchKey(query.value).split(' ').filter(Boolean),reset)}
 ${read('src/channels.js')}
+window.catalogLoad=()=>{
+  auto.checked=true;
+  publishedChannels=Array.from({length:1000},(_,i)=>({id:'d18f0'+String(i+11).padStart(27,'0'),title:'قناة المراجعة رقم '+(i+11)}));
+  render(true);
+};
+window.restoreLive=discover;
 window.dropLive=()=>{publicRooms=[];phase='empty';render()};
 window.rename=()=>{publishedChannels[2].title='قناة النور';render()};
 $('tlRail').hidden=true;catalog.hidden=false;
@@ -53,6 +59,13 @@ async function test(engine,width,height){
       Array.from(document.querySelectorAll('#tlCatalog button')).filter(n=>n.offsetWidth).every(n=>n.offsetHeight>=44&&n.scrollWidth<=n.clientWidth+1)));
     assert.deepEqual(errors,[]);assert.deepEqual(await keys(),[1,2]);
     await fit();await p.tap('#tlBrowse');await fit();
+    // Air status changed on first discovery. Subsequent status refreshes
+    // must leave unrelated controls in place.
+    const savedButton=await card(4).locator('.tl-follow').elementHandle();
+    await p.evaluate(()=>window.dropLive());
+    assert.equal(await savedButton.evaluate(n=>n.isConnected),true);
+    await p.evaluate(()=>window.restoreLive());
+
     assert.deepEqual(await keys(),[3,2,1,4]);
     if(process.env.TILAWA_SCREEN)await p.screenshot({path:path.join(process.env.TILAWA_SCREEN,'channels-'+width+'.png')});
     assert.equal(await card(1).locator('.tl-share,.tl-follow,.tl-air').count(),0);
@@ -75,6 +88,21 @@ async function test(engine,width,height){
     await p.reload();assert.deepEqual(await keys(),[1,2,4]);
     await card(4).locator('.tl-follow').tap();assert.deepEqual(await stored(),[]);
     assert.deepEqual(await keys(),[1,2]);assert.deepEqual(errors,[]);
+    await p.evaluate(()=>window.catalogLoad());
+    assert.equal(await p.locator('#tlList .tl-channel').count(),24);
+    await p.evaluate(()=>{const e=document.getElementById('tlCatalog');e.scrollTop=e.scrollHeight});
+    await p.waitForFunction(()=>document.getElementById('tlList').childElementCount===48);
+    await p.tap('#tlSearch');await p.fill('#tlQuery','١٠١٠');
+    assert.deepEqual(await keys(),[0]);
+    assert.equal(await card(1010).locator('h2').innerText(),'قناة المراجعة رقم 1010');
+    assert(await p.isHidden('#tlMoreChannels'));
+    await p.fill('#tlQuery','');
+    assert.equal(await p.locator('#tlList .tl-channel').count(),24);
+    await p.focus('#tlMoreChannels');await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>document.getElementById('tlList').childElementCount>=48);
+    assert.equal(await p.evaluate(()=>document.activeElement.closest('.tl-channel')?.dataset.room),id(33));
+    assert.deepEqual(errors,[]);
+    console.log('PASS',engine.name(),width,'1,000-channel incremental scroll / keyboard / Arabic search');
     console.log('PASS',engine.name(),width,'owner / off-air / opt-in / no duplicates / following / search');
   }finally{await b.close()}
 }

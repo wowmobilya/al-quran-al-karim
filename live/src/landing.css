@@ -160,7 +160,6 @@ dialog h3,dialog p{margin-top:16px}
 @keyframes wowVeil{0%{opacity:0}to{opacity:1}}
 @keyframes welcomeWave{0%,36%{opacity:.06}94%,to{opacity:.7}}
 @keyframes greetSpark{0%,62%{opacity:0;transform:scale(.64)}83%{opacity:1;transform:scale(1.15)}to{opacity:1;transform:none}}
-@keyframes enterArtwork{0%{opacity:0}13%,to{opacity:1}}
 @keyframes welcomeIcons{0%,32%{opacity:.18;transform:translateY(5px) scale(.93)}96%,to{opacity:1;transform:none}}
 /* Keep the clickable area still when its artwork moves. */
 .mascot,.mascot:hover{width:100%;height:100%;padding:0;box-shadow:none!important;background:none!important;border-radius:50%}
@@ -227,8 +226,6 @@ output:not(:empty){display:block;text-align:center;background:var(--faint);color
   html:not(.paused) :is(.title,.menu button.seen,.scan.seen,article.seen,[role=tabpanel]){animation:appear .3s ease-out}
   html:not(.paused) .intro p>*{display:inline-block;animation:wordIn .42s ease-out backwards}
   html:not(.paused) .intro p strong{animation-delay:.07s}
-  html:not(.paused) .mascot{animation:enterArtwork .8s ease-out}
-  html:not(.paused) .mascot img{animation:unfold .86s cubic-bezier(.18,.75,.26,1) backwards,bob 5.8s .9s ease-in-out infinite}
   html:not(.paused) .art i{animation:welcomeIcons .9s ease-out backwards,bob 4.2s 1s ease-in-out infinite}
   html:not(.paused) .art i:nth-of-type(2){animation-delay:0s,2s}
   html:not(.paused) .art i svg{animation:appear .38s ease-out}
@@ -242,6 +239,5 @@ output:not(:empty){display:block;text-align:center;background:var(--faint);color
   html:not(.paused) :is(details[open],.language-list,#features,#help ol)>:not(summary){animation:detailIn .24s ease-out}
   html:not(.paused) #about details strong{background-image:linear-gradient(110deg,transparent 38%,#76cfc0 50%,transparent 62%),linear-gradient(var(--brand),var(--brand));background-size:260% 100%,100% 100%;background-clip:text;color:transparent;animation:nameGlint 5s linear infinite}
 }
-@keyframes unfold{from{opacity:.12;transform:perspective(650px) rotateX(22deg) scale(.78)}72%{transform:perspective(650px) rotateX(0deg) scale(1.025)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#motion{display:none}}
 @media(forced-colors:active){#about details strong{color:CanvasText!important}.current i{outline:1px solid}}

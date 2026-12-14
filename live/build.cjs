@@ -16,7 +16,7 @@ for(const tag of tags){
 }
 const toc=range(7851,7923);
 const fonts=[range(547,547).match(/@font-face\s*{[^}]+}/)[0],range(2731,2732)].join('\n');
-const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/catalog.css'),read('src/mushaf.css'),read('src/practice-tools.css'),read('src/gallery.css'),read('src/paper.css'),read('src/display.css'),read('src/rewards.css'),read('src/expressions.css'),read('src/seats.css')].join('\n')
+const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/catalog.css'),read('src/mushaf.css'),read('src/practice-tools.css'),read('src/gallery.css'),read('src/paper.css'),read('src/display.css'),read('src/rewards.css'),read('src/expressions.css'),read('src/updates.css'),read('src/seats.css'),read('src/opening.css')].join('\n')
   .replace('.ls-quiet .ls-upper[data-seats] :is(.ls-rail,.ls-peers),','.ls-quiet .ls-upper[data-seats] .ls-rail,')
   .replace('aspect-ratio:1;\n  background-image:url("./interiors.webp");background-repeat:no-repeat;background-size:300% 300%',
     'aspect-ratio:16/9;\n  background-image:url("./room-previews.webp");background-repeat:no-repeat;background-size:400% 200%')
@@ -80,7 +80,7 @@ const models=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','
 const modelHashes=Object.fromEntries(models.map(n=>[n,digest(fs.readFileSync(path.join(__dirname,'../asr',n)))]));
 const modelSizes=Object.fromEntries(models.map(n=>[n,fs.statSync(path.join(__dirname,'../asr',n)).size]));
 live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'k.append(createEmblem(true));');
-live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','اكتب اسمًا لحفظ قناتك على هذا الجهاز. تبقى خاصة حتى تفعّل الظهور العام أثناء البث. مسح بيانات التطبيق يفقدك إدارتها.');
+live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','اكتب اسمًا لحفظ قناتك على هذا الجهاز. تبقى خاصة حتى تختار نشر القناة من «قنواتي». مسح بيانات التطبيق يفقدك إدارتها.');
 live=live.replace('"Tariq-"+e.date','"Tilawa-"+e.date');
 live=require('./src/tracking.cjs')(live,read('src/cursor.js'));
 live=require('./src/display.cjs')(live);
@@ -105,7 +105,7 @@ const js=[
   'const modelSizes='+JSON.stringify(modelSizes)+';',
   'const checks='+JSON.stringify(hashes)+';',
   range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
-  range(18593,18625),read('src/core.js'),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,updates,read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
+  range(18593,18625),read('src/core.js'),read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,require('./src/updates.cjs')(updates),read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
   'decorateControls();',
   read('src/pack.js'),require('./src/offline.cjs').script,
   '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
