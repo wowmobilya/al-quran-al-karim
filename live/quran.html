@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5AEK7lURQE18W5crx0rFykwe0AKxSwInyq8sSn8sBYg='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Rnq+iKyQkbZiCdoMbdn9P7lY3lYTsxm7c91kVkrurdg='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -2098,7 +2098,7 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 #tlRail:focus-visible{outline:2px dashed var(--td-ring);outline-offset:-2px}
 .tl-slide{height:100%;min-height:fit-content;position:relative;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:16px max(22px,env(safe-area-inset-left));gap:clamp(12px,2.65vh,30px)}
 .tl-art{position:relative;display:grid;place-items:center;width:min(76vw,40vh,372px);aspect-ratio:1;flex-shrink:0}
-.tl-art img{display:block;position:relative;width:81%;height:auto;filter:drop-shadow(0 12px 10px #074e4822);animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
+.tl-art img{display:block;position:relative;width:87%;height:auto;filter:drop-shadow(0 12px 10px #074e4822);animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
 .tl-art:before,.tl-art:after{content:"";position:absolute;border-radius:50%;inset:2%;border:1px solid var(--tl-pulse);opacity:.22;box-shadow:0 0 0 10px #47c1ac30,inset 0 0 0 28px #ffffff5e}
 .tl-art:after{inset:-4%;border:2px dashed var(--tl-pulse);opacity:.13;box-shadow:none;animation:tl-spin 100s linear infinite}
 .tl-art i{position:absolute;width:11px;height:11px;background:#4eb8a9;border-radius:100%;top:12%;right:18%}
@@ -2203,7 +2203,6 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 @keyframes tl-wave{0%{transform:scaleY(.4)}65%{transform:scaleY(1)}100%{transform:scaleY(.66)}}
 @keyframes tl-icon{0%{transform:scale(.8)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
 .tl-caption{animation:tl-in .36s cubic-bezier(.12,.75,.2,1)}
-.tl-art img{width:87%}
 .tl-art i{animation:tl-orbit 4s ease-in-out alternate infinite}
 .tl-art i:last-of-type{animation-delay:-2s}
 @keyframes tl-orbit{to{transform:translate(-11px,-7px);opacity:.58}}
@@ -2211,7 +2210,7 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 #tlFeed .icon,#livePane .live-nav .icon,#livePane .live-input .icon{stroke-width:1.65}
 #updateDialog .up-card img{background:transparent;border-radius:0}
 #livePane .live-imprint{display:grid;place-items:center}
-#livePane .live-imprint img{width:95%;max-width:340px;object-fit:contain;animation:tl-lift .48s ease-out}
+#livePane .live-imprint img{width:95%;height:auto;max-width:340px;aspect-ratio:1;object-fit:contain;animation:tl-lift .48s ease-out}
 #tlSettings input[type=checkbox]{flex:none}
 #tlExit h2{line-height:1.8}
 @media(min-width:651px){
@@ -2250,23 +2249,11 @@ body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73c
 .tl-selects select{min-width:0;width:100%;min-height:46px;font-size:16px;background:var(--td-faint)}
 #tlPassage{font:normal clamp(27px,7.5vw,34px)/2.15 var(--quran);text-align:center;max-height:39vh;overflow-y:auto;padding:12px 10px;background:var(--td-faint);border-radius:20px}
 .tl-lit{background:var(--td-soft);color:var(--td-accent);border-radius:9px;box-shadow:0 0 0 2px var(--td-ring)}
-.tl-emblem{position:relative;container-type:inline-size}
-.tl-emblem .tl-calligraphy{position:absolute;inset:6.5%;pointer-events:none;color:#064841;direction:rtl;animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
-.tl-calligraphy span{position:absolute;top:51.5%;transform:translateY(-50%);font:normal 6.64cqw/1.63 "Quran Uthmani",serif;white-space:pre;text-align:center;width:31%;color:#04534d}
-.tl-right-page{right:18.8%}
-.tl-left-page{left:18.7%}
-#livePane .tl-seal{width:min(100%,340px);aspect-ratio:1;display:grid;place-items:center}
-#livePane .live-imprint .tl-seal img{width:100%;height:auto;animation:tl-lift .56s cubic-bezier(.14,.8,.3,1)}
-#livePane .live-imprint .tl-calligraphy{inset:0}
-#livePane .live-imprint .tl-calligraphy span{font-size:7.63cqw}
-@container(max-width:168px){.tl-emblem .tl-calligraphy{display:none}}
-@media(prefers-reduced-motion:reduce){.tl-calligraphy{animation:none!important}}
 
 .tl-listening #tlCheckStatus:empty:before{content:'الاستماع مفعّل · ابدأ التلاوة';color:var(--td-accent);font-weight:600}
 .tl-listening #tlCheckStart{background:var(--td-danger-soft);color:var(--td-danger);box-shadow:none}
 #tlCatalog{scrollbar-gutter:stable both-edges}
 .tl-slide .tl-art,.tl-caption,.tl-channel{animation-fill-mode:backwards}
-@supports not (font-size:1cqw){.tl-calligraphy{display:none}}
 
 </style></head><body class="reference-interface theme-light" data-view="live">
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2608,11 +2595,13 @@ const openIdentifier=(()=>{
 
 const openingVerse=parts(Q[95].ayahs[0],96,1).filter(p=>p.word&&p.ayah===1).map(p=>p.text);
 if(openingVerse.length!==5||normalize(openingVerse.join(' '))!==normalize('اقرأ باسم ربك الذي خلق'))throw Error('Verse integrity');
-function decorateEmblem(box){
-  box.classList.add('tl-emblem');
-  const layer=el('div','tl-calligraphy');
-  layer.append(el('span','tl-right-page',openingVerse[0]+'\n'+openingVerse.slice(1,3).join(' ')),el('span','tl-left-page',openingVerse.slice(3).join('\n')));
-  layer.setAttribute('aria-hidden','true');box.append(layer);
+// The artwork contains the typeset verse. Expose the same wording to screen readers once.
+function createEmblem(decorative=false){
+  const img=el('img');
+  img.src='./icon-512.png';
+  img.width=img.height=512;
+  img.alt=decorative?'':'مصحف مفتوح، سورة العلق، الآية الأولى. '+openingVerse.join(' ');
+  return img;
 }
 
 // Live classroom bundle. Keep original sources and maps outside the published app.
@@ -8686,7 +8675,7 @@ if(typeof i?.block==="function"&&roomLabel.textContent){
     dt=0;
     if(ht.active())ht.stop();
   }
-if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){resetVoice(true);stopExample();It();Ee.reset();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){resetVoice(true);stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,voice:voiceAction,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}showFeed()})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>settings.showModal())),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");const logo=$("referenceSplashLogo").cloneNode();logo.removeAttribute("id");logo.src="./icon-512.png";const seal=el("div","tl-seal");seal.append(logo);decorateEmblem(seal);k.append(seal);const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم وستة طلاب · دون حساب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
+if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){resetVoice(true);stopExample();It();Ee.reset();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){resetVoice(true);stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,voice:voiceAction,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}showFeed()})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>settings.showModal())),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");k.append(createEmblem(true));const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم وستة طلاب · دون حساب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
 const M=L(s,"اسمك في الحلقة","people"),q=L(l,"دعوة المعلّم","share");const R=el("span","live-ready","دعوة جاهزة");R.prepend(icon("check"));R.hidden=true;const j=titled(button("live-remove",null,"close",(()=>{l.value="";N();l.focus()})),"مسح الدعوة");j.hidden=true;const I=q.lastChild;const z=button("live-paste","لصق",null,(async()=>{const e=p;try{const t=await navigator.clipboard.readText();if(e!==p||h||m||A.getState().view!=="live")return;if(!E(t)&&!parseShort(t)){i.textContent="الحافظة لا تحتوي على دعوة صالحة.";return}l.value=E(t)||parseShort(t);N()}catch{if(e===p){i.textContent="الصق الدعوة مباشرة في الحقل.";l.focus()}}}));if(navigator.clipboard?.readText)q.lastChild.append(z);I.append(R,j);function N(){if(h)return;i.textContent="";l.removeAttribute("aria-invalid");const e=!!E(l.value);if(!e&&parseShort(l.value))i.textContent="رمز قصير · سيظهر اسمك للمعلّم عند طلب الدخول.";q.querySelectorAll(".invite-card,.invite-show").forEach(item=>item.remove());if(e)q.append(showInviteKey(siteRoot+"quran.html#room="+E(l.value),q));q.classList.toggle("ready",e);R.hidden=j.hidden=!e;z.hidden=e;l.tabIndex=e?-1:0;if(e)l.blur()}l.addEventListener("input",N);l.addEventListener("focus",(()=>{if(E(l.value))j.focus()}));const P=button("primary-button","إنشاء حلقة خاصة","radio",(()=>_(true)));const D=button("primary-button","دخول الحلقة","left",(()=>_(false)));const O=button("secondary-button","إلغاء الاتصال","close",(()=>Z("")));P.id="lessonStart";D.id="lessonJoin";O.id="lessonCancel";O.hidden=true;const B=el("p","live-guidance");const Q=el("details","live-privacy");Q.append(el("summary","","خصوصية الحلقة"),el("p","","شارك الدعوة مع من تثق به فقط. يظهر اسمك ورسائلك للجميع. يستخدم الاتصال PeerJS وWebRTC وقد يظهر عنوان شبكتك للمشاركين. عند البث يسمعك الحضور ويرون الفيديو إن اخترته، ويمكن للمعلّم مطابقة تلاوتك بالآيات على جهازه. يمكن للقارئ تسجيل بثّه الشخصي فقط بالضغط مرتين. تُحفَظ المقاطع مشفّرة محليًا، وملفات التنزيل العادية غير مشفّرة. قد يسجل الآخرون عبر أدوات خارجية."));const U=el("div","live-actions");U.append(D,P,O);Q.append(el("p","","للحلقات المحفوظة، يحتفظ هذا الجهاز بمفتاح خاص لكل حلقة. يستطيع المعلّم حظر مفتاح جهازك حتى لو غيّرت اسمك. قد يتيح مسح البيانات أو تغيير الجهاز العودة. استخدم الإصدار 1.0.18 أو أحدث."));Q.firstChild.prepend(icon("info"));Q.firstChild.append(icon("left"));s.enterKeyHint="next";l.enterKeyHint="go";
   const portraitPicker=el("div","join-pick"),portraitFile=el("input");
   let joinPhoto="",photoRev=0;
@@ -8764,12 +8753,12 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.1",
-  "build": 2,
+  "version": "1.0.2",
+  "build": 3,
   "notes": [
-    "هوية بتروليّة هادئة وخط عثماني أوضح في الشعار الكبير.",
-    "تصفّح البثوث بالسحب وتابع القنوات العامة أو ادخل بدعوة.",
-    "جرّب التسميع على جهازك قبل البث. قد يخطئ التتبّع عند تداخل الأصوات."
+    "شعار جديد يجمع المحراب والمصحف وموجة التلاوة، مع الآية الأولى من سورة العلق في الواجهة.",
+    "البثوث والقنوات المتابَعة والدخول بالدعوة دون حساب.",
+    "تجربة للتسميع قبل البث تعمل على جهازك. قد يتأخر التتبّع أو يخطئ عند تداخل الأصوات."
   ]
 }
 ;
@@ -9251,8 +9240,7 @@ function render(reset=false){
   const frag=document.createDocumentFragment();
   for(const room of rows){
     const slide=el('article','tl-slide'),art=el('div','tl-art'),caption=el('div','tl-caption');
-    const img=el('img');img.src='./icon-512.png';img.width=img.height=512;img.alt='';
-    art.setAttribute('aria-hidden','true');art.append(img,el('i'),el('i'));decorateEmblem(art);
+    art.append(createEmblem(!!room),el('i'),el('i'));
     if(room){
       slide.dataset.room=room.id;
       const type=room.local?el('span','tl-type','محفوظة على هذا الجهاز'):liveLabel('حلقة عامة · مباشر');

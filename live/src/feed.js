@@ -94,8 +94,7 @@ function render(reset=false){
   const frag=document.createDocumentFragment();
   for(const room of rows){
     const slide=el('article','tl-slide'),art=el('div','tl-art'),caption=el('div','tl-caption');
-    const img=el('img');img.src='./icon-512.png';img.width=img.height=512;img.alt='';
-    art.setAttribute('aria-hidden','true');art.append(img,el('i'),el('i'));decorateEmblem(art);
+    art.append(createEmblem(!!room),el('i'),el('i'));
     if(room){
       slide.dataset.room=room.id;
       const type=room.local?el('span','tl-type','محفوظة على هذا الجهاز'):liveLabel('حلقة عامة · مباشر');

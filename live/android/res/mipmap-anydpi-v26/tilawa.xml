@@ -6,6 +6,6 @@
         </shape>
     </background>
     <foreground>
-        <inset android:drawable="@drawable/icon" android:inset="19%"/>
+        <inset android:drawable="@drawable/icon" android:inset="24%"/>
     </foreground>
 </adaptive-icon>

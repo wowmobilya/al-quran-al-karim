@@ -45,7 +45,7 @@ const updates=(range(24963,24967)+'\nconst current='+read('src/release.json')+';
  .replace("    A.audio.addEventListener('pause',checkSoon);",'');
 const models=['cam.onnx','split.onnx','recognize.js','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','model.int8.onnx'];
 const modelHashes=Object.fromEntries(models.map(n=>[n,digest(fs.readFileSync(path.join(__dirname,'../asr',n)))]));
-live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'const logo=$("referenceSplashLogo").cloneNode();logo.removeAttribute("id");logo.src="./icon-512.png";const seal=el("div","tl-seal");seal.append(logo);decorateEmblem(seal);k.append(seal);');
+live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'k.append(createEmblem(true));');
 live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','اكتب اسمًا لحفظ قناتك على هذا الجهاز. تبقى خاصة حتى تفعّل الظهور العام أثناء البث. مسح بيانات التطبيق يفقدك إدارتها.');
 live=live.replace('"Tariq-"+e.date','"Tilawa-"+e.date');
 live=require('./src/tracking.cjs')(live,read('src/cursor.js'));

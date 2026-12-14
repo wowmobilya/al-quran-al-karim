@@ -84,9 +84,11 @@ const openIdentifier=(()=>{
 
 const openingVerse=parts(Q[95].ayahs[0],96,1).filter(p=>p.word&&p.ayah===1).map(p=>p.text);
 if(openingVerse.length!==5||normalize(openingVerse.join(' '))!==normalize('اقرأ باسم ربك الذي خلق'))throw Error('Verse integrity');
-function decorateEmblem(box){
-  box.classList.add('tl-emblem');
-  const layer=el('div','tl-calligraphy');
-  layer.append(el('span','tl-right-page',openingVerse[0]+'\n'+openingVerse.slice(1,3).join(' ')),el('span','tl-left-page',openingVerse.slice(3).join('\n')));
-  layer.setAttribute('aria-hidden','true');box.append(layer);
+// The artwork contains the typeset verse. Expose the same wording to screen readers once.
+function createEmblem(decorative=false){
+  const img=el('img');
+  img.src='./icon-512.png';
+  img.width=img.height=512;
+  img.alt=decorative?'':'مصحف مفتوح، سورة العلق، الآية الأولى. '+openingVerse.join(' ');
+  return img;
 }
