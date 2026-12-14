@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iOjoKHfjlVJmwxUmkFrVNCb80mK6RJpW6V4bLO+7a5U='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BDLy+CmYRoNC5qTk0mOjHxxNnKkHVKNKD3j74qJKqjY='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -10974,11 +10974,11 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.11",
-  "build": 12,
+  "version": "1.0.12",
+  "build": 13,
   "notes": [
     "أنشئ قناة عامة وانشرها مباشرة على خادم مارك مع صورة اختيارية، أو ابدأ البث في الخطوة نفسها.",
-    "حرّك الصورة بإصبعك وقرّبها بإصبعين قبل اعتمادها. غيّرها أو احذفها من إدارة القناة.",
+    "تحسين السحب والتقريب بإصبعين واستجابة أزرار التوسيط والاعتماد والإلغاء بعد السحب السريع للصورة.",
     "اختر صورة للقاء وقرّر من يراها. يمكنك حفظ صورتك المصغّرة على مارك واسترجاعها أو حذفها.",
     "تظهر القنوات العامة عند فتح الدليل. أرسل طلب انضمام حتى لو لم يبدأ البث بعد."
   ]
@@ -11341,6 +11341,12 @@ async function cropPortrait(file,maxSize=384,maxBytes=32000){
       const box=view.getBoundingClientRect();
       return {x:(e.clientX-box.left)/box.width-.5,y:(e.clientY-box.top)/box.height-.5};
     };
+    // Pointer events own this small editing surface. Cancel native touch
+    // scrolling here so a fling cannot consume the first subsequent tap
+    // on Apply, Reset or Cancel in Android WebView.
+    for(const type of ['touchstart','touchmove']){
+      view.addEventListener(type,event=>{if(event.cancelable)event.preventDefault()},{passive:false});
+    }
     view.onpointerdown=e=>{
       if(contacts.size>=2||e.button!==0)return;
       view.setPointerCapture(e.pointerId);contacts.set(e.pointerId,point(e));

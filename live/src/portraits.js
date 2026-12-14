@@ -54,6 +54,12 @@ async function cropPortrait(file,maxSize=384,maxBytes=32000){
       const box=view.getBoundingClientRect();
       return {x:(e.clientX-box.left)/box.width-.5,y:(e.clientY-box.top)/box.height-.5};
     };
+    // Pointer events own this small editing surface. Cancel native touch
+    // scrolling here so a fling cannot consume the first subsequent tap
+    // on Apply, Reset or Cancel in Android WebView.
+    for(const type of ['touchstart','touchmove']){
+      view.addEventListener(type,event=>{if(event.cancelable)event.preventDefault()},{passive:false});
+    }
     view.onpointerdown=e=>{
       if(contacts.size>=2||e.button!==0)return;
       view.setPointerCapture(e.pointerId);contacts.set(e.pointerId,point(e));

@@ -105,6 +105,25 @@ async function checkCrop(p,image){
   assert.equal(await p.inputValue('#tlCropZoom'),'1');
   assert(await center(view)<0);
   const {x,y,width,height}=await view.boundingBox();
+  if(engine==='chromium'){
+    // Synthetic pointer events cannot reproduce native fling suppression.
+    const cdp=await p.context().newCDPSession(p);
+    const dispatch=(type,...offsets)=>cdp.send('Input.dispatchTouchEvent',{
+      type,touchPoints:offsets.map((offset,i)=>({id:i+1,x:x+width*(.5+offset),y:y+height/2}))
+    });
+    try{
+      await dispatch('touchStart',-.10,.10);
+      for(let i=1;i<=9;i++)await dispatch('touchMove',-.10-i*.02,.10+i*.02);
+      await dispatch('touchEnd');
+      await p.waitForFunction(()=>Number(document.getElementById('tlCropZoom').value)>2);
+      await dispatch('touchStart',-.26);
+      for(let i=1;i<=10;i++)await dispatch('touchMove',-.26+i*.055);
+      await dispatch('touchEnd');
+      await p.tap('#tlCropReset');
+      await p.waitForFunction(()=>document.getElementById('tlCropZoom').value==='1',null,{timeout:1800});
+      assert(await center(view)<0,'one tap after a fast drag must reset the crop');
+    }finally{await cdp.detach()}
+  }
   await p.mouse.move(x+width*.5,y+height*.5);await p.mouse.down();
   await p.mouse.move(x+width*.78,y+height*.5,{steps:6});await p.mouse.up();
   assert(await center(view)>0,'drag moves red pixels into the crop');
