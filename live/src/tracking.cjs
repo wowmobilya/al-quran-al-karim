@@ -45,6 +45,21 @@ function forgetCut(){otherCut?.fill(0);otherCut=null}`);
       }
       if(n.retry){P(false,"failed");`);
   edit('if(n.liveEnrolled){','if(n.liveEnrolled){forgetCut();');
+  // A separation boundary may cut through a syllable. On ambiguity only,
+  // replay one slightly earlier cut of the existing local ring through
+  // exactly the same speaker checks. Never retry a different speaker.
+  edit('let armed=false,guard=0,','let replayAllowed=true;let armed=false,guard=0,');
+  edit('if(n.liveEnrolled){forgetCut();','if(n.liveEnrolled){replayAllowed=true;forgetCut();');
+  edit('if(phase!=="active"||n.speaker!=="match"){',`if(phase==="active"&&k===b&&n.speaker==="unclear"&&replayAllowed&&L+56320<=A){
+        replayAllowed=false;
+        probe=null;
+        const end=A-L-5120,liveWindow=S.slice(end-51200,end);
+        L+=5120;
+        s.postMessage({liveWindow,step:0,position:b},[liveWindow.buffer]);
+        return;
+      }
+      if(n.speaker==="match")replayAllowed=true;
+      if(phase!=="active"||n.speaker!=="match"){`);
   // Limit CTC context and avoid running a second inference concurrently. Keep
   // the full six-second speaker enrollment window unchanged.
   edit('Math.max(T,A+1920));o.set(S.subarray(0,A))','Math.max(T,Math.min(A,65536)+1920));o.set(S.subarray(Math.max(0,A-65536),A))');

@@ -52,10 +52,15 @@
   </div>
 </dialog>
 <dialog id="tlCheck" aria-labelledby="tlCheckLabel">
-  <div class="dialog-header"><h2 id="tlCheckLabel">تجربة قبل البث</h2><button id="tlCheckClose" aria-label="إغلاق التجربة"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="dialog-header"><h2 id="tlCheckLabel">التسميع</h2><button id="tlMode" aria-label="عرض صفحة المصحف" aria-pressed="false"><svg class="icon"><use href="#i-book"/></svg><span>المصحف</span></button><button id="tlCheckClose" aria-label="إغلاق التجربة"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="dialog-body">
     <div class="tl-selects"><select id="tlCheckSurah" aria-label="السورة"></select><select id="tlCheckAyah" aria-label="الآية"></select></div>
     <div id="tlPassage" lang="ar" dir="rtl"></div>
+    <div id="tlPager" hidden>
+      <button id="tlPagePrev" aria-label="الصفحة السابقة"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+      <select id="tlSheet" aria-label="صفحة المصحف"></select>
+      <button id="tlPageNext" aria-label="الصفحة التالية"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+    </div>
     <p id="tlCheckStatus" role="status"></p>
     <button id="tlCheckStart" class="tl-action">تشغيل الميكروفون للتجربة</button>
   </div>

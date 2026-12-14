@@ -1,0 +1,31 @@
+#tlCheck .dialog-header{gap:8px;padding:12px 16px}
+#tlCheckLabel{margin-inline-end:auto}
+#tlMode{font-weight:600;font-size:13px;min-width:44px;padding:5px 12px;border-radius:16px;color:var(--td-accent)}
+#tlMode .icon{width:18px}
+#tlCheck.tl-full{width:min(640px,97vw);max-width:97vw;height:95vh;height:95dvh;max-height:95vh;max-height:95dvh}
+#tlCheck.tl-full[open]{display:flex;flex-direction:column}
+#tlCheck.tl-full .dialog-body{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto auto;gap:5px;padding:0 12px 10px}
+#tlCheck.tl-full #tlPassage{max-height:none;width:100%;overflow-x:hidden;overscroll-behavior:contain;text-align:center;direction:rtl;container-type:size;padding:8px 9px;border:1px solid var(--td-line);background:var(--td-faint);border-radius:15px;scrollbar-width:thin}
+#tlCheck.tl-full #tlCheckStatus{font-size:12px;line-height:1.6;min-height:20px}
+#tlCheck.tl-full #tlCheckStart{min-height:44px;margin:0 auto}
+#tlPager{display:flex;justify-content:center;align-items:center;gap:14px}
+#tlPager button{color:var(--td-accent);background:var(--td-soft);border-radius:50%;width:44px;height:44px}
+#tlPager button:disabled{opacity:.36;cursor:default}
+#tlSheet{background:transparent;color:var(--td-ink);padding:4px;border-radius:12px;min-height:44px;font-size:13px;border:0}
+#tlPassage .tl-row,#tlPassage .tl-bismillah{font:normal clamp(17px,min(5.8cqw,3.24cqh),30px)/2 var(--quran);text-align:center;direction:rtl}
+#tlPassage .tl-row{display:flex;justify-content:flex-start}
+#tlPassage .tl-run{display:flex;width:max-content;min-width:100%;flex-shrink:0;gap:.17em;justify-content:space-between;align-items:center;white-space:nowrap;transform-origin:right center}
+#tlPassage .tl-centred .tl-run{justify-content:center;gap:.29em}
+#tlCheck.tl-full #tlPassage .tl-word{white-space:nowrap;flex:none;min-width:0;min-height:0;padding:0 .045em;line-height:2;border-radius:.3em}
+#tlPassage .tl-heading{font:700 clamp(14px,3cqw,18px)/1.98 var(--ui);color:var(--td-accent);background:var(--td-soft);display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:12px;margin:2px auto}
+#tlPassage .tl-heading:before,#tlPassage .tl-heading:after{content:"";flex:1;height:1px;background:currentColor;opacity:.26}
+#tlPassage .tl-verse-end{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.9em;height:1.9em;font:500 .61em/1 var(--ui);border:1px solid var(--td-accent);color:var(--td-accent);border-radius:50%;box-shadow:0 0 0 2px var(--td-soft);margin:0 .16em}
+@media(max-height:520px){#tlCheck.tl-full{overflow-y:auto}#tlCheck.tl-full .dialog-body{padding-bottom:18px;flex:none;height:auto;grid-template-rows:auto minmax(170px,53vh) auto auto auto}}
+
+#tlPassage.tl-opening .tl-row,#tlPassage.tl-opening .tl-bismillah{font-size:clamp(21px,min(7.6cqw,5.5cqh),37px)}
+#tlPassage.tl-opening .tl-heading{margin-bottom:10px;line-height:2.6}
+#tlPassage.tl-opening .tl-centred .tl-run{gap:.24em}
+#tlPassage .tl-word[aria-current]{outline-offset:2px}
+#tlCheck.tl-full .tl-selects select{height:46px;padding:3px 8px}
+#tlCheck.tl-full #tlSheet{padding:2px 8px}
+@supports not (width:1cqw){#tlPassage .tl-row,#tlPassage .tl-bismillah{font:normal 20px/2 var(--quran)}}

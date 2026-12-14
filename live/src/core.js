@@ -23,12 +23,18 @@ await Promise.all(Object.entries(checks).map(async ([id,sum])=>{
   if(await sha(new TextEncoder().encode($(id).textContent))!==sum)throw Error('Quran integrity: '+id);
 }));
 const Q=JSON.parse($('quran-data').textContent).surahs;
-const {verseToPage}=JSON.parse($('pages-data').textContent);
+// QPC V2 differs from the reader's default edition at some page boundaries.
+const verseToPage=[];let sheet=1;
 const refs=Array.from({length:605},()=>[]),starts=[0];
 let index=0;
 for(const surah of Q){
   starts[surah.id]=index;
-  surah.ayahs.forEach((_,i)=>refs[verseToPage[index++]].push({surah:surah.id,ayah:i+1}));
+  surah.ayahs.forEach((_,i)=>{
+    const next=madinah[sheet];
+    if(next&&next[0]===surah.id&&next[1]===i+1)sheet++;
+    verseToPage[index++]=sheet;
+    refs[sheet].push({surah:surah.id,ayah:i+1});
+  });
 }
 if(index!==6236||Q.length!==114||refs.slice(1).some(v=>!v.length))throw Error('Quran page mapping');
 const H={

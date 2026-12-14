@@ -3,6 +3,12 @@ const checkRoom=$('tlCheck');
 const surahSelect=$('tlCheckSurah'),ayahSelect=$('tlCheckAyah'),passage=$('tlPassage');
 const checkStatus=$('tlCheckStatus'),checkStart=$('tlCheckStart'),checkClose=$('tlCheckClose');
 let checkStream=null,checkRev=0,checkWord=null,checkPosition='',checkAnchor=0;
+const sheetChoice=$('tlSheet');
+let fullSheet=false,currentSheet=0,buffered=null,pageTurn=null,warmPage=0;
+function selectPractice(s,a){
+  if(surahSelect.value!==String(s)){surahSelect.value=String(s);fillAyahs(s)}
+  ayahSelect.value=String(a);
+}
 function fillAyahs(s){
   ayahSelect.replaceChildren(...Q[s-1].ayahs.map((_,i)=>new Option('آية '+num(i+1),String(i+1))));
 }
@@ -10,26 +16,30 @@ function showRehearsal(s,a,word=0){
   if(!checkRoom.open)return false;
   const key=s+':'+a;
   if(checkPosition!==key){
-    if(surahSelect.value!==String(s)){surahSelect.value=String(s);fillAyahs(s)}
-    ayahSelect.value=String(a);
-    const frag=document.createDocumentFragment();
-    for(const part of parts(Q[s-1].ayahs[a-1],s,a)){
-      if(part.word&&part.ayah){
-        const glyph=el('button','tl-word',part.text);
-        glyph.type='button';glyph.dataset.index=part.position;
-        glyph.setAttribute('aria-label','ابدأ من كلمة '+part.text);
-        frag.append(glyph);
-      }else frag.append(document.createTextNode(part.text));
+    selectPractice(s,a);
+    if(fullSheet){
+      const page=H.pageFor(s,a);
+      if(page!==currentSheet)renderSheet(page);
+    }else{
+      const frag=document.createDocumentFragment();
+      for(const part of parts(Q[s-1].ayahs[a-1],s,a)){
+        if(part.word&&part.ayah)frag.append(practiceWord(s,a,part.position,part.text));
+        else frag.append(document.createTextNode(part.text));
+      }
+      passage.replaceChildren(frag);passage.scrollTop=0;
     }
-    passage.replaceChildren(frag);passage.scrollTop=0;checkPosition=key;
+    checkPosition=key;
   }
   if(checkWord){
     checkWord.classList.remove('tl-lit');checkWord.removeAttribute('aria-current');
   }
-  checkWord=word?passage.querySelector('[data-index="'+word+'"]'):null;
+  checkWord=word?passage.querySelector('[data-ref="'+key+'"][data-index="'+word+'"]'):null;
   if(checkWord){
     checkWord.classList.add('tl-lit');checkWord.setAttribute('aria-current','true');
-    const box=checkWord.getBoundingClientRect(),area=passage.getBoundingClientRect();
+  }
+  const target=checkWord||(fullSheet&&passage.querySelector('[data-ref="'+key+'"]'));
+  if(target){
+    const box=target.getBoundingClientRect(),area=passage.getBoundingClientRect();
     if(box.top<area.top+6||box.bottom>area.bottom-6)passage.scrollTop+=box.top-area.top-area.height*.32;
   }
   return true;
@@ -58,6 +68,7 @@ function pointCheck(anchor=0){
 passage.onclick=event=>{
   const choice=event.target.closest('button[data-index]');
   if(!choice)return;
+  selectPractice(...choice.dataset.ref.split(':').map(Number));
   pointCheck(Number(choice.dataset.index));
   if(!checkStream)checkStatus.textContent='ابدأ القراءة من «'+choice.textContent+'» بعد تشغيل الميكروفون.';
 };
@@ -78,7 +89,7 @@ surahSelect.onchange=()=>{fillAyahs(Number(surahSelect.value));pointCheck()};
 ayahSelect.onchange=()=>pointCheck();
 checkClose.onclick=()=>checkRoom.close();
 checkRoom.addEventListener('close',()=>{
-  stopCheck();checkPosition='';passage.replaceChildren();showFeed();
+  stopCheck();resetSheet();checkPosition='';passage.replaceChildren();showFeed();
 });
 checkStart.onclick=async()=>{
   if(checkStream){stopCheck('توقّف الميكروفون.');return}
@@ -98,6 +109,7 @@ checkStart.onclick=async()=>{
     if(rehearsal.button.dataset.state==='off')stopCheck(checkStatus.textContent);
   }catch{if(rev===checkRev)stopCheck('تعذّر تشغيل الميكروفون. راجع إذن الصوت وحاول مجددًا.')}
 };
+setupPages();
 $('tlTry').onclick=openCheck;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&checkRoom.open)stopCheck('توقّف الميكروفون عند مغادرة التطبيق.')});
 window.addEventListener('pagehide',()=>{if(checkRoom.open)stopCheck()});

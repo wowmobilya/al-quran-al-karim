@@ -16,7 +16,7 @@ for(const tag of tags){
 }
 const toc=range(7851,7923);
 const fonts=[range(547,547).match(/@font-face\s*{[^}]+}/)[0],range(2731,2732)].join('\n');
-const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css')].join('\n');
+const css=[fonts,read('src/base.css'),range(4513,4844),range(5282,5292),range(5368,5880),range(5883,5906),range(6656,7819),read('src/feed.css'),read('src/mushaf.css')].join('\n');
 let live=range(18698,22950)+'\n'+range(23131,24962);
 function change(from,to){
   assert.equal(live.split(from).length,2,from.slice(0,80));
@@ -49,12 +49,15 @@ live=live.replace(/k\.innerHTML=`<svg viewBox="0 0 320 256"[\s\S]*?<\/svg>`;/,'k
 live=live.replace('سمِّ الحلقة لتبقى على هذا الجهاز. تحتاج إلى فتحها في كل لقاء. مسح البيانات يفقدك إدارتها.','اكتب اسمًا لحفظ قناتك على هذا الجهاز. تبقى خاصة حتى تفعّل الظهور العام أثناء البث. مسح بيانات التطبيق يفقدك إدارتها.');
 live=live.replace('"Tariq-"+e.date','"Tilawa-"+e.date');
 live=require('./src/tracking.cjs')(live,read('src/cursor.js'));
+const layout=JSON.parse(read('src/madinah.json'));
+assert.equal(layout.length,604);
 const js=[
   '(async function tilawa(){"use strict";',
+  'const madinah='+JSON.stringify(layout)+';',
   'const modelHashes='+JSON.stringify(modelHashes)+';',
   'const checks='+JSON.stringify(hashes)+';',
   range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
-  range(18593,18625),read('src/core.js'),live,updates,read('src/channels.js'),read('src/feed.js'),read('src/rehearsal.js'),
+  range(18593,18625),read('src/core.js'),live,updates,read('src/channels.js'),read('src/feed.js'),read('src/mushaf.js'),read('src/rehearsal.js'),
   '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
 ].join('\n').replace(/[ \t]+$/gm,'');
 new Function(js);
