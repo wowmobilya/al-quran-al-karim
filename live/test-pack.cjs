@@ -61,7 +61,7 @@ async function check(base){
     assert.deepEqual(await cached(),['cam.onnx']);
     await tap();await waitNote('تعذّر إكمال التنزيل');
     assert.deepEqual(await cached(),['cam.onnx'],'Reject same-size download with wrong digest');
-    await p.tap('#tlPackClose');await p.tap('#tlCheckClose');await p.tap('#tlOptions');
+    await p.tap('#tlPackClose');await p.tap('#tlCheckClose');await p.tap('#tlOptions');await p.tap('#tlPracticeTab');
     await tap();await p.waitForSelector('#tlVerify');
     assert.deepEqual(await cached(),[...names].sort());
     assert.deepEqual(seen,['cam.onnx','split.onnx','split.onnx','split.onnx','model.int8.onnx']);
@@ -72,7 +72,7 @@ async function check(base){
       const bytes=new Uint8Array(await original.arrayBuffer());bytes[0]^=1;
       await cache.put(path,new Response(bytes,{headers:original.headers}));
     });
-    await p.reload();await p.tap('#tlOptions');await p.tap('#tlVerify');
+    await p.reload();await p.tap('#tlOptions');await p.tap('#tlPracticeTab');await p.tap('#tlVerify');
     await waitNote('ملفات ناقصة أو تالفة');
     assert.deepEqual(await cached(),['model.int8.onnx','split.onnx']);
     await tap();await waitNote('اتصل بالإنترنت');

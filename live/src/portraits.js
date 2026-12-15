@@ -8,7 +8,7 @@ async function cropPortrait(file,maxSize=384,maxBytes=32000){
     img.src=url;
     await img.decode();
     const w=img.naturalWidth,h=img.naturalHeight,edge=Math.min(w,h);
-    if(edge<20||w*h>52000000||(!feed.hidden&&!$('tlIdentity').open)||openLesson.layer())throw Error('photo');
+    if(edge<20||w*h>52000000||(!feed.hidden&&$('tlIdentity').hidden)||openLesson.layer())throw Error('photo');
     const view=el('canvas'),head=el('div','dialog-header'),body=el('div','dialog-body');
     dialog=el('dialog');dialog.id='tlCrop';dialog.setAttribute('aria-labelledby','tlCropTitle');
     const title=el('h2','','ضبط الصورة');title.id='tlCropTitle';

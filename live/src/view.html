@@ -4,6 +4,7 @@
   <header class="tl-head">
     <strong><svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>تلاوة<span>لايف</span></strong>
     <button id="tlRead" aria-label="فتح المصحف والتسميع" title="المصحف والتسميع" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>التسميع</span></button>
+    <button id="tlSaved" title="حلقاتي" aria-label="حلقاتي" aria-pressed="false"><svg class="icon"><use href="#i-bookmark"/></svg></button>
     <button id="tlSearch" aria-label="بحث عن حلقة" aria-controls="tlFilter" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button>
     <button id="tlOptions" aria-label="الإعدادات"><svg class="icon"><use href="#i-settings"/></svg></button>
   </header>
@@ -35,32 +36,51 @@
       <button id="tlMoreChannels" class="tl-local" aria-controls="tlList" hidden>عرض المزيد من القنوات</button>
     </div>
   </section>
+  <!-- account -->
   <div id="tlSteps" hidden><button id="tlPrev" aria-label="الحلقة السابقة">↑</button><bdi id="tlStep"></bdi><button id="tlNext" aria-label="الحلقة التالية">↓</button></div>
   <nav class="tl-nav" aria-label="الحلقات">
     <button id="tlAll" aria-pressed="true"><svg class="icon"><use href="#i-radio"/></svg>البثوث</button>
     <button id="tlChannels" aria-pressed="false"><svg class="icon"><use href="#i-layers"/></svg>القنوات</button>
-    <button id="tlSaved" aria-pressed="false"><svg class="icon"><use href="#i-bookmark"/></svg>حلقاتي</button>
-    <button id="tlJoin"><svg class="icon"><use href="#i-headphones"/></svg>بدعوة</button>
-    <button id="tlAccount"><svg class="icon"><use href="#i-people"/></svg>حسابي</button>
     <button id="tlHost"><svg class="icon" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>إنشاء</button>
+    <button id="tlJoin"><svg class="icon"><use href="#i-headphones"/></svg>بدعوة</button>
+    <button id="tlAccount" aria-pressed="false" aria-controls="tlIdentity"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.25"/><path d="M4 21v-1.5c0-3.5 3.6-5.5 8-5.5s8 2 8 5.5V21Z"/></svg>حسابي</button>
   </nav>
 </section>
 <dialog id="tlSettings" aria-labelledby="tlSettingsLabel">
-  <div class="dialog-header"><h2 id="tlSettingsLabel">الإعدادات</h2><button id="tlClose" aria-label="إغلاق"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="dialog-header">
+    <button id="tlClose" aria-label="رجوع"><svg class="icon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <h2 id="tlSettingsLabel">الإعدادات</h2>
+  </div>
   <div class="dialog-body">
+    <nav id="tlPreferences" aria-label="أقسام الإعدادات">
+      <button id="tlGeneralTab" aria-controls="tlGeneralPrefs" aria-pressed="true"><svg class="icon"><use href="#i-settings"/></svg>عام</button>
+      <button id="tlBroadcastTab" aria-controls="tlBroadcastPrefs" aria-pressed="false"><svg class="icon"><use href="#i-radio"/></svg>البث</button>
+      <button id="tlPracticeTab" aria-controls="tlPracticePrefs" aria-pressed="false"><svg class="icon"><use href="#i-book"/></svg>التسميع</button>
+    </nav>
+    <section id="tlGeneralPrefs" aria-label="عام" class="tl-pref-page">
     <button id="tlProfileLink">حسابي</button>
-    <label><input type="checkbox" id="tlNight">الوضع الليلي</label>
-    <label><input type="checkbox" id="tlCalm">تقليل الحركة</label>
+      <div class="tl-pref-group">
+        <label><input type="checkbox" id="tlNight">الوضع الليلي</label>
+        <label><input type="checkbox" id="tlCalm">تقليل الحركة</label>
+        <label><svg class="icon" viewBox="0 0 24 24"><path d="m8 3 1.8 5.2L15 10l-5.2 1.8L8 17l-1.8-5.2L1 10l5.2-1.8ZM18 13l1.3 3.7L23 18l-3.7 1.3L18 23l-1.3-3.7L13 18l3.7-1.3ZM18 2v6m-3-3h6"/></svg>رموز الخلفية<input id="tlPatterns" type="checkbox" checked></label>
+      </div>
+      <div class="tl-pref-actions">
+        <button id="tlTry"><svg class="icon"><use href="#i-wave"/></svg>تجربة التسميع</button>
+        <button id="tlUpdates"><svg class="icon"><use href="#i-download"/></svg>التحديثات</button>
+      </div>
+    </section>
+    <section id="tlBroadcastPrefs" aria-label="البث" class="tl-pref-page" hidden>
+      <div class="tl-pref-group">
+    <div id="tlBackgroundRow" hidden>
+      <label><svg class="icon"><use href="#i-headphones"/></svg>صوت الحلقة في الخلفية<input type="checkbox" id="tlBackgroundAudio"></label>
+      <small>يستمر الاستماع وإذا كان الميكروفون مفتوحًا يستمر إرسال صوتك. تتوقف الكاميرا عند التصغير. يلزم إشعار للتحكّم.</small>
+    </div>
     <label><input type="checkbox" id="tlAuto">عرض الحلقات العامة عند الفتح</label>
     <small>يتّصل جهازك بدليل الحلقات وقد يظهر عنوان شبكتك لمُضيف الدليل.</small>
-    <details id="tlGuide"><summary>طريقة التسميع والتحكّم في الحلقة</summary>
-      <p>ادخل بحساب طالب، أو اطلب تفعيل حساب معلّم أو شيخ من «حسابي». تظهر شارة التوثيق وأدوات البث بعد الموافقة.</p>
-      <p>من إعدادات الحجم اختر «دوائر» أو «شبكة» على جهازك. حدّد القارئ في الحلقة ثم اختر طريقة عرض المصحف له أو لجميع الطلاب.</p>
-      <p>ارفع يدك ليختارك المعلّم للتلاوة، ثم افتح الميكروفون. يبدأ المعلّم التتبّع. قرّب الميكروفون منك لأن تداخل الأصوات قد يؤثّر في المطابقة.</p>
-      <p>اسحب اسم السورة لتغيير مساحة المصحف، والمس الشريط لاستعادة الحجم التلقائي. اطوِ الأدوات بالسهم أعلى الحلقة لتوسيع صور الطلاب.</p>
-      <p>كبّر الخط بإصبعين. في التجربة يمكنك أيضًا سحب المقبض بين السورة والآية أو لمس كلمة للبدء منها.</p>
-    </details>
-    <button id="tlTry"><svg class="icon"><use href="#i-wave"/></svg>جرّب التسميع قبل البث</button>
+      </div>
+      <div id="tlGrantSlot"></div>
+    </section>
+    <section id="tlPracticePrefs" aria-label="التسميع" class="tl-pref-page" hidden>
     <div id="tlPackHome">
       <div id="tlPackBox">
         <small id="tlPackNote" role="status"></small>
@@ -69,8 +89,15 @@
         <button id="tlVerify" class="tl-local" hidden>فحص سلامة ملفات التسميع</button>
       </div>
     </div>
-    <button id="tlUpdates"><svg class="icon"><use href="#i-download"/></svg>التحديثات والتطبيق</button>
-    <small>نص المصحف من <a href="https://tanzil.net/" target="_blank" rel="noopener noreferrer">مشروع تنزيل</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a></small>
+    <details id="tlGuide"><summary>طريقة التسميع والتحكّم في الحلقة</summary>
+      <p>ادخل بحساب طالب، أو اطلب تفعيل حساب معلّم أو شيخ من «حسابي». تظهر شارة التوثيق وأدوات البث بعد الموافقة.</p>
+      <p>من إعدادات الحجم اختر «دوائر» أو «شبكة» على جهازك. حدّد القارئ في الحلقة ثم اختر طريقة عرض المصحف له أو لجميع الطلاب.</p>
+      <p>ارفع يدك ليختارك المعلّم للتلاوة، ثم افتح الميكروفون. يبدأ المعلّم التتبّع. قرّب الميكروفون منك لأن تداخل الأصوات قد يؤثّر في المطابقة.</p>
+      <p>اسحب اسم السورة لتغيير مساحة المصحف، والمس الشريط لاستعادة الحجم التلقائي. اطوِ الأدوات بالسهم أعلى الحلقة لتوسيع صور الطلاب.</p>
+      <p>كبّر الخط بإصبعين. في التجربة يمكنك أيضًا سحب المقبض بين السورة والآية أو لمس كلمة للبدء منها.</p>
+    </details>
+      <small>نص المصحف من <a href="https://tanzil.net/" target="_blank" rel="noopener noreferrer">مشروع تنزيل</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener noreferrer">شروط الاستخدام</a></small>
+    </section>
   </div>
 </dialog>
 <dialog id="tlPackDialog" aria-labelledby="tlPackTitle">

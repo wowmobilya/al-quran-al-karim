@@ -5,7 +5,14 @@
 }
 body:not(.theme-light) #tlFeed{--tl-wash:#123e38;--tl-bg:#102522;--tl-pulse:#73cfbc}
 #tlFeed:before{position:absolute;content:"";inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 41%,var(--tl-wash),transparent 73%)}
-#tlFeed:after{content:"";position:absolute;inset:0;z-index:-1;background:var(--dawn-pattern) center/var(--dawn-tile);opacity:.34;mask-image:linear-gradient(to right,#000,transparent 40%,transparent 60%,#000)}
+/* Sparse, static marks at the edges. Leave the centre clear for text. */
+#tlFeed:after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20238%20232%22%20fill%3D%22none%22%20stroke%3D%22%2314756d%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.55%22%3E%0A%3Cg%20transform%3D%22translate(24%2024)%20rotate(-14%2012%2012)%22%3E%3Cpath%20d%3D%22M0%203q7-1%2012%203%205-4%2012-3v17q-7-1-12%203-5-4-12-3ZM12%206v17M3%208l5%201M21%208l-5%201%22%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m116%2016%201.6%204.4L122%2022l-4.4%201.6L116%2028l-1.6-4.4L110%2022l4.4-1.6Z%22%2F%3E%0A%3Cpath%20d%3D%22M186%2051a12%2012%200%201%200%2013%2015q-15%201-13-15ZM195%2051v7m-3.5-3.5h7%22%2F%3E%0A%3Cg%20transform%3D%22translate(92%2090)%20rotate(12)%22%3E%3Cpath%20d%3D%22M0%207v4m5-9v14m5-16v20m5-15v9m5-6v3%22%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m18%20119%204%204-4%204-4-4ZM151%20161h23v-13q0-4-11.5-12-11.5%208-11.5%2012ZM159%20161v-6q0-3%203.5-5%203.5%202%203.5%205v6M162%20129v6M147%20161h31%22%2F%3E%0A%3Cg%20transform%3D%22translate(54%20174)%20rotate(-12)%22%3E%3Cpath%20d%3D%22M0%208a11%2011%200%200%201%2022%200v9h-5V8h5M0%208h5v9H0Z%22%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22M107%20211h8m-4-4v8m97-14h4m-2-2v4M69%2064h5m-2.5-2.5v5M214%20111h5m-2-2v4%22%2F%3E%3C%2Fsvg%3E") center top/238px 232px,var(--dawn-pattern) center/var(--dawn-tile);
+  opacity:.085;mask-image:linear-gradient(to right,#000,#0009 26%,#0001 45% 55%,#0009 74%,#000)
+}
+.dawn-dark #tlFeed:after{filter:grayscale(1) brightness(2.6);opacity:.073}
+@media(prefers-contrast:more){#tlFeed:after{display:none}}
 .tl-head{grid-row:1;display:flex;gap:10px;align-items:center;width:100%;max-width:1024px;margin:auto;padding:calc(var(--safe-top) + 14px) max(env(safe-area-inset-left),18px) 10px max(env(safe-area-inset-right),18px)}
 .tl-head strong{display:flex;align-items:center;gap:5px;flex:1;font-size:clamp(18px,4vw,23px);letter-spacing:-.6px}
 .tl-head .icon{width:21px;height:21px}

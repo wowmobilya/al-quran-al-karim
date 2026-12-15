@@ -59,7 +59,7 @@ async function refreshSaved(){
   const ticket=++shelfRev;
   try{const list=await classroomKeys.list();if(ticket===shelfRev){own=tilawaAccess.canHost()?list.filter(room=>room.title).map(({id,title,listed,cloud})=>({id,title,listed,cloud,local:true})):[];
     if(!catalogChecked&&catalogState==='local'&&list.some(room=>room.cloud))readCatalog(false,true);
-    render()}}
+    tilawaAccess.refreshCount();render()}}
   catch{if(activeTab==='saved')message('تعذّر فتح الحلقات المحفوظة على هذا الجهاز.')}
 }
 function empty(){
@@ -252,6 +252,8 @@ function syncFeedHistory(practicing=$('tlCheck').open){
   const tabURL=baseURL+(activeTab==='all'?'':'#'+activeTab);
   if(activeTab!=='all')screens.push(activeTab);
   if(!filter.hidden)screens.push('search');
+  if(tilawaAccess.inProfile())screens.push('account');
+  if(tilawaAccess.inEditor())screens.push('profile-edit');
   if(!pane.hidden)screens.push('room');
   if($('tlRoomInbox')?.open)screens.push('inbox');
   if(practicing)screens.push('check');
@@ -265,7 +267,8 @@ function syncFeedHistory(practicing=$('tlCheck').open){
   for(let i=depth;i<screens.length;i++){
     const screen=screens[i];
     if(i===depth&&history.state?.screen===screen)continue;
-    const url=screen==='check'||screen==='room'||(screen==='settings'&&!pane.hidden)?'#live':tabURL;
+    const url=screen==='account'?'#account':screen==='profile-edit'?'#account/edit':
+      screen==='check'||screen==='room'||(screen==='settings'&&!pane.hidden)?'#live':tabURL;
     history[i===depth?'replaceState':'pushState']({screen,depth:i},'',url);
   }
 }
@@ -283,6 +286,12 @@ function enterSection(node){
   // Animate the content only. Buttons keep their hit boxes while tapping.
   tabAnimation=node.animate([{opacity:.72},{opacity:1}],{duration:155,easing:'ease-out'});
 }
+function setNav(){
+  const current=tilawaAccess.inProfile()?'account':activeTab;
+  for(const key of ['All','Channels','Saved','Account']){
+    $('tl'+key).setAttribute('aria-pressed',String(key.toLowerCase()===current));
+  }
+}
 let selectedOnce=false;
 function select(tab,fromBack=false){
   if(tab==='saved'&&!tilawaAccess.canHost())tab='channels';
@@ -297,13 +306,12 @@ function select(tab,fromBack=false){
   if(selectedOnce)rememberTab();
   selectedOnce=true;slideGoal=null;
   rail.hidden=tab==='channels';catalog.hidden=!rail.hidden;
-  $('tlChannels').setAttribute('aria-pressed',String(tab==='channels'));
   if(changed)enterSection(rail.hidden?catalog:rail);
   activeTab=tab;query.value='';filter.hidden=true;$('tlSearch').setAttribute('aria-expanded','false');
   if(!fromBack)syncFeedHistory();
   query.placeholder=tab==='channels'?'ابحث باسم القناة':tab==='saved'?'ابحث في حلقاتي':'ابحث باسم الحلقة';
   query.setAttribute('aria-label',query.placeholder);
-  $('tlAll').setAttribute('aria-pressed',String(tab==='all'));$('tlSaved').setAttribute('aria-pressed',String(tab==='saved'));
+  setNav();
   if(tab==='saved'){stopScan();publicRooms=[]}else if(!scanning)scan();else readCatalog();
   if(returningToTab)restoreTab();else render();
   refreshSaved();steps();
@@ -317,10 +325,32 @@ $('tlOptions').onclick=()=>openPreferences();$('tlClose').onclick=()=>settings.c
 $('tlHost').onclick=()=>openForm(true);$('tlJoin').onclick=()=>openForm();
 const baseURL=location.pathname+location.search;
 const roomName=$('lessonRoomName'),roomHint=roomName.placeholder;
+const patterns=$('tlPatterns');
+patterns.checked=pref('patterns')!=='off';
+feed.classList.toggle('tl-plain',!patterns.checked);
+patterns.onchange=()=>{
+  feed.classList.toggle('tl-plain',!patterns.checked);storePref('patterns',patterns.checked?'on':'off');
+};
+function preferencePage(tab,animate=true){
+  const panel=$(tab.getAttribute('aria-controls'));
+  for(const item of $('tlPreferences').querySelectorAll('button')){
+    item.setAttribute('aria-pressed',String(tab===item));
+    $(item.getAttribute('aria-controls')).hidden=tab!==item;
+  }
+  if(bundled&&tab.id==='tlBroadcastTab'){
+    const grants=$('tlAccessSetup');
+    $('tlGrantSlot').append(grants);grants.hidden=false;
+    permissionSetup(false);
+  }
+  settings.scrollTop=0;settings.querySelector('.dialog-body').scrollTop=0;
+  if(animate)enterSection(panel);
+}
+for(const tab of $('tlPreferences').querySelectorAll('button'))tab.onclick=()=>preferencePage(tab);
 function openPreferences(guide=false){
   if(settings.open)return;
   $('tlGuide').open=guide;
   $('tlTry').hidden=!!openLesson.layer();
+  preferencePage($(guide?'tlPracticeTab':'tlGeneralTab'),false);
   settings.showModal();settings.scrollTop=0;
   syncFeedHistory();
 }
@@ -363,7 +393,7 @@ roomName.addEventListener('input',()=>{
   }
 });
 function openForm(host=false,id='',channel=false){
-  if(feed.hidden||host&&!tilawaAccess.canHost())return;
+  if(feed.hidden||tilawaAccess.isOpen()||host&&!tilawaAccess.canHost())return;
   formVisit++;clearDraftPhoto();roomName.value='';
   restoreButton=document.activeElement;
   roomName.toggleAttribute('data-channel',channel);
@@ -393,7 +423,7 @@ function showFeed(){
   document.dispatchEvent(new Event('quran:view'));
 }
 function back(){
-  const dialog=$('tlCrop')?.open?$('tlCrop'):$('tlIdentity').open?$('tlIdentity'):$('tlPackDialog').open?$('tlPackDialog'):one('dialog[open]');
+  const dialog=$('tlCrop')?.open?$('tlCrop'):$('tlPackDialog').open?$('tlPackDialog'):one('dialog[open]');
   if(dialog){
     if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
     return;
@@ -401,7 +431,8 @@ function back(){
   if(feed.hidden){
     if(openLesson.back())return;
     if(openLesson.layer())openLesson.end('');else showFeed();
-  }else if(!filter.hidden)search(false);
+  }else if(tilawaAccess.isOpen())tilawaAccess.goBack();
+  else if(!filter.hidden)search(false);
   else if(activeTab!=='all')select('all');
   else if(bundled)$('tlExit').showModal();
 }
@@ -410,6 +441,7 @@ $('tlLeave').onclick=()=>{if(bundled&&safeToRestart())window.prompt('tariq-app-e
 window.addEventListener('tariq-back',e=>{e.preventDefault();back()});
 window.addEventListener('popstate',()=>{
   if(returning){returning=false;syncFeedHistory();return}
+  if($('tlCrop')?.open){back();syncFeedHistory();return}
   if($('tlRoomInbox')?.open){back();return}
   if(checkRoom.open){back();if(checkRoom.open)syncFeedHistory();return}
   if(settings.open||$('updateDialog')?.open){back();return}
@@ -422,6 +454,14 @@ window.addEventListener('popstate',()=>{
     // Retain the live entry until the participant confirms leaving.
     syncFeedHistory();back();return;
   }
+  if(tilawaAccess.isOpen()&&!tilawaAccess.inProfile())return;
+  if(screen==='account'||screen==='profile-edit'){
+    if(!tilawaAccess.inProfile())tilawaAccess.view(true);
+    if(screen==='profile-edit')tilawaAccess.editProfile(true);
+    else if(tilawaAccess.inEditor())tilawaAccess.goBack(true);
+    return;
+  }
+  if(tilawaAccess.inProfile()){tilawaAccess.goBack(true);return}
   // Forward may restore the lobby but must never reconnect automatically.
   if(screen==='room'){openForm();return}
   const tab=location.hash==='#channels'?'channels':location.hash==='#saved'?'saved':'all';
@@ -443,6 +483,7 @@ const invite=initialHash.match(/^#room=([a-f0-9]{32})$/i);
 if(invite||initialHash==='#host'&&tilawaAccess.canHost())openForm(!invite,invite?.[1]?.toLowerCase()||'');
 else{
   select(initialHash==='#channels'?'channels':initialHash==='#saved'&&tilawaAccess.canHost()?'saved':'all');
+  if(initialHash==='#account'||initialHash==='#account/edit')tilawaAccess.view();
   if(!initialHash&&sessionIntro)openMushaf(false,bundled);
 }
 }

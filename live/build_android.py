@@ -45,7 +45,14 @@ def brand(text):
 
 def manifest(text):
     text = once(text, 'android:icon="@drawable/icon"', 'android:icon="@mipmap/tilawa"')
+    text = once(text, '    <uses-permission android:name="android.permission.INTERNET"/>',
+                '''    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>''')
     text = once(text, '        <service android:name=".UpdateCheck"',
+                '        <service android:name=".RoomAudio" android:exported="false" android:stopWithTask="true"\n'
+                '            android:foregroundServiceType="mediaPlayback|microphone" />\n'
                 '        <service android:name=".RoomAlerts" android:permission="android.permission.BIND_JOB_SERVICE"\n'
                 '            android:exported="true" />\n'
                 '        <service android:name=".UpdateCheck"')
@@ -67,6 +74,7 @@ def room_alerts(text):
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);''')
     bridge = (LIVE / 'native' / 'RoomAlertsBridge.inc').read_text(encoding='utf-8')
+    bridge += (LIVE / 'native' / 'RoomAudioBridge.inc').read_text(encoding='utf-8')
     text = once(text, '    private long lastBack;', '    private long lastBack;\n' + bridge)
     text = once(text, '        super.onNewIntent(intent);', '''        super.onNewIntent(intent);
         if (RoomAlerts.OPEN.equals(intent.getAction())) {
@@ -79,18 +87,33 @@ def room_alerts(text):
     text = once(text, '    private void openUpdatesIfReady() {',
                 '    private void openUpdatesIfReady() {\n        openRequestsIfReady();')
     text = once(text, '                pageReady = false;',
-                '                pageReady = false;\n                waitingRoomTokens = null;')
+                '                pageReady = false;\n                waitingRoomTokens = null;\n'
+                '                RoomAudio.release(Reader.this);')
+    text = once(text, '        super.onDestroy();', '        RoomAudio.release(this);\n        super.onDestroy();')
+    text = once(text, '        if (!waitingForSystemPrompt) web.onPause();',
+                '        if (!waitingForSystemPrompt && !RoomAudio.ready(this)) web.onPause();')
     text = once(text, 'message.startsWith("tariq-app-"))) return false;',
-                'message.startsWith("tariq-app-") ||\n                    "tilawa-room-alerts".equals(message))) return false;')
+                'message.startsWith("tariq-app-") ||\n                    "tilawa-room-audio".equals(message) ||\n'
+                '                    "tilawa-access-setup".equals(message) || "tilawa-room-alerts".equals(message))) return false;')
     text = once(text, '                    if ("tariq-app-background-updates".equals(message)',
-                '''                    if ("tilawa-room-alerts".equals(message)) {
+                '''                    if ("tilawa-access-setup".equals(message)) {
+                        answer = setupPermission(defaultValue);
+                    } else if ("tilawa-room-audio".equals(message)) {
+                        answer = roomAudio(defaultValue);
+                    } else if ("tilawa-room-alerts".equals(message)) {
                         answer = roomAlerts(defaultValue);
                     } else if ("tariq-app-background-updates".equals(message)''')
     text = once(text, '        if (code == UPDATE_ALERT) {',
+                '''        if (code == ACCESS_SETUP) {
+            if (pageReady && trusted()) web.evaluateJavascript(
+                    "window.dispatchEvent(new Event('tilawa-access-changed'))", null);
+            return;
+        }
+'''
                 '        if (code == ROOM_ALERT) { finishRoomAlerts(grant); return; }\n'
                 '        if (code == UPDATE_ALERT) {')
     return once(text, 'pending == UPDATE_ALERT) && trusted();',
-                'pending == UPDATE_ALERT || pending == ROOM_ALERT) && trusted();')
+                'pending == UPDATE_ALERT || pending == ROOM_ALERT || pending == ACCESS_SETUP) && trusted();')
 
 
 def reader(text):
@@ -123,7 +146,10 @@ def reader(text):
     text = once(text, '    private boolean resumed;', '''    private boolean resumed, interacted;
     @Override public void onUserInteraction() {
         super.onUserInteraction();
-        if (resumed && pageReady) interacted = true;
+        if (resumed && pageReady) {
+            interacted = true;
+            lastAccessGesture = android.os.SystemClock.elapsedRealtime();
+        }
     }''')
     text = once(text, '        web.setWebViewClient(new WebViewClient() {', '''        web.setWebViewClient(new WebViewClient() {
             private long pageToken;''')
@@ -194,7 +220,7 @@ def build(args):
         if cmd[1:3] == ('compile', '--dir') and Path(cmd[0]).name == 'aapt2.exe':
             shutil.copytree(LIVE / 'android' / 'res', cmd[3], dirs_exist_ok=True)
         if Path(cmd[0]).name == 'javac.exe':
-            cmd = (*cmd, LIVE / 'native' / 'RoomAlerts.java')
+            cmd = (*cmd, LIVE / 'native' / 'RoomAlerts.java', LIVE / 'native' / 'RoomAudio.java')
         run(*cmd)
 
     core.run = with_launcher

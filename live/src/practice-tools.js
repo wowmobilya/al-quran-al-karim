@@ -102,5 +102,6 @@ function setupPracticeTools(){
     setPanel(false,false);
     if(practiceMasked)setMask(false);
   });
+  return read;
 }
-setupPracticeTools();
+const readSavedMarks=setupPracticeTools();

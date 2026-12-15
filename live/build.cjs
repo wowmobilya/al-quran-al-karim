@@ -133,6 +133,7 @@ change('function watchLink(call,done){','function watchLink(call,done){usageMete
 change('y.set(t,n);const r=()=>','y.set(t,n);usageMeter?.wake();const r=()=>');
 change('try{t.answer()}catch{ce(t)}','try{t.answer();usageMeter?.wake()}catch{ce(t)}');
 change('function re(e){if(S)return;if(x===k&&T)', 'function re(e){if(S)return;usageMeter?.stop();if(x===k&&T)');
+live=require('./src/background.cjs')(live);
 assert(!/\b(?:interiors|mosques)\.webp|loadAtlas|sceneMode!==16/.test(css+live));
 const layout=JSON.parse(read('src/madinah.json'));
 // Ship a curated set inline: the install and offline paths use identical art.
@@ -150,7 +151,7 @@ const js=[
   'const checks='+JSON.stringify(hashes)+';',
   range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
   range(18593,18625),read('src/core.js'),read('src/viewport.js'),read('src/account.js'),read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,require('./src/updates.cjs')(updates),read('src/portraits.js'),read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/room-inbox.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
-  'decorateControls();tilawaAccess.boot();',
+  read('src/access-setup.js'),read('src/background.js'),'decorateControls();tilawaAccess.boot();',
   read('src/pack.js'),require('./src/offline.cjs').script,
   '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
 ].join('\n').replace(/[ \t]+$/gm,'');
@@ -163,7 +164,7 @@ const csp=range(5,5).replace(/script-src [^;]+;/,"script-src 'sha256-"+digest(js
 const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="utf-8">',csp,range(6,7).replace('initial-scale=1,','initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content,'),
  '<title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">',
  '<style>',css,read('src/meter-session.css'),read('src/night.css'),read('src/room-inbox.css'),read('src/portraits.css'),read('src/viewport.css'),read('src/account.css'),'</style></head><body class="reference-interface theme-light" data-view="live">',
- toc,read('src/view.html'),read('src/account.html'),...tags,'<script>'+js+'</script>',
+ toc,read('src/view.html').replace('<!-- account -->',()=>read('src/account.html')),...tags,'<script>'+js+'</script>',
  '<!-- Google Noto Emoji · 3D PNG · Copyright Google LLC · Apache 2.0',
  read('src/emoji/Apache-2.0.txt'),read('src/emoji/animated.json'),read('src/emoji/CC-BY-4.0.txt'),'--></body></html>'].join('\n');
 assert(!/id="(?:homePane|readPane|voicePane|listenPane|toolsPane|homeTab|libraryDialog)"/.test(html));

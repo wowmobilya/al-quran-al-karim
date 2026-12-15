@@ -1,45 +1,80 @@
-<dialog id="tlIdentity" aria-labelledby="tlIdentityTitle">
-  <div class="dialog-header">
-    <h2 id="tlIdentityTitle" tabindex="-1" autofocus>حساب تلاوة لايف</h2>
-    <button type="button" id="tlIdentityBack" aria-label="إغلاق" hidden><svg class="icon"><use href="#i-close"/></svg></button>
-  </div>
-  <form id="tlProfile" class="dialog-body">
-    <div class="tl-profile-head">
-      <div id="tlProfileFace"><img src="icon-192.png" width="68" height="68" alt=""></div>
-      <div>
-        <strong id="tlProfileLabel">أهلًا بك</strong>
-        <div class="tl-profile-actions">
-          <button type="button" id="tlAddPhoto"><svg class="icon"><use href="#i-photo"/></svg>صورتي</button>
-          <button type="button" id="tlRemovePhoto" hidden>حذف</button>
-          <input type="file" hidden id="tlPersonalFile" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
+  <section id="tlIdentity" hidden aria-labelledby="tlIdentityTitle">
+    <header class="tl-account-bar">
+      <button type="button" id="tlIdentityBack" aria-label="رجوع" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <h2 id="tlIdentityTitle" tabindex="-1">حسابي</h2>
+      <button id="tlAccountSettings" aria-label="الإعدادات" aria-haspopup="dialog" hidden><svg class="icon"><use href="#i-settings"/></svg></button>
+    </header>
+    <div id="tlProfileScroll">
+      <div id="tlOverview" hidden>
+        <section class="tl-person" aria-label="الملف الشخصي">
+          <div id="tlPortrait" aria-hidden="true"></div>
+          <h3 id="tlProfileLabel"></h3>
+          <p id="tlRoleLine"></p>
+          <div id="tlIdRow" hidden>
+            <button type="button" id="tlCopyId" aria-label="نسخ معرّف الحساب">
+              <code id="tlPublicId" dir="ltr"></code>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 15q-1 0-1-2V5q0-2 2-2h8q2 0 2 2"/></svg>
+            </button>
+            <span id="tlCopyFeedback" role="status"></span>
+          </div>
+          <div class="tl-person-actions">
+            <button id="tlEditProfile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.6-1 12-12a2.9 2.9 0 0 0-4.1-4.1l-12 12Z"/></svg><span>تعديل الملف</span></button>
+            <button id="tlAccountRefresh" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg><span>حالة الطلب</span></button>
+            <button id="tlMyInbox" hidden><svg class="icon"><use href="#i-people"/></svg>الطلبات</button>
+          </div>
+        </section>
+        <section class="tl-library" aria-label="مكتبتي">
+          <div class="tl-stats">
+            <button id="tlMyMarks" aria-controls="tlMarkList" aria-expanded="false"><strong></strong>علاماتي</button>
+            <button id="tlMyFollowing"><strong></strong>أتابعها</button>
+            <button id="tlMyRooms" hidden><strong></strong>حلقاتي</button>
+          </div>
+          <button id="tlContinue">
+            <svg class="icon"><use href="#i-book"/></svg>
+            <span><b></b><small></small></span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <div id="tlMarkList" hidden></div>
+        </section>
+      </div>
+      <details id="tlAccessSetup" hidden>
+        <summary><svg class="icon"><use href="#i-settings"/></svg>أذونات الجهاز<span></span></summary>
+        <div class="tl-permission-grid">
+          <button data-grant="audio" type="button" aria-label="إذن الميكروفون للتلاوة"><svg class="icon"><use href="#i-mic"/></svg>الميكروفون<b></b></button>
+          <button data-grant="video" type="button" aria-label="إذن الكاميرا للفيديو"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="4"/><path d="m15 10 6-4v12l-6-4Z"/></svg>الكاميرا<b></b></button>
+          <button data-grant="alerts" type="button" aria-label="إذن إشعارات الحلقات والتحديثات"><svg class="icon" viewBox="0 0 24 24"><path d="M18 10a6 6 0 0 0-12 0c0 3-1 5-2 6q-.8 1.5 1 1.5h14q1.8 0 1-1.5C19 15 18 13 18 10Zm-8 10q2 3 4 0M12 2v2"/></svg>الإشعارات<b></b></button>
         </div>
-      </div>
+        <p role="status">يمكنك التخطي الآن ومنح الإذن عند الحاجة.</p>
+      </details>
+      <form id="tlProfile">
+        <div class="tl-profile-head">
+          <div id="tlProfileFace"><img src="icon-192.png" width="68" height="68" alt=""></div>
+          <div>
+            <strong id="tlEditName">أهلًا بك</strong>
+            <div class="tl-profile-actions">
+              <button type="button" id="tlAddPhoto"><svg class="icon"><use href="#i-photo"/></svg>صورتي</button>
+              <button type="button" id="tlRemovePhoto" hidden>حذف</button>
+              <input type="file" hidden id="tlPersonalFile" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
+            </div>
+          </div>
+        </div>
+        <p class="helper" id="tlPhotoPrivacy">الصورة اختيارية. تُحفظ نسخة مصغّرة خاصة بك، وتختار استخدامها عند الدخول.</p>
+        <p id="tlPhotoNotice" role="status" hidden></p>
+        <label for="tlAccountName">اسم العرض</label>
+        <input id="tlAccountName" dir="auto" maxlength="24" placeholder="اسمك في الحلقة" autocomplete="nickname" enterkeyhint="done">
+        <fieldset id="tlRoles">
+          <legend>اختر صفتك</legend>
+          <div>
+            <label><input type="radio" name="role" value="student" checked><svg class="icon"><use href="#i-book"/></svg>طالب</label>
+            <label><input type="radio" name="role" value="teacher"><svg class="icon"><use href="#i-people"/></svg>معلّم</label>
+            <label><input type="radio" name="role" value="sheikh"><svg class="icon"><use href="#i-radio"/></svg>شيخ</label>
+          </div>
+        </fieldset>
+        <p id="tlRoleHint" class="helper"></p>
+        <button type="submit" id="tlAccountApply" class="tl-action">دخول الطالب</button>
+        <button type="button" id="tlAccountOffline" class="tl-local" hidden>متابعة دون اتصال</button>
+        <small>ترى الإدارة الاسم والصفة ومعرّف الحساب ونوع الجهاز. محو بيانات التطبيق يفقدك مفتاح الحساب.</small>
+      </form>
+      <p id="tlAccountStatus" role="status" hidden></p>
     </div>
-    <p class="helper" id="tlPhotoPrivacy">الصورة اختيارية. تُحفظ نسخة مصغّرة خاصة بك، وتختار استخدامها عند الدخول.</p>
-    <p id="tlPhotoNotice" role="status" hidden></p>
-    <label for="tlAccountName">اسم العرض</label>
-    <input id="tlAccountName" dir="auto" maxlength="24" placeholder="اسمك في الحلقة" autocomplete="nickname" enterkeyhint="done">
-    <fieldset id="tlRoles">
-      <legend>اختر صفتك</legend>
-      <div>
-        <label><input type="radio" name="role" value="student" checked><svg class="icon"><use href="#i-book"/></svg>طالب</label>
-        <label><input type="radio" name="role" value="teacher"><svg class="icon"><use href="#i-people"/></svg>معلّم</label>
-        <label><input type="radio" name="role" value="sheikh"><svg class="icon"><use href="#i-radio"/></svg>شيخ</label>
-      </div>
-    </fieldset>
-    <p id="tlRoleHint" class="helper"></p>
-    <div id="tlIdRow" hidden>
-      <button type="button" id="tlCopyId" aria-label="نسخ معرّف الحساب">
-        <span>معرّف الحساب</span>
-        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 15q-1 0-1-2V5q0-2 2-2h8q2 0 2 2"/></svg>نسخ</span>
-      </button>
-      <code id="tlPublicId" dir="ltr" tabindex="0"></code>
-      <span id="tlCopyFeedback" role="status"></span>
-    </div>
-    <p id="tlAccountStatus" role="status" hidden></p>
-    <button type="submit" id="tlAccountApply" class="tl-action">دخول الطالب</button>
-    <button type="button" id="tlAccountRefresh" class="tl-local" hidden>تحديث حالة الطلب</button>
-    <button type="button" id="tlAccountOffline" class="tl-local" hidden>متابعة دون اتصال</button>
-    <small>ترى الإدارة الاسم والصفة ومعرّف الحساب ونوع الجهاز. محو بيانات التطبيق يفقدك مفتاح الحساب.</small>
-  </form>
-</dialog>
+  </section>

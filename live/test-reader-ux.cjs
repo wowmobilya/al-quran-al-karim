@@ -31,7 +31,13 @@ async function test(engine,width,height){
     const input=p.locator('#tlJumpForm input');
     const page=async n=>assert.equal(await p.inputValue('#tlSheet'),String(n));
     const fit=async()=>{
-      assert(await p.locator('#tlCheck').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),'Reader horizontal overflow');
+      // Measure after the Arabic font and the reader's queued sizing pass settle.
+      const [content,available]=await p.locator('#tlCheck').evaluate(async dialog=>{
+        await document.fonts.ready;
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        return [dialog.scrollWidth,dialog.clientWidth];
+      });
+      assert(content<=available+1,'Reader horizontal overflow '+content+' / '+available);
     };
     await fit();
     await p.tap('#tlJump');await fit();

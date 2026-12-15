@@ -87,7 +87,8 @@ function checkRoomPause(){
     section('function lessonTracker(','function liveArchive(').replace(
       'return{protect,setStream:H','return{inspect:()=>[y?.word,armed,b],protect,setStream:H'),
     'const Ee=globalThis.tracker=lessonTracker(t,()=>true,()=>{},()=>{});',
-    section('function Ot(){resetVoice(true);','function Bt(){')
+    'const tilawaAudio=null;', // default web and Android without background audio
+    section('function Ot(){','function Bt(){')
   ].join('\n'),stage);
   for(const word of [2,3]){
     stage.tracker.setReference(1,2,true,word);

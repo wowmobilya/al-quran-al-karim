@@ -117,12 +117,12 @@ html:not(.tl-can-host) #livePane .live-choices::before{display:none}
 #livePane #lessonWorkspace .ls-paper.tl-opening{padding-block:8px}
 
 /* Keep dismissal accessible even while viewing long settings or help. */
-:is(#tlCrop,#tlPackDialog,#tlIdentity) .dialog-header{
+:is(#tlCrop,#tlPackDialog) .dialog-header{
   position:sticky;top:0;z-index:2;background:var(--td-paper)
 }
 #tlProfileLink{overflow-wrap:anywhere}
 #tlSettings{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)}
-:is(#tlSettings,#tlCrop,#tlPackDialog,#tlIdentity){scroll-padding-block:72px 10px}
+:is(#tlSettings,#tlCrop,#tlPackDialog){scroll-padding-block:72px 10px}
 @media(max-height:740px){
   :is(#tlSettings,#tlCrop,#tlPackDialog){max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px)}
   :is(#tlSettings,#tlCrop,#tlPackDialog) .dialog-header{padding-block:7px}

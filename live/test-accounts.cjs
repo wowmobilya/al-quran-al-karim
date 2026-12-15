@@ -97,7 +97,7 @@ async function scenario(browser,role,theme='light'){
   try{
     if(role==='offline')await context.setOffline(true);
     await p.goto(start+(role==='teacher'?'#host':''));
-    await p.waitForSelector('#tlIdentity[open]');
+    await p.waitForSelector('#tlIdentity:not([hidden])');
     await p.evaluate(()=>document.fonts.ready);
     await fits(p);
     if(process.env.TILAWA_SCREENSHOTS&&browser.browserType()===chromium&&['student','sheikh'].includes(role)){
@@ -105,7 +105,7 @@ async function scenario(browser,role,theme='light'){
     }
     assert(!await p.isVisible('#tlIdRow'));
     await p.keyboard.press('Escape');
-    assert(await p.isVisible('#tlIdentity[open]'));
+    assert(await p.isVisible('#tlIdentity:not([hidden])'));
     assert(!await p.isVisible('#tlIdentityBack'));
     assert.deepEqual(api.actions,[]);
     if(role==='offline'){
@@ -135,6 +135,11 @@ async function scenario(browser,role,theme='light'){
     assert.deepEqual(api.account,{role,name,state:role==='student'?'student':'pending'});
     if(role==='student')assert.equal(api.portrait.length,9216);
     await locked(p,api);
+    if(role==='student')await p.evaluate(()=>{
+      localStorage.setItem('tilawa.live.practiceMarks',JSON.stringify([[1,1,2],[114,6,2],[999,0,-1]]));
+      localStorage.setItem('tilawa.live.practicePosition',JSON.stringify({s:1,a:1,word:2,page:false}));
+      localStorage.setItem('tilawa.live.follow',JSON.stringify([{id:'d18f0'+'4'.repeat(27)}]));
+    });
     await p.goto(start+'?reload#host');
     await p.waitForFunction(name=>document.querySelector('#tlProfileLink').textContent.includes(name),name);
     await p.waitForSelector('#tlAccount');
@@ -142,18 +147,49 @@ async function scenario(browser,role,theme='light'){
     assert(api.actions.includes('account-get'));
     await locked(p,api);
     await p.tap('#tlAccount');
+    await p.waitForSelector('#tlOverview');
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    assert.equal(await p.getAttribute('#tlAccount','aria-pressed'),'true');
+    assert.equal(await p.textContent('#tlProfileLabel'),name);
+    assert(!await p.isVisible('#tlProfile'));
     assert.equal(await p.inputValue('#tlAccountName'),name);
+    if(process.env.TILAWA_SCREENSHOTS&&browser.browserType()===chromium)
+      await p.screenshot({path:path.resolve(process.env.TILAWA_SCREENSHOTS,'profile-'+role+'.png')});
     assert.equal(await p.textContent('#tlPublicId'),api.id);
     await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.copied=t}}}));
     await p.tap('#tlCopyId');
     assert.equal(await p.evaluate(()=>window.copied),api.id);
     await fits(p);
     if(role==='student'){
+      await p.waitForSelector('#tlPortrait canvas');
+      assert.equal(await p.textContent('#tlMyMarks strong'),'2');
+      assert.equal(await p.textContent('#tlMyFollowing strong'),'1');
+      await p.tap('#tlMyMarks');assert(!await p.isVisible('#tlMarkList'));
+      await p.tap('#tlMyMarks');assert.equal(await p.locator('.tl-jump').count(),2);
+      await p.tap('#tlContinue');
+      await p.waitForSelector('#tlPassage [aria-current=true][data-ref="1:1"][data-index="2"]');
+      await p.tap('#tlCheckClose');
+      await p.waitForFunction(()=>history.state?.screen==='account');
+      await p.locator('.tl-jump').first().tap();
+      await p.waitForSelector('#tlPassage [aria-current=true][data-ref="114:6"][data-index="2"]');
+      await p.goBack({waitUntil:'commit'});
+      await p.waitForSelector('#tlOverview');
+      await p.waitForFunction(()=>document.querySelector('#tlContinue').textContent.includes('الناس'));
+      await p.tap('#tlEditProfile');
+      await p.fill('#tlAccountName','مسودة');
+      await p.goBack({waitUntil:'commit'});await p.waitForSelector('#tlOverview');
+      assert.equal(await p.textContent('#tlProfileLabel'),name);
+      await p.tap('#tlMyFollowing');
+      await p.waitForSelector('#tlFollowing[aria-pressed="true"]');
+      await p.tap('#tlAccount');
+      await p.tap('#tlEditProfile');
+      assert.equal(await p.inputValue('#tlAccountName'),name);
       await p.waitForSelector('#tlProfileFace canvas');
       await p.tap('#tlRemovePhoto');
       await p.tap('#tlAccountApply');
-      await p.waitForSelector('#tlIdentity',{state:'hidden'});
+      await p.waitForSelector('#tlOverview');
       assert.equal(api.portrait,'');
+      await p.tap('#tlIdentityBack');await p.waitForSelector('#tlIdentity',{state:'hidden'});
       return;
     }
     assert(await p.isDisabled('#tlRoles input:checked'));
@@ -161,6 +197,9 @@ async function scenario(browser,role,theme='light'){
     api.account.state='approved';
     await p.tap('#tlAccountRefresh');
     await p.waitForSelector('#tlProfileLabel .tl-certified');
+    assert(await p.isVisible('#tlAccount'));
+    assert(await p.isVisible('#tlMyRooms'));
+    assert(await p.isVisible('#tlMyInbox'));
     await p.tap('#tlIdentityBack');
     await p.waitForSelector('#tlHost');
     await p.reload();
