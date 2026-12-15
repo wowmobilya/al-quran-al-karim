@@ -1,13 +1,40 @@
 // Adapt only the standalone app. Fail the build if the shared room changes.
-module.exports=function recovery(source,media){
+module.exports=function recovery(source,media,rebind){
   function edit(before,after){
     if(source.split(before).length!==2)throw Error('Review connection adapter: '+before);
     source=source.replace(before,()=>after);
   }
+  edit('}catch{ie();return}w=t;const n=()=>!S&&w===t;',`}catch{ie();return}
+    w=t;androidRoute?.bind(t);
+    const n=()=>!S&&w===t;`);
   const start=source.indexOf('  function watchLink(call,done){');
   const end=source.indexOf('  function sendFeed(',start);
   if(start<0||end<start)throw Error('Missing media link hook');
-  edit(source.slice(start,end),media+'\n');
+  edit(source.slice(start,end),media+'\n'+rebind+'\n');
+  edit('t.on("connection",(t=>n()&&e&&T?we(t):t.close()))',`t.on("connection",conn=>{
+    if(!n()||!T){conn.close();return}
+    if(conn.metadata?.tilawaRoute===2){attachPath(v.get(conn.peer),conn,false);return}
+    if(e)we(conn);else conn.close()
+  })`);
+  edit('    clearTimeout(entry.probeTimer);\n    entry.conn.peerConnection?',`    entry.routeAttempt?.cancel();
+    clearTimeout(entry.probeTimer);
+    entry.conn.peerConnection?`);
+  edit('  function lostLink(entry){\n    const id=entry.conn.peer;',`  function lostLink(entry){
+    const id=entry.conn.peer;
+    if(entry.routeAttempt&&eligiblePath(entry)){
+      // Only defer transport failures until this in-flight proof times out.
+      // An explicit kick, block, leave or stop still removes the entry now.
+      entry.routeAttempt.lost=true;
+      return;
+    }`);
+  edit('watchDataLink(i);n.on("close",(()=>lostLink(i)));n.on("error",(()=>lostLink(i)));',
+    'watchDataLink(i);const lost=()=>{if(i.conn===n)lostLink(i)};n.on("close",lost);n.on("error",lost);');
+  edit('n.on("data",(async t=>{try{if(!a())return;', 'i.receive=async t=>{try{if(!a())return;');
+  edit('else se(i)}catch{se(i)}}))}let ke=0', 'else se(i)}catch{se(i)}};n.on("data",t=>{if(i.conn===n)i.receive(t)})}let ke=0');
+  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true');
+  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.netV1=t.netV1===true;i.phase="proof"');
+  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,...credentials');
+  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;');
   edit('call.answer();watchLink(call,done)','call.answer();watchLink(call,done,true)');
   edit('q=t;clearTimeout(G);I=setTimeout((()=>ce(t))','q=t;clearTimeout(G);clearTimeout(I);I=setTimeout((()=>ce(t))');
   edit('t.answer();usageMeter?.wake()', 't.answer();watchLink(t,()=>ce(t),true)');
@@ -29,7 +56,30 @@ module.exports=function recovery(source,media){
     if(!S&&e&&T&&!P&&v.get(r)?.ready)probe(v.get(r));
     if(S||P||!p(r)`);
   edit('  function networkHint(){\n    if(S||networkTick)return;\n    networkTick=setTimeout(()=>{networkTick=null;if(navigator.onLine!==false)Ee()},300);',
-  `  let nativeLost=false;
+  `  let nativeLost=false,routeTimer=null,routePending=false;
+  const androidRoute=bundled?roomRoute(
+    address=>window.prompt('tilawa-room-audio','route:'+address),
+    ()=>!S&&!Te&&!!tilawaAudio?.active(),
+    id=>T&&v.get(id)?.ready&&g.has(id)&&!b.has(id)
+  ):null;
+  function resumeRoute(){
+    if(!androidRoute||!T||!tilawaAudio?.active())return;
+    clearTimeout(routeTimer);
+    routePending=true;
+    // A pre-handover WebSocket can appear open for many seconds. Keep all
+    // WebRTC calls, and refresh only signaling if the control path is stale.
+    if($||!w?.open)return;
+    routeTimer=setTimeout(()=>{
+      routeTimer=null;
+      if(S||Te||!T||!routePending||$||!w?.open||!tilawaAudio?.active())return;
+      if(Array.from(v.values()).some(item=>item.ready&&item.probe)){
+        try{w.disconnect()}catch{}
+        oe();
+      }else{
+        routePending=false;androidRoute.refresh(w);
+      }
+    },320);
+  }
   function networkHint(event){
     if(S)return;
     const native=event?.type==='tariq-network';
@@ -43,8 +93,13 @@ module.exports=function recovery(source,media){
     networkTick=setTimeout(()=>{
       networkTick=null;
       if(validated||navigator.onLine!==false)Ee(validated||event?.type==='change');
+      if(validated)resumeRoute();
     },validated?100:300);`);
+  edit('},delays[F]+Math.random()*150);','},routePending&&F===0?60:delays[F]+Math.random()*150);');
+  edit('    clearTimeout(W);W=null;F=0;$=false;',`    clearTimeout(W);W=null;F=0;$=false;
+    if(routePending){routePending=false;renewPaths()}`);
   edit('    Te=true;\n    clearTimeout(W);',`    Te=true;
+    clearTimeout(routeTimer);routePending=false;
     for(const entry of v.values()){
       clearTimeout(entry.probeTimer);entry.probeTimer=entry.probe=null;
       entry.sentProbe=-Infinity;
@@ -58,7 +113,7 @@ module.exports=function recovery(source,media){
     for(const check of mediaChecks)check(changed);`);
   edit('    X();refreshFeeds();syncTeacherView();',`    X();refreshFeeds();syncTeacherView();
     if(!e&&!circle&&L&&!q&&C!==x&&!$){J=0;de()}`);
-  edit('    transientAdmissions.clear();','    transientAdmissions.clear();\n    for(const check of mediaChecks)check();');
+  edit('    transientAdmissions.clear();','    transientAdmissions.clear();clearTimeout(routeTimer);routePending=false;\n    for(const check of mediaChecks)check();');
   edit('if(!o.connected||!i){Ee.setStream(null);return}',`if(!o.connected||!i){
     tilawaAudio?.sync('',o.reconnecting);Ee.setStream(null);return
   }`);

@@ -134,7 +134,7 @@ change('y.set(t,n);const r=()=>','y.set(t,n);usageMeter?.wake();const r=()=>');
 change('try{t.answer()}catch{ce(t)}','try{t.answer();usageMeter?.wake()}catch{ce(t)}');
 change('function re(e){if(S)return;if(x===k&&T)', 'function re(e){if(S)return;usageMeter?.stop();if(x===k&&T)');
 live=require('./src/background.cjs')(live);
-live=require('./src/recovery.cjs')(live,read('src/media-recovery.js'));
+live=require('./src/recovery.cjs')(live,read('src/media-recovery.js'),read('src/room-rebind.js'));
 assert(!/\b(?:interiors|mosques)\.webp|loadAtlas|sceneMode!==16/.test(css+live));
 const layout=JSON.parse(read('src/madinah.json'));
 // Ship a curated set inline: the install and offline paths use identical art.
@@ -145,7 +145,7 @@ emojis.cheer='data:image/webp;base64,'+picture('thumbs-up.webp');
 assert.equal(layout.length,604);
 const js=[
   '(async function tilawa(){"use strict";',
-  read('src/live-meter.js'),read('src/meter-session.js'),
+  read('src/live-meter.js'),read('src/meter-session.js'),read('src/room-route.js'),
   'const madinah='+JSON.stringify(layout)+';',
   'const modelHashes='+JSON.stringify(modelHashes)+';',
   'const modelSizes='+JSON.stringify(modelSizes)+';',

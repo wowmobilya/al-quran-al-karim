@@ -44,6 +44,47 @@
     private final android.os.Handler routeHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private Network defaultRoute;
     private boolean validatedRoute;
+    // Never persist or log network addresses. Only correct a literal private
+    // host candidate that actually belonged to a previous default route.
+    private String currentHost, pendingHost, lastHost;
+    private boolean directRoute;
+    private final java.util.Set<String> previousHosts = new java.util.LinkedHashSet<>();
+
+    private String privateHost(android.net.LinkProperties properties) {
+        String found = null;
+        for (android.net.LinkAddress link : properties.getLinkAddresses()) {
+            java.net.InetAddress address = link.getAddress();
+            if (!(address instanceof java.net.Inet4Address)) continue;
+            byte[] bytes = address.getAddress();
+            boolean shared = bytes[0] == 100 && (bytes[1] & 192) == 64;
+            if (!address.isSiteLocalAddress() && !shared) return null;
+            if (found != null) return null;
+            found = address.getHostAddress();
+        }
+        return found;
+    }
+
+    private void updateHost() {
+        currentHost = null;
+        if (!directRoute || !validatedRoute || pendingHost == null) return;
+        currentHost = pendingHost;
+        if (RoomAudio.ready(this) && lastHost != null && !currentHost.equals(lastHost)) {
+            previousHosts.add(lastHost);
+            if (previousHosts.size() > 2) previousHosts.remove(previousHosts.iterator().next());
+        }
+        lastHost = currentHost;
+    }
+
+    private void clearRoomRoutes() {
+        previousHosts.clear();
+        lastHost = currentHost;
+    }
+
+    private String correctedHost(String old) {
+        if (!RoomAudio.ready(this) || !ownsAudioPage() || !directRoute || !validatedRoute ||
+                currentHost == null || !previousHosts.contains(old) || currentHost.equals(old)) return "";
+        return currentHost;
+    }
     private boolean lossPending;
     private boolean reportedLost;
     private final Runnable routeLost = () -> {
@@ -71,10 +112,22 @@
         @Override public void onAvailable(Network network) {
             if (connectivity == null || network.equals(defaultRoute)) return;
             defaultRoute = network;
+            currentHost = pendingHost = null;
+            directRoute = false;
             awaitRoute();
+        }
+        @Override public void onLinkPropertiesChanged(Network network, android.net.LinkProperties links) {
+            if (connectivity == null || !network.equals(defaultRoute)) return;
+            pendingHost = privateHost(links);
+            updateHost();
         }
         @Override public void onCapabilitiesChanged(Network network, android.net.NetworkCapabilities caps) {
             if (connectivity == null || !network.equals(defaultRoute)) return;
+            directRoute = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    && !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
+                    && (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+                        || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI));
+            if (!directRoute) clearRoomRoutes();
             if (!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
                     || !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
                 awaitRoute();
@@ -82,12 +135,15 @@
                 routeHandler.removeCallbacks(routeLost);
                 lossPending = reportedLost = false;
                 validatedRoute = true;
+                updateHost();
                 networkEvent("available");
-            }
+            } else updateHost();
         }
         @Override public void onLost(Network network) {
             if (connectivity == null || !network.equals(defaultRoute)) return;
             defaultRoute = null;
+            currentHost = pendingHost = null;
+            directRoute = false;
             awaitRoute();
         }
     }
@@ -104,6 +160,7 @@
     private int priorPriority;
     private boolean priorWaiver, priorityPinned;
     void pinAudioRenderer(boolean pin) {
+        if (!pin) clearRoomRoutes();
         if (web == null || pin == priorityPinned) return;
         if (pin) {
             priorPriority = web.getRendererRequestedPriority();
@@ -114,6 +171,7 @@
     }
 
     private String roomAudio(String mode) {
+        if (mode != null && mode.startsWith("route:")) return correctedHost(mode.substring(6));
         if ("off".equals(mode)) {
             RoomAudio.release(this);
             return "off";
