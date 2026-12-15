@@ -2,6 +2,16 @@
 // before this optional Android binding has been installed.
 var tilawaAudio=bundled?(()=>{
   const option=$('tlBackgroundAudio'),row=$('tlBackgroundRow'),hint=row.querySelector('small');
+  const reserveOption=$('tlReserveAudio'),reserveRow=$('tlReserveRow');
+  function reflectReserve(){
+    if(reserveRow)reserveRow.hidden=!option.checked||!window.AudioEncoder||!window.AudioDecoder;
+  }
+  if(reserveOption){
+    reserveOption.checked=pref('reserveAudio')==='yes';
+    reserveOption.onchange=event=>{
+      if(event.isTrusted)storePref('reserveAudio',reserveOption.checked?'yes':'no');
+    };
+  }
   const explanation=hint.textContent,key='roomAudio';
   let target='',requested='',confirmed='',pendingGrant=false,paused=false,gap=null;
   function cancelGap(){clearTimeout(gap);gap=null}
@@ -15,7 +25,7 @@ var tilawaAudio=bundled?(()=>{
     if(running)ask('off');
   }
   function apply(enabled){
-    option.checked=enabled;
+    option.checked=enabled;reflectReserve();
     storePref(key,enabled?'yes':'no');
     hint.textContent=enabled?explanation:'فعّل إشعارات التطبيق أولًا لتتمكّن من إيقاف الصوت من الإشعار.';
   }
@@ -55,11 +65,11 @@ var tilawaAudio=bundled?(()=>{
     message('تعذّر تشغيل صوت الخلفية. تحقّق من إذن الإشعارات.');
   }
   row.hidden=false;
-  option.checked=pref(key)==='yes';
+  option.checked=pref(key)==='yes';reflectReserve();
   option.onchange=event=>{
     if(!event.isTrusted)return;
     if(!option.checked){
-      storePref(key,'no');hint.textContent=explanation;release();return;
+      reflectReserve();storePref(key,'no');hint.textContent=explanation;release();return;
     }
     const result=window.prompt('tilawa-access-setup','alerts');
     if(result==='pending'){
@@ -85,5 +95,5 @@ var tilawaAudio=bundled?(()=>{
   window.addEventListener('tariq-resume',()=>{paused=false;sync(target,gap!==null)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(target,gap!==null)});
   window.addEventListener('pagehide',()=>sync(''));
-  return {sync,active:()=>option.checked&&!!confirmed,keepMic:()=>option.checked&&confirmed==='mic',reset:()=>sync('')};
+  return {sync,protectedAudio:()=>option.checked&&!!reserveOption?.checked,active:()=>option.checked&&!!confirmed,keepMic:()=>option.checked&&confirmed==='mic',reset:()=>sync('')};
 })():null;

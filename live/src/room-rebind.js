@@ -23,6 +23,7 @@ function finishPath(entry,conn){
   // A control-only outage must not interrupt the microphone, audio element
   // or the other members' feeds. The receiver requests repair only on proof
   // of packet loss, including when only the publisher changed networks.
+  reserve.rebind(entry);
   confirmAudio(conn.peer);
   if(circle)refreshFeeds();
   else if(!e&&C!==x&&L&&!q){J=0;de()}

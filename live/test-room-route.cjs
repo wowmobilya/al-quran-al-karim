@@ -71,6 +71,7 @@ function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous
         if(delay&&!e&&new TextDecoder().decode(args[2]).includes('confirm'))await barrier;
         return subtle.sign(...args);
       }}},u:()=>randomBytes(16).toString('hex'),d:b=>Buffer.from(b).toString('hex'),TextEncoder,
+      reserve:{rebind(item){assert.equal(item,entry);assert.notEqual(entry.conn,prior);entry.resumed=true}},
       confirmAudio(peer){assert.equal(peer,id);entry.checked=true},watchDataLink(){},clearWatch(item){item.routeAttempt?.cancel();item.routeIncoming?.cancel()},
       ee(){entry.conn.send('state')},syncTeacherView(){entry.conn.send('sync')},
       performance,queueMicrotask,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout};

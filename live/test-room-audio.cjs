@@ -8,9 +8,10 @@ const transform=require('./src/background.cjs');
 
 function fixture({bundled=true,enabled=false,alerts='granted'}={}){
   const calls=[],messages=[],grants=new Map(),events=new Map();
+  const reserveOption={},reserveRow={hidden:true};
   const option={},hint={textContent:'original'},row={hidden:true,querySelector:()=>hint};
   function emit(name,detail){for(const handler of events.get(name)||[])handler({detail})}
-  const win={
+  const win={AudioEncoder:class{},AudioDecoder:class{},
     addEventListener(name,handler){if(!events.has(name))events.set(name,[]);events.get(name).push(handler)},
     dispatchEvent(event){emit(event.type)},
     prompt(name,value){
@@ -19,10 +20,11 @@ function fixture({bundled=true,enabled=false,alerts='granted'}={}){
     }
   };
   const env={bundled,setTimeout,clearTimeout,window:win,document:{...win,body:{classList:{contains:()=>true}}},Event,
-    $:id=>id==='tlBackgroundAudio'?option:row,pref:()=>enabled?'yes':null,
+    $:id=>({tlBackgroundAudio:option,tlBackgroundRow:row,tlReserveRow:reserveRow,tlReserveAudio:reserveOption})[id],
+    pref:key=>key==='roomAudio'&&enabled?'yes':null,
     storePref:(k,v)=>grants.set(k,v),message:m=>messages.push(m),openLesson:{end:()=>calls.push(['leave'])}};
   vm.runInNewContext(source,env);
-  return {audio:env.tilawaAudio,row,option,hint,emit,calls,grants,env};
+  return {audio:env.tilawaAudio,row,option,reserveOption,reserveRow,hint,emit,calls,grants,env};
 }
 
 test('web never uses the native bridge, installed default is opt-in',()=>{
@@ -205,4 +207,108 @@ test('a series of immediate replacement failures cannot keep the microphone inde
     env.A++;env.N=env.L='new';
     assert.equal(env.repairReader({close(){}}),true);
   }
+});
+
+test('reserve is local, optional and depends on foreground audio consent',()=>{
+  const {audio,option,reserveOption,reserveRow,grants}=fixture();
+  assert(reserveRow.hidden&&!audio.protectedAudio());
+  option.checked=true;option.onchange({isTrusted:true});
+  assert(!reserveRow.hidden&&!audio.protectedAudio());
+  reserveOption.checked=true;reserveOption.onchange({isTrusted:true});
+  assert(audio.protectedAudio());assert.equal(grants.get('reserveAudio'),'yes');
+  option.checked=false;option.onchange({isTrusted:true});
+  assert(!audio.protectedAudio()&&reserveRow.hidden);
+});
+
+const reserveSource=fs.readFileSync(path.join(__dirname,'src/room-reserve.js'),'utf8');
+function guarded(publish=false){
+  const key='a'.repeat(32),sent=[],stages=[],timers=new Set(),playback=[];
+  const track={readyState:'live',enabled:true};
+  const entry={ready:true,opusV1:true,conn:{peer:'remote',open:true,dataChannel:{bufferedAmount:0}}};
+  let tap,ctx,now=100;
+  class Codec{
+    constructor(options){Object.assign(this,options)}
+    configure(){}
+    close(){this.closed=true}
+    encode(){this.output({byteLength:1,copyTo:dest=>dest.fill(4)})}
+    decode(){this.output({numberOfChannels:1,numberOfFrames:960,sampleRate:48000,copyTo(){},close(){}})}
+  }
+  class Context{
+    constructor(){this.currentTime=0;ctx=this;this.state='running'}
+    async close(){this.state='closed'}
+    async resume(){}
+    createBuffer(){return {copyToChannel(){}}}
+    createMediaStreamSource(){return {connect(){},disconnect(){}}}
+    createScriptProcessor(){return tap={connect(){},disconnect(){}}}
+    createBufferSource(){
+      return {connect(){},disconnect(){},playbackRate:{},start(t){playback.push(t)},stop(){playback.push('stop')}};
+    }
+  }
+  const env={
+    u:()=>key,atob,btoa,queueMicrotask,performance:{now:()=>now},bundled:true,
+    T:true,S:false,O:false,L:'live',circle:'',M:{},R:{getAudioTracks:()=>[track]},
+    x:'local',C:publish?'local':'remote',exampleData:null,
+    b:new Set(),v:new Map([['remote',entry]]),g:new Set(['remote','local']),
+    AudioEncoder:Codec,AudioDecoder:Codec,AudioContext:Context,AudioData:class{close(){}},
+    MediaStream:class{},EncodedAudioChunk:class{},voiceFor:stream=>stream,
+    addEventListener(){},removeEventListener(){},
+    setInterval(cb){timers.add(cb);return cb},clearInterval(cb){timers.delete(cb)},
+    tilawaAudio:{protectedAudio:()=>true,active:()=>true,keepMic:()=>publish},
+    Y:(to,msg)=>{assert.equal(to,entry);sent.push(msg);return true},
+    onProtected:on=>stages.push(on)
+  };
+  env.window=env;
+  const guard=vm.runInNewContext(reserveSource+';reserve',env);
+  return {env,guard,entry,sent,stages,timers,playback,track,
+    advance(ms){now+=ms;if(ctx)ctx.currentTime+=ms/1000;for(const tick of timers)tick()},
+    speak(){tap.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4800)}})},
+    receive:msg=>guard.receive(entry,{t:'opusWant',live:env.L,key,next:0,...msg}),
+    frame(seq){this.receive({t:'opusFrame',seq,parts:Array(5).fill('BA==')})}
+  };
+}
+test('protected playback requires approval, active consent, current floor and matching token',async()=>{
+  const t=guarded();
+  t.entry.ready=false;t.guard.sync();await Promise.resolve();assert.deepEqual(t.sent,[]);
+  t.entry.ready=true;t.env.circle='discussion';t.guard.sync();await Promise.resolve();assert.deepEqual(t.sent,[]);
+  t.env.circle='';t.guard.sync();await Promise.resolve();assert.deepEqual(t.stages,[true]);
+  assert.equal(t.sent[0].t,'opusWant');
+  const data={t:'opusFrame',seq:0,parts:Array(5).fill('BA==')};
+  t.receive({...data,live:'other'});t.receive({...data,key:'c'.repeat(32)});
+  t.env.C='elsewhere';t.receive(data);assert.deepEqual(t.playback,[]);
+  t.env.C='remote';t.frame(0);assert.equal(t.playback.length,1);
+  t.env.b.add('remote');t.guard.sync();await Promise.resolve();
+  assert.equal(t.playback.at(-1),'stop');assert.deepEqual(t.stages,[true,false]);
+  assert.equal(t.timers.size,0);t.guard.dispose();
+});
+test('1.2 second gap and authenticated rebind leave a contiguous playback schedule',async()=>{
+  const t=guarded();
+  t.guard.sync();await Promise.resolve();t.frame(0);t.advance(1200);
+  t.guard.rebind(t.entry);assert.equal(t.sent.at(-1).next,1);
+  t.frame(2);t.frame(0);assert.equal(t.playback.length,1);
+  for(let seq=1;seq<=12;seq++)t.frame(seq);
+  assert.equal(t.playback.length,13);assert.equal(t.playback[0],2.6);
+  for(let i=1;i<13;i++)assert(Math.abs(t.playback[i]-t.playback[i-1]-0.1)<0.003);
+  t.advance(3500);assert.deepEqual(t.stages,[true,false]);
+  t.guard.sync();await Promise.resolve();assert.equal(t.stages.length,2);
+  assert.equal(t.timers.size,0);t.guard.dispose();
+});
+test('sender suppresses backpressure and gives only bounded history to an existing listener',()=>{
+  const t=guarded(true);
+  t.env.O=true;t.receive();assert.equal(t.timers.size,0);
+  t.env.O=false;t.receive();t.speak();assert.equal(t.sent.at(-1).seq,0);
+  t.entry.conn.dataChannel.bufferedAmount=50000;
+  for(let i=0;i<43;i++)t.speak();
+  assert.equal(t.sent.length,1);t.entry.conn.dataChannel.bufferedAmount=0;
+  t.receive({next:1});assert.equal(t.sent.length,9);
+  assert.deepEqual(t.sent.slice(1).map(m=>m.seq),[4,5,6,7,8,9,10,11]);
+  t.track.enabled=false;t.speak();assert.equal(t.sent.length,9);
+  assert.equal(t.timers.size,0);t.guard.dispose();
+});
+test('unsupported or untrusted peers get no audio and corrupt packets restore RTP',async()=>{
+  const t=guarded();t.entry.opusV1=false;
+  t.guard.sync();await Promise.resolve();assert.equal(t.sent.length,0);
+  t.entry.opusV1=true;t.guard.sync();await Promise.resolve();
+  t.receive({t:'opusFrame',seq:0,parts:['bad']});
+  assert.deepEqual(t.stages,[true,false]);assert.equal(t.sent.at(-1).t,'opusEnd');
+  assert.equal(t.timers.size,0);t.guard.dispose();
 });

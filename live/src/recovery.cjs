@@ -31,12 +31,12 @@ module.exports=function recovery(source,media,rebind){
     }`);
   edit('watchDataLink(i);n.on("close",(()=>lostLink(i)));n.on("error",(()=>lostLink(i)));',
     'watchDataLink(i);const lost=()=>{if(i.conn===n)lostLink(i)};n.on("close",lost);n.on("error",lost);');
-  edit('n.on("data",(async t=>{try{if(!a())return;', 'i.receive=async t=>{try{if(!a())return;');
+  edit('n.on("data",(async t=>{try{if(!a())return;', 'i.receive=async t=>{try{if(!a()||reserve.receive(i,t))return;');
   edit('else se(i)}catch{se(i)}}))}let ke=0', 'else se(i)}catch{se(i)}};n.on("data",t=>{if(i.conn===n)i.receive(t)})}let ke=0');
-  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true');
-  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.netV1=t.netV1===true;i.phase="proof"');
-  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,...credentials');
-  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;');
+  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true,opusV1:reserve.available');
+  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.netV1=t.netV1===true;i.phase="proof"');
+  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,opusV1:reserve.available,...credentials');
+  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;');
   // Only the receiver can tell whether new audio reaches it. A route hint
   // rides an existing authenticated ping and carries no network details.
   edit('clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;',`clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;
@@ -150,5 +150,15 @@ module.exports=function recovery(source,media,rebind){
   edit('if(!o.connected||!i){Ee.setStream(null);return}',`if(!o.connected||!i){
     tilawaAudio?.sync('',o.reconnecting);Ee.setStream(null);return
   }`);
+  edit('S=true;T=false;changeCircle(\'\');stopNetwork();',"S=true;T=false;reserve.dispose();changeCircle('');stopNetwork();");
+  edit('onVoice=()=>{},onState:r','onVoice=()=>{},onProtected=()=>{},onState:r');
+  edit('function X(){if(!S)r({group:', 'function X(){reserve.sync();if(!S)r({group:');
+  edit('function ne(){studioTrack=null;', 'function ne(keep=false){if(!keep)reserve.reset();studioTrack=null;');
+  edit('const n=L,r=J;ne();L=n;', 'const n=L,r=J;ne(true);L=n;');
+  edit('i(e)}function fe(t)', 'i(e);reserve.sync()}function fe(t)');
+  edit('function Mt(){if(o?.group)', 'function protectedAudio(on){S.volume=on?0:1;if(on)message("حماية التلاوة مفعّلة. يبدأ الصوت بعد نحو ٣ ثوانٍ.")}function Mt(){if(o?.group)');
+  edit('onStream:qt,onChat:St,','onStream:qt,onProtected:protectedAudio,onChat:St,');
+  edit('onStream:c(W.onStream),','onStream:c(W.onStream),onProtected:c(W.onProtected),');
+  edit('tilawaAudio?.reset();','protectedAudio(false);tilawaAudio?.reset();');
   return source;
 };

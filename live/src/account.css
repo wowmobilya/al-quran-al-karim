@@ -76,7 +76,7 @@
 #tlSettings .tl-pref-group label{min-height:56px;border-bottom:0}
 #tlSettings .tl-pref-group>label+label{border-top:1px solid var(--td-line)}
 #tlSettings .tl-pref-group small{display:block;font-size:12px;line-height:1.85;padding:0 0 11px}
-#tlSettings #tlBackgroundRow{border-bottom:1px solid var(--td-line)}
+#tlSettings :is(#tlBackgroundRow,#tlReserveRow){border-bottom:1px solid var(--td-line)}
 .tl-pref-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #tlSettings .tl-pref-actions button{display:flex;flex-direction:column;gap:5px;padding:13px 3px;min-height:76px;color:var(--td-ink);background:var(--td-paper);border-radius:17px;border:1px solid var(--td-line);font-size:13px}
 #tlSettings .tl-pref-actions button .icon{color:var(--td-accent)}
