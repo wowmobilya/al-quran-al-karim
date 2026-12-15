@@ -162,8 +162,10 @@ async function scenario(browser,role,theme='light'){
     await fits(p);
     if(role==='student'){
       await p.waitForSelector('#tlPortrait canvas');
-      assert.equal(await p.textContent('#tlMyMarks strong'),'2');
-      assert.equal(await p.textContent('#tlMyFollowing strong'),'1');
+      // The browser's Arabic locale can use either Arabic-Indic or Latin digits.
+      const [two,one]=await p.evaluate(()=>[2,1].map(n=>new Intl.NumberFormat('ar').format(n)));
+      assert.equal(await p.textContent('#tlMyMarks strong'),two);
+      assert.equal(await p.textContent('#tlMyFollowing strong'),one);
       await p.tap('#tlMyMarks');assert(!await p.isVisible('#tlMarkList'));
       await p.tap('#tlMyMarks');assert.equal(await p.locator('.tl-jump').count(),2);
       await p.tap('#tlContinue');
