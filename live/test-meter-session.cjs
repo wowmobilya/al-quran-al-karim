@@ -20,13 +20,23 @@ async function verify({url,options}){
   const key=await webcrypto.subtle.importKey('raw',Buffer.from(data.pub,'base64'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
   const payload=JSON.stringify([data.session,...fields.map(field=>data[field])]);
   assert(await webcrypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(data.sig,'base64'),Buffer.from(payload)));
+  // Exercise the deployed collector contract using an isolated sink.
+  const {handle}=require('./meter/handler.ts');
+  const saved=[];
+  const r=await handle(new Request(url,{method:'POST',body:options.body,headers:{
+    ...options.headers,'content-length':String(Buffer.byteLength(options.body)),origin:'https://appassets.androidplatform.net'
+  }}),async (...args)=>{saved.push(args);return true});
+  assert.equal(r.status,204);
+  assert.equal(saved.length,1);assert.equal(saved[0].length,2);
+  assert.match(saved[0][0],/^[a-f0-9]{64}$/);
+  assert.deepEqual(saved[0][1],fields.map(field=>data[field]));
   return data;
 }
-for(const engine of [chromium,webkit])test('host usage is local until consent, signed, cancellable and scoped to one room '+engine.name(),async t=>{
+for(const engine of [chromium,webkit])test('host notice, signed automatic totals, persistent opt-out, retry and final flush '+engine.name(),async t=>{
   const browser=await engine.launch();t.after(()=>browser.close());
   const p=await browser.newPage({hasTouch:true,viewport:{width:320,height:640},serviceWorkers:'block'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(4000);
-  await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:'<!DOCTYPE html><html lang="ar" dir="rtl"><main></main></html>'}):r.abort());
+  await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:'<!DOCTYPE html><html lang="ar" dir="rtl"><aside></aside><main></main></html>'}):r.abort());
   await p.clock.install();
   await p.goto('https://meter.fixture.test/');
   await p.addStyleTag({content:source('base.css')+source('meter-session.css')});
@@ -40,20 +50,25 @@ for(const engine of [chromium,webkit])test('host usage is local until consent, s
       return [{type:'outbound-rtp',kind:'audio',bytesSent:count,ssrc:1},{type:'inbound-rtp',kind:'video',bytesReceived:count*2,ssrc:2}];
     }});
     window.mount=()=>startMeterSession(document.querySelector('main'),()=>[pc,pc]);
+    window.before=0;
+    window.policy=meterPolicy;
+    window.promptHost=()=>meterPolicy.prompt(document.querySelector('aside'));
+    promptHost();
     window.live=mount();live.wake();
   });
   const read=()=>p.evaluate(()=>sent);
   const tick=async()=>{await p.evaluate(()=>{count+=500;});await p.clock.fastForward(5100);};
-  const ready=()=>p.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('بانتظار')&&window.hits>window.before);
-  const toggle=p.locator('input');
+  const ready=()=>p.waitForFunction(()=>document.querySelector('main [role=status]').textContent.includes('بانتظار')&&window.hits>window.before);
+  const toggle=p.locator('main input'),pre=p.locator('aside input');
   await p.locator('summary').tap();
-  assert.equal(await toggle.isChecked(),false);
-  await tick();await tick();assert.equal((await read()).length,0);
+  assert(await pre.isChecked());
+  assert(await toggle.isChecked());
+  await ready();
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   async function optIn(){
     await p.evaluate(()=>{window.before=hits+1;});await toggle.check();await ready();
   }
-  await optIn();await tick();assert.equal((await read()).length,0);await tick();
+  await tick();assert.equal((await read()).length,0);await tick();
   await p.waitForFunction(()=>sent.length===1);
   const first=await verify((await read())[0]);
   assert.equal(first.audioSent,1000);assert.equal(first.videoReceived,2000);
@@ -73,11 +88,69 @@ for(const engine of [chromium,webkit])test('host usage is local until consent, s
   const hits=await p.evaluate(()=>window.hits);
   await p.clock.fastForward(120000);
   assert.equal(await p.evaluate(()=>window.hits),hits);
-  await p.evaluate(()=>{window.live=mount();live.wake();});
+  assert(await pre.isChecked());
+  await pre.uncheck();
+  await p.evaluate(()=>{promptHost();window.live=mount();live.wake();});
   assert.equal(await toggle.isChecked(),false);
+  await tick();await tick();
+  assert.equal((await read()).length,3);
+  await p.locator('summary').tap();
+  await optIn();
+  await p.evaluate(()=>Object.defineProperty(navigator,'onLine',{value:false,configurable:true}));
+  await tick();await tick();
+  assert.equal((await read()).length,3);
+  await p.evaluate(()=>{delete navigator.onLine;dispatchEvent(new Event('online'))});
+  await p.waitForFunction(()=>sent.length===4);
+  const resumed=await verify((await read())[3]);
+  assert.equal(resumed.audioSent,1000);
+  assert.notEqual(resumed.session,last.session);
+  await p.evaluate(()=>{window.wasFetch=window.fetch;window.fetch=async(...args)=>{await wasFetch(...args);return {ok:false}}});
+  for(let i=0;i<12;i++)await tick();
+  await p.waitForFunction(()=>document.querySelector('main [role=status]').textContent.includes('تعذّر'));
+  assert.equal((await read()).length,5);
+  await p.evaluate(()=>{window.fetch=wasFetch;live.stop();live.stop()});
+  await p.waitForFunction(()=>sent.length===6);
+  const retry=await verify((await read())[5]);
+  assert.equal(retry.session,resumed.session);
+  assert.equal(retry.audioSent,7000);
+  assert((await read())[5].options.keepalive);
+  await p.evaluate(()=>{window.before=hits;window.live=mount();live.wake()});
+  await ready();await tick();await tick();
+  await p.waitForFunction(()=>sent.length===7&&document.querySelector('main [role=status]').textContent.includes('تم إرسال'));
+  await p.evaluate(()=>live.stop());await p.clock.fastForward(300);
+  assert.equal((await read()).length,7,'unchanged final reading is not resent');
+  await p.evaluate(()=>{
+    window.before=hits;
+    window.fetch=async(url,o)=>new Promise((resolve,reject)=>{
+      window.uploading=true;
+      o.signal.addEventListener('abort',()=>{window.cancelled=true;reject(Error('cancelled'))});
+    });
+    window.live=mount();live.wake();
+  });
+  await ready();await tick();await tick();await p.waitForFunction(()=>window.uploading);
+  await pre.uncheck();
+  assert(await p.evaluate(()=>window.cancelled));
+  assert(!await toggle.isChecked());
   await p.evaluate(()=>{pc.connectionState='closed';pc.dispatchEvent(new Event('connectionstatechange'));});
   const closed=await p.evaluate(()=>window.hits);await p.clock.fastForward(120000);
   assert.equal(await p.evaluate(()=>window.hits),closed);
   await p.evaluate(()=>live.stop());
-  assert.equal((await read()).length,3);assert.deepEqual(errors,[]);
+  assert.equal((await read()).length,7);
+  await p.reload();
+  await p.addScriptTag({content:source('live-meter.js')+'\n'+source('meter-session.js')});
+  await p.evaluate(()=>{
+    window.el=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls||'',textContent:text||''});
+    const notice=document.querySelector('aside');
+    meterPolicy.prompt(notice);
+    window.live=startMeterSession(document.querySelector('main'),()=>[]);
+  });
+  assert(!await pre.isChecked(),'stop must survive reload');
+  assert(!await toggle.isChecked());
+  await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota')}});
+  await pre.check({trial:true});
+  await pre.tap();
+  assert(!await pre.isChecked());
+  assert(!await toggle.isChecked());
+  assert.match(await p.locator('aside [role=status]').textContent(),/تعذّر حفظ/);
+  assert.deepEqual(errors,[]);
 });

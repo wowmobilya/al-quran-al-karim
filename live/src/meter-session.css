@@ -5,3 +5,9 @@
 .tl-meter p{font-size:12px;line-height:1.9;padding-block:5px}
 .tl-meter p:first-of-type{white-space:pre-line;font-variant-numeric:tabular-nums;background:var(--td-soft);border-radius:12px;padding:10px}
 .tl-meter p:empty{display:none}
+
+#livePane .live-guidance:has(.tl-usage-choice){line-height:1.5}
+#livePane .tl-usage-choice{display:flex;align-items:center;gap:8px;min-height:44px;font:inherit;line-height:1.55;text-align:start;color:var(--td-ink);cursor:pointer}
+#livePane .tl-usage-choice input[type=checkbox]{width:21px;height:21px;min-height:0;flex:none;margin:0;accent-color:var(--td-primary)}
+#livePane .tl-usage-choice:focus-within{outline:2px solid var(--td-ring);border-radius:8px}
+.tl-usage-help:empty{display:none}

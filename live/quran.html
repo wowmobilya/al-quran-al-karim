@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w9dbO5M/SbE2hDuh3wCZ0LFlR/k4ACxPCeD5rhCiWJU='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dBBk/9EqBIZCTL5KcdtpArzZw6EP/mVhRjYmujFAs3k='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -2929,6 +2929,12 @@ html.paused .tl-book-scene,body.reduce-motion .tl-book-scene{display:none}
 .tl-meter p:first-of-type{white-space:pre-line;font-variant-numeric:tabular-nums;background:var(--td-soft);border-radius:12px;padding:10px}
 .tl-meter p:empty{display:none}
 
+#livePane .live-guidance:has(.tl-usage-choice){line-height:1.5}
+#livePane .tl-usage-choice{display:flex;align-items:center;gap:8px;min-height:44px;font:inherit;line-height:1.55;text-align:start;color:var(--td-ink);cursor:pointer}
+#livePane .tl-usage-choice input[type=checkbox]{width:21px;height:21px;min-height:0;flex:none;margin:0;accent-color:var(--td-primary)}
+#livePane .tl-usage-choice:focus-within{outline:2px solid var(--td-ring);border-radius:8px}
+.tl-usage-help:empty{display:none}
+
 /* The app toggles dawn-dark independently of the OS. Keep its shared
    surface, state and contrast tokens in sync, including native controls. */
 html.dawn-dark,body.reference-interface:not(.theme-light){
@@ -3193,6 +3199,12 @@ html:not(.tl-can-host) #livePane .live-choices::before{display:none}
   #tlCheck .dialog-header{padding-block:5px}
   #tlCheck.tl-full .dialog-body{gap:4px;padding-bottom:6px}
   #tlCheck.tl-full #tlPassage.tl-opening:not(.tl-reflow):after{display:none}
+}
+
+/* Keep the host notice next to the action even on short phones. */
+@media(max-height:605px) and (orientation:portrait){
+  #livePane .live-lobby .live-surface:has(.tl-usage-choice){padding-block:5px max(5px,var(--safe-bottom));gap:4px}
+  #livePane .live-lobby .live-form:has(.tl-usage-choice){row-gap:4px}
 }
 
 
@@ -3572,19 +3584,81 @@ function makeLiveMeter({now=()=>performance.now()}={}){
   return {sample,read};
 }
 
-// Host-only, local by default. A new opt-in starts a new anonymous stream.
+// The only persistent value is the device's on/off preference. No media,
+// account, room, signing key or counters are written to storage here.
+const meterPolicy=(()=>{
+  const key='tilawa.live.usage-sharing-v1',listeners=new Set();
+  const capable=!!globalThis.crypto?.subtle&&!!globalThis.crypto.randomUUID;
+  let blocked=false,notice=null,epoch=0;
+  function canReport(){
+    if(!notice||!capable||blocked)return false;
+    try{return ['auto','on'].includes(localStorage.getItem(key))}catch{return false}
+  }
+  function sync(){
+    const enabled=canReport();
+    if(!enabled)epoch++;
+    if(notice){
+      notice.input.checked=enabled;
+      notice.input.disabled=!capable;
+      notice.status.textContent=explanation();
+    }
+    for(const listener of listeners)listener(enabled);
+  }
+  function explanation(){
+    if(!capable)return 'المشاركة الآمنة غير متاحة هنا. القياس على جهازك فقط.';
+    if(blocked)return 'تعذّر حفظ الإعداد. الإرسال متوقف هنا، تحقّق من الخيار بعد إعادة الفتح.';
+    return '';
+  }
+  function choose(on){
+    // Disable the current session even if the device refuses the write.
+    blocked=true;
+    try{
+      const value=on?'on':'off';
+      localStorage.setItem(key,value);
+      blocked=localStorage.getItem(key)!==value;
+    }catch{}
+    sync();
+  }
+  function prompt(node){
+    if(!notice){
+      const label=el('label','tl-usage-choice'),input=el('input'),status=el('span','tl-usage-help');
+      input.type='checkbox';input.id='tlUsageShare';input.autocomplete='off';
+      input.onchange=()=>choose(input.checked);
+      status.setAttribute('role','status');
+      label.append(input,el('span','','إرسال إجمالي استهلاك الصوت والفيديو ومدّته تلقائيًا للإدارة دون اسم أو محتوى'));
+      notice={label,input,status};
+      // Auto reporting can only be initialized through the host notice.
+      if(capable)try{
+        if(localStorage.getItem(key)===null){
+          localStorage.setItem(key,'auto');
+          blocked=localStorage.getItem(key)!=='auto';
+        }
+      }catch{blocked=true}
+    }
+    node.replaceChildren('القناة المسمّاة عامّة والدخول بإذنك.',notice.label,notice.status);
+    sync();
+  }
+  window.addEventListener('storage',event=>{
+    if(event.key!==key&&event.key!==null)return;
+    if(event.newValue==='off'||event.newValue===null)epoch++;
+    sync();
+  });
+  return {prompt,canReport,choose,explanation,capable,
+    epoch:()=>epoch,subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)}};
+})();
+
+// Each time reporting starts, take a fresh baseline and generate a new
+// non-exportable signing key. Counters stay local until a media link is active.
 function startMeterSession(panel,peers){
   if(!panel)return;
   const meter=makeLiveMeter(),target='https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter';
   const fields=['audioSent','audioReceived','videoSent','videoReceived','seconds','videoSeconds'];
   const box=el('details','tl-meter'),title=el('summary','','استهلاك البث على جهازي');
   const reading=el('p'),label=el('label'),share=el('input'),status=el('p','helper');
-  const note=el('p','helper','تقدير محلي لحركة الصوت والفيديو، ولا يمثّل فاتورة المزوّد. عند الموافقة نرسل أرقام الاستهلاك فقط مع معرّف وتوقيع عشوائيين لهذه الجلسة إلى إدارة التطبيق. هذه القياسات منفصلة عن بيانات الحساب الإدارية ولا تتضمن أسماءً أو وسائط أو عنوان اتصال. يمكنك إيقاف الإرسال في أي وقت.');
-  share.type='checkbox';share.autocomplete='off';share.checked=false;
-  share.disabled=!globalThis.crypto?.subtle||!crypto.randomUUID;
-  if(share.disabled)status.textContent='المشاركة الآمنة غير متاحة هنا. القياس على جهازك فقط.';
+  const note=el('p','helper','تُرسل المدة وحجم الصوت والفيديو فقط، بتوقيع مؤقت مستقل عن حسابك وحلقتك. يُحفظ اختيارك على هذا الجهاز. إيقاف الإرسال لا يمحو الإجماليات السابقة. الأرقام تقديرية وقد تختلف عن الفاتورة.');
+  share.type='checkbox';share.autocomplete='off';share.disabled=!meterPolicy.capable;
   status.setAttribute('role','status');
-  label.append(share,'مشاركة الأرقام من الآن حتى مغادرة الحلقة');
+  label.append(share,'إرسال أرقام الاستهلاك تلقائيًا للإدارة');
   box.append(title,reading,note,label,status);panel.append(box);
   const number=new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format;
   function size(bytes){
@@ -3603,29 +3677,33 @@ function startMeterSession(panel,peers){
     const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
     return {key:pair.privateKey,pub:b64(await crypto.subtle.exportKey('raw',pair.publicKey))};
   }
+  function allowed(c){
+    return c===consent&&c.epoch===meterPolicy.epoch()&&meterPolicy.canReport();
+  }
   async function send(c,sample,final){
+    if(!allowed(c)||navigator.onLine===false)return;
     const values=fields.map(k=>sample[k]-c.baseline[k]);
     if(values.some(n=>!Number.isSafeInteger(n)||n<0)||!values[4])return;
     // The two cumulative timers are independently rounded to whole seconds.
     values[5]=Math.min(values[4],values[5]);
     const text=JSON.stringify([c.session,...values]);
     if(c.last===text)return;
-    c.last=text;
     const bytes=new TextEncoder().encode(text);
     const sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},c.key,bytes));
-    if(c!==consent||navigator.onLine===false)return;
+    if(!allowed(c)||navigator.onLine===false)return;
     const body=JSON.stringify({session:c.session,...Object.fromEntries(fields.map((k,i)=>[k,values[i]])),pub:c.pub,sig});
     const controller=c.controller=new AbortController(),limit=setTimeout(()=>controller.abort(),7000);
     try{
       const response=await fetch(target,{method:'POST',body,headers:{'Content-Type':'application/json'},
         signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',keepalive:final});
       if(!response.ok)throw Error();
+      c.last=text;
       if(!stopped&&consent===c)status.textContent='تم إرسال آخر قراءة.';
     }finally{clearTimeout(limit);c.controller=null;}
   }
   function report(sample,final=false){
     const c=consent;
-    if(!c||!c.baseline||sample.seconds<=c.baseline.seconds||!final&&performance.now()<c.next)return;
+    if(!c||!c.baseline||!allowed(c)||navigator.onLine===false||sample.seconds<=c.baseline.seconds||!final&&performance.now()<c.next)return;
     if(!final)c.next=performance.now()+60000;
     c.queue=c.queue.then(()=>c===consent&&send(c,sample,final)).catch(()=>{
       if(!stopped&&c===consent)status.textContent='تعذّر إرسال القراءة. القياس المحلي مستمر.';
@@ -3633,22 +3711,25 @@ function startMeterSession(panel,peers){
   }
   function revoke(){
     const old=consent;consent=null;old?.controller?.abort();
-    share.checked=false;status.textContent='القياس على جهازك فقط.';
+    share.checked=false;status.textContent=meterPolicy.explanation()||'القياس على جهازك فقط.';
   }
-  share.onchange=async()=>{
-    if(stopped)return;
-    if(!share.checked){revoke();return;}
-    const c=consent={next:performance.now()+10000,queue:Promise.resolve()};
+  share.onchange=()=>{if(!stopped)meterPolicy.choose(share.checked)};
+  async function apply(enabled){
+    if(!enabled){revoke();return}
+    if(stopped||consent&&allowed(consent))return;
+    if(consent)revoke();
+    share.checked=true;
+    const c=consent={epoch:meterPolicy.epoch(),next:performance.now()+10000,queue:Promise.resolve()};
     status.textContent='بانتظار قراءة اتصال نشط.';
     try{
       c.session=crypto.randomUUID();
       const [baseline,keys]=await Promise.all([meter.sample(peers()),identity()]);
-      if(c!==consent||stopped)return;
+      if(!allowed(c)||stopped)return;
       Object.assign(c,keys,{baseline:Object.freeze(baseline)});wake();
     }catch{
       if(c===consent){revoke();status.textContent='تعذّر بدء المشاركة. القياس على جهازك فقط.';}
     }
-  };
+  }
   const watching=new Set();
   function stateChanged(){
     if(!stopped){clearTimeout(timer);tick();}
@@ -3668,12 +3749,25 @@ function startMeterSession(panel,peers){
     }).catch(()=>{});
   }
   function wake(){stateChanged();}
+  function offline(){
+    if(consent&&!stopped)status.textContent='انقطع الاتصال. يستمر القياس محليًا.';
+  }
+  const unsubscribe=meterPolicy.subscribe(apply);
+  window.addEventListener('online',wake);
+  window.addEventListener('offline',offline);
+  void apply(meterPolicy.canReport());
   function stop(){
     if(stopped)return;
     stopped=true;clearTimeout(timer);share.onchange=null;box.remove();
     for(const pc of watching)pc.removeEventListener?.('connectionstatechange',stateChanged);
     watching.clear();
-    if(consent?.baseline)meter.sample(peers()).then(r=>report(r,true)).catch(()=>{});
+    window.removeEventListener('online',wake);
+    window.removeEventListener('offline',offline);
+    const c=consent;
+    if(!c?.baseline||!allowed(c)){unsubscribe();return}
+    // Snapshot before links are closed. Keep listening for opt-out until
+    // queued signatures / the bounded final upload have settled.
+    meter.sample(peers()).then(r=>{report(r,true);return c.queue}).catch(()=>{}).finally(unsubscribe);
   }
   return {wake,stop};
 }
@@ -11401,7 +11495,7 @@ if(typeof i?.block==="function"&&roomLabel.textContent){
 if(!o.connected||!i){Ee.setStream(null);return}if(n.parentNode!==oe)t.before(n);if(a&&!u){const e=H.getLastRead();const{surah:t,ayah:n}=e||{};if(Number.isInteger(t)&&Number.isInteger(n)&&Q[t-1]?.ayahs[n-1])xt(t,n);else xt(1,1);i.reference(u.s,u.a)}Et()}function Dt(e,t,n){i=e;a=t;refreshView(true);we.value=a?n:"";Be(true);if(o)Pt(o)}function Ot(){resetVoice(true);stopExample();It();Ee.pause();guestControl();t.textContent="";Ee.setStream(trackerSource());if(u)Ee.setReference(u.s,u.a)}function Bt(){
     for(const picture of e.querySelectorAll('.tl-portrait'))showParticipant(picture.parentElement,null);
     displayedMedals.clear();previousCheers=0;resetVoice(true);autoTrack=true;stopExample(false);ignoredExample="";entryStrip.hidden=true;entryStrip.replaceChildren();delete entryStrip.dataset.ticket;invitePanel.querySelectorAll(".invite-card,.invite-show").forEach(node=>node.remove());aliases.stop();stopPlayers();clearCoach(true);resetScene();if(leaveSheet.open)leaveSheet.close();setClean(false,false);resetSound();policyPanel.open=false;clearHands();listenOnly=false;listenView.hidden=true;quickMode=4;displayMode=teacherMode=0;viewGroup.hidden=veil.hidden=true;delete e.dataset.studentView;ne.lsParts=[];ne.lsRef=null;d++;livePending=null;guestFollow=null;D(null);jt();Ee.reset();dt=0;if(ht.active())ht.stop();at(true);if(De)De.srcObject=null;De=Oe=null;qe.replaceChildren();Ne=0;ze.clear();Pe=null;Re.replaceChildren();if(canTalk())s?.getTracks().forEach((e=>e.stop()));i=o=s=v=u=p=null;a=false;h="";Be(false);S.pause();S.srcObject=null;_.hidden=S.hidden=J.hidden=we.hidden=true;A.hidden=T.hidden=false;be.replaceChildren();ye.replaceChildren();t.textContent=we.value=ke.value=B.textContent=V.textContent=ne.textContent=te.textContent="";bt("",false)}Bt();return{bind:Dt,voice:voiceAction,onState:Pt,onStream:qt,onChat:St,showRef:receivePosition,reset:Bt,pause:Ot,back:wt}}const openLesson=(()=>{const e=$("livePane"),t=el("div","live-lobby"),n=el("div","lesson-work");const r=el("p","helper"),i=el("p","helper"),o=el("div","live-intro"),a=el("span","live-network");const s=el("input"),l=el("input"),c=el("form","live-form"),d=el("div","live-choices");const u=el("div","live-recent"),f=new Map;let p=0,h=null,m=false;e.lang="ar";e.dir="rtl";ignore(e);n.hidden=true;n.id="lessonWorkspace";n.tabIndex=-1;i.setAttribute("role","status");r.setAttribute("role","status");i.id="lessonStatus";l.setAttribute("aria-describedby",i.id);const v=el("div","live-bar"),g=el("div","live-surface"),y=el("div","live-support");const b=titled(button("live-nav",null,"arrow-right",(()=>{if(h){Z("");return}if(!finder.panel.hidden){finder.close(true);return}showFeed()})),"رجوع");b.id="liveBack";const w=titled(button("live-nav",null,"info",(()=>openPreferences(true))),"دليل البث");w.id="liveGuide";v.append(b,el("strong","","البث المباشر"),a,w);const k=el("div","live-imprint");k.setAttribute("aria-hidden","true");k.append(createEmblem(true));const x=el("div","live-lead");const C=el("h2","","حلقات التلاوة");C.id="liveHeading";e.setAttribute("aria-labelledby",C.id);x.append(C,el("p","","معلّم موثّق وستة طلاب"));o.append(k,x);const T=button("","انضمام","headphones",(()=>K(false)));const S=button("","إنشاء حلقة","radio",(()=>K(true)));T.id="lessonAsGuest";S.id="lessonAsHost";d.setAttribute("role","group");d.setAttribute("aria-label","الدخول إلى الحلقة");d.append(T,S);const L=(e,t,n)=>{const r=el("div","live-field"),i=el("span","live-input"),o=el("label","",t);o.htmlFor=e.id;i.append(icon(n),e);r.append(o,i);return r};Object.assign(s,{id:"lessonName",maxLength:24,autocomplete:"off",placeholder:"اسم مستعار (اختياري)",dir:"auto"});Object.assign(l,{id:"lessonCode",dir:"ltr",autocomplete:"off",maxLength:240,placeholder:"رابط الدعوة أو حرف و٧ أرقام",spellcheck:false});const E=e=>e.trim().replace(/^([a-f0-9]{4}\s+){7}[a-f0-9]{4}$/i,value=>value.replace(/\s/g,"")).match(/^(?:(?:https?:\/\/[^#\s]+)?#room=)?([a-f0-9]{32})$/i)?.[1].toLowerCase();const shelf=savedLessons({field:L,begin:id=>_(true,id),busy:()=>!!h});
-const M=L(s,"اسمك في الحلقة","people"),q=L(l,"دعوة المعلّم","share");const R=el("span","live-ready","دعوة جاهزة");R.prepend(icon("check"));R.hidden=true;const j=titled(button("live-remove",null,"close",(()=>{l.value="";N();l.focus()})),"مسح الدعوة");j.hidden=true;const I=q.lastChild;const z=button("live-paste","لصق",null,(async()=>{const e=p;try{const t=await navigator.clipboard.readText();if(e!==p||h||m||A.getState().view!=="live")return;if(!E(t)&&!parseShort(t)){i.textContent="الحافظة لا تحتوي على دعوة صالحة.";return}l.value=E(t)||parseShort(t);N()}catch{if(e===p){i.textContent="الصق الدعوة مباشرة في الحقل.";l.focus()}}}));if(navigator.clipboard?.readText)q.lastChild.append(z);I.append(R,j);function N(){if(h)return;i.textContent="";l.removeAttribute("aria-invalid");const e=!!E(l.value);if(!e&&parseShort(l.value))i.textContent="رمز قصير · سيظهر اسمك للمعلّم عند طلب الدخول.";q.querySelectorAll(".invite-card,.invite-show").forEach(item=>item.remove());if(e)q.append(showInviteKey(siteRoot+"quran.html#room="+E(l.value),q));q.classList.toggle("ready",e);R.hidden=j.hidden=!e;z.hidden=e;l.tabIndex=e?-1:0;if(e)l.blur()}l.addEventListener("input",N);l.addEventListener("focus",(()=>{if(E(l.value))j.focus()}));const P=button("primary-button","إنشاء حلقة خاصة","radio",(()=>_(true)));const D=button("primary-button","دخول الحلقة","left",(()=>_(false)));const O=button("secondary-button","إلغاء الاتصال","close",(()=>Z("")));P.id="lessonStart";D.id="lessonJoin";O.id="lessonCancel";O.hidden=true;const B=el("p","live-guidance");const Q=el("details","live-privacy");Q.append(el("summary","","خصوصية الحلقة"),el("p","","شارك الدعوة مع من تثق به فقط. يظهر اسمك ورسائلك للجميع. يستخدم الاتصال PeerJS وWebRTC وقد يظهر عنوان شبكتك للمشاركين. عند البث يسمعك الحضور ويرون الفيديو إن اخترته، ويمكن للمعلّم مطابقة تلاوتك بالآيات على جهازه. يمكن للقارئ تسجيل بثّه الشخصي فقط بالضغط مرتين. تُحفَظ المقاطع مشفّرة محليًا، وملفات التنزيل العادية غير مشفّرة. قد يسجل الآخرون عبر أدوات خارجية."));const U=el("div","live-actions");U.append(D,P,O);Q.append(el("p","","للحلقات المحفوظة، يحتفظ هذا الجهاز بمفتاح خاص لكل حلقة. يستطيع المعلّم حظر مفتاح جهازك حتى لو غيّرت اسمك. قد يتيح مسح البيانات أو تغيير الجهاز العودة."));Q.firstChild.prepend(icon("info"));Q.firstChild.append(icon("left"));s.enterKeyHint="next";l.enterKeyHint="go";
+const M=L(s,"اسمك في الحلقة","people"),q=L(l,"دعوة المعلّم","share");const R=el("span","live-ready","دعوة جاهزة");R.prepend(icon("check"));R.hidden=true;const j=titled(button("live-remove",null,"close",(()=>{l.value="";N();l.focus()})),"مسح الدعوة");j.hidden=true;const I=q.lastChild;const z=button("live-paste","لصق",null,(async()=>{const e=p;try{const t=await navigator.clipboard.readText();if(e!==p||h||m||A.getState().view!=="live")return;if(!E(t)&&!parseShort(t)){i.textContent="الحافظة لا تحتوي على دعوة صالحة.";return}l.value=E(t)||parseShort(t);N()}catch{if(e===p){i.textContent="الصق الدعوة مباشرة في الحقل.";l.focus()}}}));if(navigator.clipboard?.readText)q.lastChild.append(z);I.append(R,j);function N(){if(h)return;i.textContent="";l.removeAttribute("aria-invalid");const e=!!E(l.value);if(!e&&parseShort(l.value))i.textContent="رمز قصير · سيظهر اسمك للمعلّم عند طلب الدخول.";q.querySelectorAll(".invite-card,.invite-show").forEach(item=>item.remove());if(e)q.append(showInviteKey(siteRoot+"quran.html#room="+E(l.value),q));q.classList.toggle("ready",e);R.hidden=j.hidden=!e;z.hidden=e;l.tabIndex=e?-1:0;if(e)l.blur()}l.addEventListener("input",N);l.addEventListener("focus",(()=>{if(E(l.value))j.focus()}));const P=button("primary-button","إنشاء حلقة خاصة","radio",(()=>_(true)));const D=button("primary-button","دخول الحلقة","left",(()=>_(false)));const O=button("secondary-button","إلغاء الاتصال","close",(()=>Z("")));P.id="lessonStart";D.id="lessonJoin";O.id="lessonCancel";O.hidden=true;const B=el("p","live-guidance");const Q=el("details","live-privacy");Q.append(el("summary","","خصوصية الحلقة"),el("p","","شارك الدعوة مع من تثق به فقط. يظهر اسمك ورسائلك للجميع. يستخدم الاتصال PeerJS وWebRTC وقد يظهر عنوان شبكتك للمشاركين. عند البث يسمعك الحضور ويرون الفيديو إن اخترته، ويمكن للمعلّم مطابقة تلاوتك بالآيات على جهازه. يمكن للقارئ تسجيل بثّه الشخصي فقط بالضغط مرتين. تُحفَظ المقاطع مشفّرة محليًا، وملفات التنزيل العادية غير مشفّرة. قد يسجل الآخرون عبر أدوات خارجية."));Q.append(el("p","","للمضيف فقط، تُرسل أرقام المدة وحجم نقل الصوت والفيديو بتوقيع مؤقت مستقل عن الحساب والغرفة. يمكنك إيقافها قبل البث أو من استهلاك البث أثناء الحلقة. يُحفظ اختيارك على الجهاز."));const U=el("div","live-actions");U.append(D,P,O);Q.append(el("p","","للحلقات المحفوظة، يحتفظ هذا الجهاز بمفتاح خاص لكل حلقة. يستطيع المعلّم حظر مفتاح جهازك حتى لو غيّرت اسمك. قد يتيح مسح البيانات أو تغيير الجهاز العودة."));Q.firstChild.prepend(icon("info"));Q.firstChild.append(icon("left"));s.enterKeyHint="next";l.enterKeyHint="go";
   function syncCreateLabel(){
     const named=shelf.name.required||!!classroomKeys.clean(shelf.name.value);
     shelf.name.toggleAttribute('data-named',named);
@@ -11509,7 +11603,7 @@ const M=L(s,"اسمك في الحلقة","people"),q=L(l,"دعوة المعلّ�
     }finally{if(version===photoRev)photoButton.disabled=false}
   });
 
-c.append(d,M,q,portraitPicker,shelf.input,channelPhotoControl(),B,i,U,u,shelf.box);y.append(Q);g.append(c,y);const listing=publicListing(),finder={panel:{hidden:true},sync(){},close(){}};c.addEventListener("submit",(e=>{e.preventDefault();_(m)}));c.addEventListener("keydown",(e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.localName==="input"){e.preventDefault();if(e.target===s&&m)shelf.name.focus();else if(e.target===s&&!E(l.value)&&!parseShort(l.value))l.focus();else _(m)}}));t.append(v,o,g);e.append(t,n);const V=el("p","helper");V.setAttribute("role","status");const W=buildLiveStage({listing,workspace:n,notice:r,hint:V,leave:()=>Z("")});const F=$("liveArchive");if(F)y.prepend(F);function G(){u.replaceChildren();u.hidden=m||!f.size;if(u.hidden)return;u.append(el("h3","","دعوات هذه الجلسة"));for(const[e,t]of[...f].reverse()){const n=el("div","live-recent-row");const r=button("live-pick",null,"people",(()=>{if(h)return;l.value=e;N();i.textContent="اختر «دخول الحلقة» لإعادة الاتصال.";D.focus()}));const o=el("span");o.append(el("bdi","",t),el("small","","اختيار الدعوة"));r.append(o);const a=titled(button("live-remove",null,"close",(()=>{f.delete(e);if(e===E(l.value)){l.value="";N()}G();l.focus()})),"حذف الدعوة");n.append(r,a);u.append(n)}}function J(e,t){const n=t.people?.find((e=>e.host||e.id===t.teacher));f.delete(e);f.set(e,t.roomTitle||n?.name||"حلقة التلاوة");if(f.size>5)f.delete(f.keys().next().value)}function K(e,focus=null){if(h||e&&!tilawaAccess.canHost())return;finder.close();m=e;p++;const ready=shelf.render(m,focus);d.dataset.role=e?"teacher":"guest";s.enterKeyHint="next";shelf.name.enterKeyHint="go";shelf.name.required=e&&shelf.name.hasAttribute("data-channel");shelf.name.removeAttribute("aria-invalid");T.setAttribute("aria-pressed",String(!e));S.setAttribute("aria-pressed",String(e));P.hidden=!e;D.hidden=q.hidden=e;clearPhoto();B.textContent=e?"القناة المسمّاة وبثّها عامّان، والدخول بإذنك. مفتاح الإدارة يبقى على جهازك.":"تدخل مستمعًا. اطلب دورك عندما تريد التلاوة.";N();G();X();
+c.append(d,M,q,portraitPicker,shelf.input,channelPhotoControl(),B,i,U,u,shelf.box);y.append(Q);g.append(c,y);const listing=publicListing(),finder={panel:{hidden:true},sync(){},close(){}};c.addEventListener("submit",(e=>{e.preventDefault();_(m)}));c.addEventListener("keydown",(e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.localName==="input"){e.preventDefault();if(e.target===s&&m)shelf.name.focus();else if(e.target===s&&!E(l.value)&&!parseShort(l.value))l.focus();else _(m)}}));t.append(v,o,g);e.append(t,n);const V=el("p","helper");V.setAttribute("role","status");const W=buildLiveStage({listing,workspace:n,notice:r,hint:V,leave:()=>Z("")});const F=$("liveArchive");if(F)y.prepend(F);function G(){u.replaceChildren();u.hidden=m||!f.size;if(u.hidden)return;u.append(el("h3","","دعوات هذه الجلسة"));for(const[e,t]of[...f].reverse()){const n=el("div","live-recent-row");const r=button("live-pick",null,"people",(()=>{if(h)return;l.value=e;N();i.textContent="اختر «دخول الحلقة» لإعادة الاتصال.";D.focus()}));const o=el("span");o.append(el("bdi","",t),el("small","","اختيار الدعوة"));r.append(o);const a=titled(button("live-remove",null,"close",(()=>{f.delete(e);if(e===E(l.value)){l.value="";N()}G();l.focus()})),"حذف الدعوة");n.append(r,a);u.append(n)}}function J(e,t){const n=t.people?.find((e=>e.host||e.id===t.teacher));f.delete(e);f.set(e,t.roomTitle||n?.name||"حلقة التلاوة");if(f.size>5)f.delete(f.keys().next().value)}function K(e,focus=null){if(h||e&&!tilawaAccess.canHost())return;finder.close();m=e;p++;const ready=shelf.render(m,focus);d.dataset.role=e?"teacher":"guest";s.enterKeyHint="next";shelf.name.enterKeyHint="go";shelf.name.required=e&&shelf.name.hasAttribute("data-channel");shelf.name.removeAttribute("aria-invalid");T.setAttribute("aria-pressed",String(!e));S.setAttribute("aria-pressed",String(e));P.hidden=!e;D.hidden=q.hidden=e;clearPhoto();if(e)meterPolicy.prompt(B);else B.textContent="تدخل مستمعًا. اطلب دورك عندما تريد التلاوة.";N();G();X();
     if(e)syncCreateLabel();
     return ready}function X(){finder.sync();shelf.network();const e=!navigator.onLine;a.textContent=e?"غير متصل":"متصل";a.classList.toggle("is-offline",e);P.disabled=D.disabled=!!h||e;if(h)return;if(e)i.textContent="تحتاج الحلقات المباشرة إلى الإنترنت. ستتمكّن من الدخول عند عودة الاتصال.";else if(i.textContent.startsWith("تحتاج الحلقات"))i.textContent=""}function Y(){const e=!!h;shelf.render(m&&!e);for(const t of[s,l,T,S,z,j,shelf.name])t.disabled=e;c.setAttribute("aria-busy",String(e));O.hidden=!e;D.hidden=e||m;P.hidden=e||!m;u.hidden=e||m||!f.size;X()}let lease;
   function Z(o,a=true){clearTimeout(lease);finder.close();listing.reset();++p;const s=h;h=null;if(s){try{W.reset()}finally{s.api?.leave()}}n.hidden=true;t.hidden=false;e.dataset.live="lobby";document.body.classList.remove("live-connected");V.textContent="";i.textContent=o||"";r.textContent="";G();Y();if(s){document.dispatchEvent(new Event("tariq:live-layer"));if(a&&!o)showFeed();else if(a)(m?S:T).focus({preventScroll:true})}}async function _(r,existing=""){if(h||r&&!tilawaAccess.canHost()||r!==m||A.getState().view!=="live")return;
@@ -11589,13 +11683,12 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.14",
-  "build": 15,
+  "version": "1.0.15",
+  "build": 16,
   "notes": [
-    "تحقّق أدق من الكلمات عند الوقف لتقليل تقدّم المؤشّر قبل نطق الكلمة التالية.",
-    "اختر حساب طالب للدخول مباشرة، أو اطلب توثيق حساب معلّم أو شيخ لبدء البث بعد الموافقة.",
-    "أضف صورتك بنفسك وحدّد متى تستخدمها في الحلقة.",
-    "ثبات التنقّل والبحث على الهاتف مع تكبير مخصّص للمصحف وضبط الصور."
+    "قبل البث يظهر خيار إرسال إجماليات استهلاك الصوت والفيديو تلقائيًا دون اسم أو محتوى.",
+    "يمكنك إيقاف الإرسال قبل البث أو أثناءه، ويُحفظ اختيارك على هذا الجهاز.",
+    "يتابع العدّاد محليًا عند انقطاع الإنترنت ويتجنّب تكرار القراءة الأخيرة."
   ]
 }
 ;

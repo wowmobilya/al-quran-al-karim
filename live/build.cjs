@@ -118,6 +118,9 @@ live=require('./src/seats.cjs')(live);
 live=require('./src/avatar.cjs')(live);
 live=require('./src/studio.cjs')(live);
 live=require('./src/access.cjs')(live);
+change('B.textContent=e?"القناة المسمّاة وبثّها عامّان، والدخول بإذنك. مفتاح الإدارة يبقى على جهازك.":',
+  'if(e)meterPolicy.prompt(B);else B.textContent=');
+change('const U=el("div","live-actions");',`Q.append(el("p","","للمضيف فقط، تُرسل أرقام المدة وحجم نقل الصوت والفيديو بتوقيع مؤقت مستقل عن الحساب والغرفة. يمكنك إيقافها قبل البث أو من استهلاك البث أثناء الحلقة. يُحفظ اختيارك على الجهاز."));const U=el("div","live-actions");`);
 // Only host media links: the single reader, relayed copies and group feeds.
 // Never inspect the signaling channel, room token or participant records.
 change('const feeds=new Map(),receivers=new Map(),senders=new Map();',

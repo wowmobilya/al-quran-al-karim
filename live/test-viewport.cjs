@@ -84,6 +84,8 @@ async function check(engine,width,height){
     await fixed('#tlFeed,#tlCatalog');
     await tap('tlNewChannel');
     await p.fill('#lessonRoomName','مجالس التلاوة');
+    assert(await p.isChecked('#tlUsageShare'));
+    await reachable('#tlUsageShare');
     await fixed('html,#livePane,.live-lobby,.live-surface');
     await reachable('#liveBack,#lessonStart,#tlSaveChannel');
     if(engine===chromium){

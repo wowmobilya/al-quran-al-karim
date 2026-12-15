@@ -141,3 +141,9 @@ html:not(.tl-can-host) #livePane .live-choices::before{display:none}
   #tlCheck.tl-full .dialog-body{gap:4px;padding-bottom:6px}
   #tlCheck.tl-full #tlPassage.tl-opening:not(.tl-reflow):after{display:none}
 }
+
+/* Keep the host notice next to the action even on short phones. */
+@media(max-height:605px) and (orientation:portrait){
+  #livePane .live-lobby .live-surface:has(.tl-usage-choice){padding-block:5px max(5px,var(--safe-bottom));gap:4px}
+  #livePane .live-lobby .live-form:has(.tl-usage-choice){row-gap:4px}
+}

@@ -357,6 +357,11 @@ async function layout(){
 async function pair(){
   const h=await client({width:390,height:844,reduced:true});
   await h.tap('#tlHost');
+  assert(await h.isVisible('#tlUsageShare')&&await h.isChecked('#tlUsageShare'));
+  await h.uncheck('#tlUsageShare');
+  await h.tap('#liveBack');
+  await h.tap('#tlHost');
+  assert(!await h.isChecked('#tlUsageShare'));
   await h.fill('#lessonName','المعلّم');
   await choosePortrait(h,'#ee4444');
   await choosePortrait(h,'#23bb38',true);
@@ -367,6 +372,8 @@ async function pair(){
   await noCapture(h);
   await h.tap('#lessonStart');
   await h.waitForSelector('#lessonCopy');
+  assert.equal(await h.locator('.tl-meter input').count(),1);
+  assert(!await h.isChecked('.tl-meter input'),'preflight opt-out applies to this broadcast');
   await noCapture(h);
   await fullScreen(h);
   const invite=new URL(await h.inputValue('#lessonInvite'));
@@ -386,6 +393,7 @@ async function pair(){
   assert(await s.isHidden('#lessonRaise'),'private rooms also require approval');
   await h.tap('.join-yes');
   await s.waitForSelector('#lessonRaise');
+  assert.equal(await s.locator('.tl-meter,#tlUsageShare').count(),0,'no guest telemetry');
   for(const p of [h,s]){
     await waitForPage(p,()=>document.querySelectorAll('.ls-peer .tl-portrait').length===2);
     const badge=p.locator('.ls-peer .tl-certified');
