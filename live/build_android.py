@@ -47,6 +47,7 @@ def manifest(text):
     text = once(text, 'android:icon="@drawable/icon"', 'android:icon="@mipmap/tilawa"')
     text = once(text, '    <uses-permission android:name="android.permission.INTERNET"/>',
                 '''    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>''')
@@ -89,9 +90,20 @@ def room_alerts(text):
     text = once(text, '                pageReady = false;',
                 '                pageReady = false;\n                waitingRoomTokens = null;\n'
                 '                RoomAudio.release(Reader.this);')
-    text = once(text, '        super.onDestroy();', '        RoomAudio.release(this);\n        super.onDestroy();')
+    text = once(text, '        web.destroy();', '        RoomAudio.release(this);\n        web.destroy();')
+    text = once(text, '        resumed = true;', '        resumed = true;\n        RoomAudio.background(this, false);')
+    text = once(text, '        resumed = false;', '        resumed = false;\n        RoomAudio.background(this, true);')
     text = once(text, '        if (!waitingForSystemPrompt) web.onPause();',
                 '        if (!waitingForSystemPrompt && !RoomAudio.ready(this)) web.onPause();')
+    text = once(text, '            web.onPause();', '            if (!RoomAudio.ready(this)) web.onPause();')
+    # Deliver the live callback on the main thread with the activity lifecycle.
+    text = once(text, 'service.registerDefaultNetworkCallback(networkCallback);',
+                'service.registerDefaultNetworkCallback(networkCallback, routeHandler);')
+    start = text.index('    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback()')
+    end = text.index('    @Override protected void onDestroy()', start)
+    text = text[:start] + text[end:]
+    text = once(text, '        if (connectivity != null) {',
+                '        routeHandler.removeCallbacks(routeLost);\n        if (connectivity != null) {')
     text = once(text, 'message.startsWith("tariq-app-"))) return false;',
                 'message.startsWith("tariq-app-") ||\n                    "tilawa-room-audio".equals(message) ||\n'
                 '                    "tilawa-access-setup".equals(message) || "tilawa-room-alerts".equals(message))) return false;')

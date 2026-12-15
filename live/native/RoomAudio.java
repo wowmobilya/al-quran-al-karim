@@ -11,7 +11,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
 import java.lang.ref.WeakReference;
 
 /** The WebView owns WebRTC. This service neither opens devices nor restarts a call. */
@@ -23,7 +26,45 @@ public final class RoomAudio extends Service {
     private static int generation;
     private static String wanted;
     private static int active;
+    private static RoomAudio current;
     private int running;
+    private final Handler timer = new Handler(Looper.getMainLooper());
+    private PowerManager.WakeLock cpu;
+    private final Runnable renew = this::holdCpu;
+
+    // Only protect background WebRTC processing while the user has a confirmed
+    // foreground service. Each lease expires independently of the JS timers.
+    private void holdCpu() {
+        Reader reader = owner.get();
+        if (reader == null || current != this || !ready(reader) || !reader.ownsAudioPage()) {
+            releaseCpu();
+            return;
+        }
+        try {
+            if (cpu == null) {
+                cpu = getSystemService(PowerManager.class).newWakeLock(
+                        PowerManager.PARTIAL_WAKE_LOCK, "Tilawa:RoomAudio");
+                cpu.setReferenceCounted(false);
+            }
+            cpu.acquire(10 * 60_000L);
+            timer.removeCallbacks(renew);
+            timer.postDelayed(renew, 8 * 60_000L);
+        } catch (RuntimeException unavailable) {
+            releaseCpu(); // Keep playback usable if this power hint is unavailable.
+        }
+    }
+
+    private void releaseCpu() {
+        timer.removeCallbacks(renew);
+        if (cpu != null && cpu.isHeld()) cpu.release();
+        cpu = null;
+    }
+
+    static void background(Reader reader, boolean hidden) {
+        if (current == null || owner.get() != reader) return;
+        if (hidden) current.holdCpu();
+        else current.releaseCpu();
+    }
 
     static boolean notifications(Context context) {
         return (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(permission.POST_NOTIFICATIONS)
@@ -37,10 +78,28 @@ public final class RoomAudio extends Service {
 
     static void release(Reader reader) {
         if (owner.get() != reader) return;
+        if (current != null) current.releaseCpu();
+        current = null;
+        reader.pinAudioRenderer(false);
         owner.clear();
         active = 0;
         wanted = null;
         reader.stopService(new Intent(reader, RoomAudio.class));
+    }
+
+    static String listenOnly(Reader reader) {
+        // Update the confirmed notification in place. No new service start,
+        // generation or microphone permission request while the screen is off.
+        if (!ready(reader) || current == null) return "denied";
+        if ("listen".equals(wanted)) return "listen";
+        try {
+            current.promote(false);
+            wanted = "listen";
+            return wanted;
+        } catch (RuntimeException unavailable) {
+            release(reader);
+            return "denied";
+        }
     }
 
     static String request(Reader reader, String mode) {
@@ -83,6 +142,16 @@ public final class RoomAudio extends Service {
         return notice.build();
     }
 
+    private void promote(boolean mic) {
+        Notification notification = notice(mic);
+        if (Build.VERSION.SDK_INT >= 29) {
+            int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+            if (mic && Build.VERSION.SDK_INT >= 30)
+                types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            startForeground(NOTICE, notification, types);
+        } else startForeground(NOTICE, notification);
+    }
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         Reader reader = owner.get();
         if (reader == null || reader.isDestroyed() || reader.isFinishing() || wanted == null) {
@@ -92,17 +161,12 @@ public final class RoomAudio extends Service {
         if (intent == null || intent.getIntExtra("generation", -1) != generation)
             return START_NOT_STICKY;
         boolean leave = "leave".equals(intent.getAction());
-        if (!leave) {
+        if (!leave && reader.canStartAudio(wanted)) {
             try {
-                boolean mic = "mic".equals(wanted);
-                Notification notification = notice(mic);
-                if (Build.VERSION.SDK_INT >= 29) {
-                    int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
-                    if (mic && Build.VERSION.SDK_INT >= 30)
-                        types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-                    startForeground(NOTICE, notification, types);
-                } else startForeground(NOTICE, notification);
+                promote("mic".equals(wanted));
+                current = this;
                 running = active = generation;
+                reader.pinAudioRenderer(true);
                 reader.audioEvent(wanted);
                 return START_NOT_STICKY;
             } catch (RuntimeException notAllowed) {
@@ -116,12 +180,17 @@ public final class RoomAudio extends Service {
     }
 
     @Override public void onDestroy() {
+        releaseCpu();
+        if (current == this) current = null;
         if (active != 0 && active == running && active == generation) {
             Reader reader = owner.get();
             owner.clear();
             wanted = null;
             active = 0;
-            if (reader != null) reader.audioEvent("lost");
+            if (reader != null) {
+                reader.pinAudioRenderer(false);
+                reader.audioEvent("lost");
+            }
         }
         super.onDestroy();
     }

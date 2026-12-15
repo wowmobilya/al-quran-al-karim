@@ -129,7 +129,11 @@ async function client({width=390,height=844,hash='',scheme='light',reduced=false
     ws.send(JSON.stringify({type:'OPEN'}));
   });
   await p.addInitScript(()=>{
-    window.RTCPeerConnection=new Proxy(RTCPeerConnection,{construct(PC,[config]){return new PC({...config,iceServers:[]})}});
+    window.testLinks=[];
+    window.RTCPeerConnection=new Proxy(RTCPeerConnection,{construct(PC,[config]){
+      const pc=new PC({...config,iceServers:[]});
+      window.testLinks.push(pc);return pc;
+    }});
     window.testMedia=[];
     const acquire=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia=async opts=>{
@@ -452,8 +456,27 @@ async function pair(){
   await waitForPage(h,()=>lessonVideo.srcObject?.getAudioTracks()[0]?.readyState==='live');
   await s.tap('#lessonMute');
   await waitForPage(s,()=>!testMedia[0].enabled);
+  // Kill just the publisher's media transport while muted. A connected
+  // data channel alone is not proof the host can receive audio again.
+  await h.evaluate(()=>{window.previousStream=lessonVideo.srcObject});
+  await s.evaluate(()=>{
+    const sender=testLinks.find(pc=>pc.connectionState==='connected'&&
+      pc.getSenders().some(s=>s.track?.kind==='audio'));
+    sender.close();
+  });
+  await waitForPage(h,()=>lessonVideo.srcObject&&lessonVideo.srcObject!==previousStream&&
+    lessonVideo.srcObject.getAudioTracks()[0]?.readyState==='live');
+  assert(await s.evaluate(()=>testMedia.length===1&&!testMedia[0].enabled&&testMedia[0].readyState==='live'));
   await s.tap('#lessonMute');
   await waitForPage(s,()=>testMedia[0].enabled);
+  await waitForPage(h,async()=>{
+    for(const pc of testLinks)if(pc.connectionState==='connected'){
+      for(const r of (await pc.getStats()).values())
+        if(r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>5)return true;
+    }
+    return false;
+  });
+  console.log('PASS solo reader audio recovery, retained mute and resumed inbound packets');
   await s.tap('#lessonSwitchMedia');
   await waitForPage(h,()=>!lessonVideo.hidden&&lessonVideo.videoWidth>0);
   await s.tap('#lessonSwitchMedia');

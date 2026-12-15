@@ -475,7 +475,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan();
 window.addEventListener('pagehide',stopScan);
 window.addEventListener('pageshow',e=>{if(e.persisted&&!checkRoom.open){if(feed.hidden)showFeed();else scan()}});
 window.addEventListener('online',scan);
-window.addEventListener('tariq-network',()=>{if(!scanning||phase==='error')scan()});
+window.addEventListener('tariq-network',event=>{if(event.detail!=='lost'&&(!scanning||phase==='error'))scan()});
 window.addEventListener('offline',()=>{stopScan();publicRooms=[];phase='offline';render()});
 function startFeed(sessionIntro=true){
 history.replaceState({screen:'feed',depth:0},'',baseURL);

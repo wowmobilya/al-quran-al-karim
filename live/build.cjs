@@ -134,6 +134,7 @@ change('y.set(t,n);const r=()=>','y.set(t,n);usageMeter?.wake();const r=()=>');
 change('try{t.answer()}catch{ce(t)}','try{t.answer();usageMeter?.wake()}catch{ce(t)}');
 change('function re(e){if(S)return;if(x===k&&T)', 'function re(e){if(S)return;usageMeter?.stop();if(x===k&&T)');
 live=require('./src/background.cjs')(live);
+live=require('./src/recovery.cjs')(live,read('src/media-recovery.js'));
 assert(!/\b(?:interiors|mosques)\.webp|loadAtlas|sceneMode!==16/.test(css+live));
 const layout=JSON.parse(read('src/madinah.json'));
 // Ship a curated set inline: the install and offline paths use identical art.

@@ -12,7 +12,7 @@ module.exports=function background(source){
     if(o.group)return [...o.feeds.values()].some(item=>item.id!==o.me&&item.stream)?'listen':'';
     return s&&!canTalk()?'listen':'';
   }
-  function Et(){studio?.sync();tilawaAudio?.sync(roomAudioMode());`);
+  function Et(){studio?.sync();tilawaAudio?.sync(roomAudioMode(),o?.connected||o?.reconnecting);`);
   edit('function Ot(){resetVoice(true);stopExample();It();Ee.pause();',`function Ot(){
     resetVoice(true);stopExample();
     if(tilawaAudio?.keepMic()&&roomAudioMode()==='mic'){
