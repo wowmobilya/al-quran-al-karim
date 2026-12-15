@@ -113,6 +113,21 @@ async function checkInterruptions(voiced){
   await worker.reply(timed);
   for(let i=0;i<60;i++){advance(32);ctx.feed(new Float32Array(512))}
   assert.deepEqual(words(),['1.7.4','1.7.5'],'retain last supported word and reject completions');
+  // A second reciter stopped before a long word. Two consecutive CTC
+  // windows agreed on all nine tokens, but fitted a long suffix in 1.34 s.
+  const forced={transcript:full,duration:4216,spans:[[41,365],[527,1176],[1378,1986],[2149,2473],
+    [2554,2797],[2878,3365],[3405,3689],[3730,3851],[3932,4216]]};
+  events.length=0;local.setReference(1,7,true,5);
+  advance(700);ctx.feed(voiced);await worker.reply(forced);
+  advance(180);ctx.feed(voiced.subarray(0,4096));await worker.reply(forced);
+  assert.deepEqual(words(),[],'a compressed run cannot confirm a long word by repetition alone');
+  advance(200);ctx.feed(voiced.subarray(0,4096));
+  for(let n=0;n<5;n++){advance(32);ctx.feed(new Float32Array(512))}
+  await worker.reply(forced);
+  assert.deepEqual(words(),[],'do not add a predicted long word on a breath');
+  advance(450);ctx.feed(voiced);
+  await worker.reply({transcript:'غير المغضوب عليهم',duration:2700,spans:[[100,540],[590,1740],[1800,2580]]});
+  assert.deepEqual(words(),['1.7.6'],'accept the next word once it is actually supported');
   // An isolated stop can leave just one word. It must be independently
   // timed in both the previous and outstanding windows, with no extrapolation.
   const isolated={transcript:'الحمد',duration:1750,spans:[[340,830]]};

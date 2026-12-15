@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p/wLX1a4U53BWR/MNd/5+2RG8M8vLW9jbZjqT2si5P0='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w9dbO5M/SbE2hDuh3wCZ0LFlR/k4ACxPCeD5rhCiWJU='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -8723,6 +8723,14 @@ function acousticStep(hit,ref,query,spans,final){
   // more speech to expand it, especially if the following tokens compress.
   const compressed=query.length>=5&&j>=2&&spans.at(-1)[1]-start<430*(query.length-j);
   if(compressed&&span<Math.min(500,length<=3?148:length*(length>=6?65:49)))return null;
+  // A long token can just clear its individual minimum even when the
+  // decoder has packed several more words into a few frames. In that
+  // case the next capture must expand the word or the surrounding run.
+  if(compressed&&length>=6&&query.length-j>=3&&span<Math.min(680,80*length)){
+    let letters=0;
+    for(let k=j;k<query.length;k++)letters+=query[k][0].length;
+    if(spans.at(-1)[1]-start<72*letters)return null;
+  }
   if(j>0&&j===query.length-1&&length>=5&&span<Math.min(410,length*62))return null;
   if(final||compressed){
     if(!repeated)return null;
@@ -11581,13 +11589,13 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.13",
-  "build": 14,
+  "version": "1.0.14",
+  "build": 15,
   "notes": [
+    "تحقّق أدق من الكلمات عند الوقف لتقليل تقدّم المؤشّر قبل نطق الكلمة التالية.",
     "اختر حساب طالب للدخول مباشرة، أو اطلب توثيق حساب معلّم أو شيخ لبدء البث بعد الموافقة.",
     "أضف صورتك بنفسك وحدّد متى تستخدمها في الحلقة.",
-    "ثبات التنقّل والبحث على الهاتف مع تكبير مخصّص للمصحف وضبط الصور.",
-    "تحسين متابعة الكلمات عند الوقف وتصحيح موضع الطالب بعد الاستماع إلى تلاوة مسجّلة."
+    "ثبات التنقّل والبحث على الهاتف مع تكبير مخصّص للمصحف وضبط الصور."
   ]
 }
 ;

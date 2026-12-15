@@ -172,6 +172,14 @@ function acousticStep(hit,ref,query,spans,final){
   // more speech to expand it, especially if the following tokens compress.
   const compressed=query.length>=5&&j>=2&&spans.at(-1)[1]-start<430*(query.length-j);
   if(compressed&&span<Math.min(500,length<=3?148:length*(length>=6?65:49)))return null;
+  // A long token can just clear its individual minimum even when the
+  // decoder has packed several more words into a few frames. In that
+  // case the next capture must expand the word or the surrounding run.
+  if(compressed&&length>=6&&query.length-j>=3&&span<Math.min(680,80*length)){
+    let letters=0;
+    for(let k=j;k<query.length;k++)letters+=query[k][0].length;
+    if(spans.at(-1)[1]-start<72*letters)return null;
+  }
   if(j>0&&j===query.length-1&&length>=5&&span<Math.min(410,length*62))return null;
   if(final||compressed){
     if(!repeated)return null;
