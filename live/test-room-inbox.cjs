@@ -19,6 +19,15 @@ ${between("const ns='http://www.w3.org/2000/svg';",'const motion=')}
 ${between("const siteRoot=","async function sha(")}
 ${between('const classroomKeys=(function roomShelf()', '/*\nQR Code Generator')}
 let activeTab='channels';
+// The isolated inbox component does not mount the application identity
+// screen. Supply its signing contract with a distinct non-exportable key.
+const tilawaAccess={
+  canHost:()=>true,name:()=>'',
+  async proof(action,id,issued,pub){
+    const account=await classroomKeys.listener('tilawa.account.v1');
+    return classroomKeys.sign(account,'owner','tilawa.host.v1|'+JSON.stringify([action,id,issued,pub]));
+  }
+};
 function syncFeedHistory(){}
 window.calls=[];
 window.prompt=(cmd,payload)=>{
@@ -27,6 +36,7 @@ window.prompt=(cmd,payload)=>{
   return args.sync?'disabled':'pending';
 };
 ${read('src/room-inbox.js')}
+roomInbox.accessChanged(true);
 window.testInbox={keys:classroomKeys,api:roomInbox};
 </script></body></html>`;
 const digest=text=>crypto.createHash('sha256').update(text).digest('hex');
@@ -46,7 +56,9 @@ async function run(){
         const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type','access-control-allow-methods':'POST, OPTIONS'};
         if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
         const packet=req.postDataJSON(),{id,pub,sig,value,issued,action}=packet;
-        assert.deepEqual(Object.keys(packet).sort(),['action','id','issued','pub','sig','value']);
+        const countersigned=['register','request'].includes(action);
+        assert.deepEqual(Object.keys(packet).sort(),['action','id','issued','pub','sig',...(countersigned?['teacher']:[]),'value']);
+        if(countersigned)await require('./account-fixture.cjs').verifyTeacher(packet);
         const role=['request','status'].includes(action)?'listener':'owner';
         const key=await crypto.webcrypto.subtle.importKey('raw',Buffer.from(pub,'hex'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
         const msg='tariq/'+role+'/1/tilawa.rooms.v1|'+JSON.stringify([action,id,issued,value]);

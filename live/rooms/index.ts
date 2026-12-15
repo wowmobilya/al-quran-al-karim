@@ -103,7 +103,51 @@ function portraitData(value:unknown):value is string {
   return typeof value==="string" && (value==="" || (value.length===9216 && /^[A-Za-z0-9+/]+$/.test(value)));
 }
 
-type Endpoint="tilawa_room_publication"|"tilawa_rooms"|"tilawa_channel_photo"|"tilawa_portrait";
+// The owner proves the exact room command. A separate account key must
+// countersign its action, target, timestamp and room key. Never accept a
+// user-supplied role, account ID or cached approval as authority to host.
+async function hostAccount(teacher:unknown, action:string, id:string, issued:number, roomPub:string) {
+  if (!teacher || typeof teacher!=="object" || Object.keys(teacher).length!==2) return null;
+  const {pub,sig}=teacher as Record<string,unknown>;
+  if (typeof pub!=="string" || pub===roomPub || !pubKey.test(pub) ||
+      typeof sig!=="string" || !/^[0-9a-f]{128}$/.test(sig)) return null;
+  try {
+    const key=await crypto.subtle.importKey("raw",bytes(pub),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    const msg="tariq/owner/1/tilawa.host.v1|"+JSON.stringify([action,id,issued,roomPub]);
+    const signed=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,bytes(sig),encoder.encode(msg));
+    return signed ? "d18f0"+(await digest("tariq/owner/1/"+pub)).slice(5,32) : null;
+  } catch { return null; }
+}
+
+const instructor=(role:unknown)=>role==="teacher" || role==="sheikh";
+function accountData(value:string):[string,string]|null {
+  try {
+    const pair=JSON.parse(value);
+    if (Array.isArray(pair) && pair.length===2 && nickname(pair[0]) && pair[0].length<=24 &&
+        (pair[1]==="student" || instructor(pair[1])) && JSON.stringify(pair)===value) return [pair[0],pair[1]];
+  } catch { /* malformed tuple */ }
+  return null;
+}
+
+type Endpoint="tilawa_room_publication"|"tilawa_rooms"|"tilawa_channel_photo"|"tilawa_portrait"|
+  "tilawa_access"|"tilawa_teacher";
+
+// A client hint, never proof of hardware identity. Discard the browser,
+// build number and free-form UA. No trusted gateway IP is available here.
+function deviceHint(userAgent:string|null):string|null {
+  const ua=(userAgent||"").slice(0,384);
+  const android=/\bAndroid (\d{1,2}(?:\.\d{1,2})?)(?:; *([a-zA-Z0-9 +._-]{1,45}?)(?: Build\/|[;)])|[;)])/i.exec(ua);
+  if (android) {
+    const model=android[2]?.trim();
+    return "Android "+android[1]+(model && model!=="K" ? " · "+model : "");
+  }
+  const ios=/\b(iPhone|iPad); CPU (?:iPhone )?OS (\d{1,2}(?:_\d{1,2})?)/.exec(ua);
+  if (ios) return ios[1]+" · iOS "+ios[2].replace("_",".");
+  if (/\bWindows NT\b/.test(ua)) return "Windows";
+  if (/\bMacintosh\b/.test(ua)) return "macOS";
+  if (/\bLinux\b/.test(ua)) return "Linux";
+  return null;
+}
 async function rpc(args:Record<string,unknown>, endpoint:Endpoint) {
   const url = Deno.env.get("SUPABASE_URL");
   const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -125,12 +169,20 @@ Deno.serve(async (request:Request) => {
   });
   const send = (data:unknown,status=200) => Response.json(data,{status,headers});
   const invalid = () => send({status:"invalid"},400);
+  const forbidden = () => send({status:"forbidden"},403);
   const unavailable = () => send({status:"unavailable"},503);
   if (origin && !allowed.has(origin)) return send({},403);
   if (origin) headers.set("Access-Control-Allow-Origin",origin);
   if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
   if (request.method==="GET") {
     const query=new URL(request.url).searchParams, id=query.get("id"), revision=query.get("photo");
+    const room=query.get("teacher");
+    if (query.size===1 && room && /^d18f0[0-9a-f]{27}$/.test(room)) {
+      try {
+        const {role}=await rpc({room_id:room},"tilawa_teacher");
+        return role===null || instructor(role) ? send({role}) : unavailable();
+      } catch {return unavailable();}
+    }
     if (query.size!==2 || !id || !/^d18f0[0-9a-f]{27}$/.test(id) || !revision || !token.test(revision)) return invalid();
     try {
       const {image:data}=await rpc({room_id:id,requested_revision:revision},"tilawa_channel_photo");
@@ -150,6 +202,9 @@ Deno.serve(async (request:Request) => {
     if (!m || typeof m!=="object" || Array.isArray(m)) return invalid();
     const {action,id,issued,value,pub,sig,tokens}=m;
     const publishing=["publish","profile","photo","delete"].includes(action);
+    const hosting=["host","register","publish"].includes(action);
+    const countersigned=hosting || action==="request";
+    const account=action==="account-get" || action==="account-set";
     const vault=action==="portrait-get" || action==="portrait-set";
     if (size>(action==="portrait-set"?10240:3072) && action!=="publish" && action!=="photo") return send({},413);
     let args:Record<string,unknown>;
@@ -159,11 +214,16 @@ Deno.serve(async (request:Request) => {
       args = {op:action,room_id:null,actor:null,payload:null,signed_at:null,
         hashes:await Promise.all([...new Set<string>(tokens)].map(digest))};
     } else {
-      if (Object.keys(m).length!==6 || typeof id!=="string" || !/^d18f0[0-9a-f]{27}$/.test(id) ||
+      if (countersigned && !m.teacher) return forbidden();
+      if (Object.keys(m).length!==(countersigned?7:6) || typeof id!=="string" || !/^d18f0[0-9a-f]{27}$/.test(id) ||
           typeof pub!=="string" || !pubKey.test(pub) || typeof sig!=="string" || !/^[a-f0-9]{128}$/.test(sig) ||
           !Number.isSafeInteger(issued) || typeof value!=="string") return invalid();
       let pair:[string,string,string?]|null=null;
+      let profile:[string,string]|null=null;
       switch(action) {
+        case "host": case "account-get": if (value!=="") return invalid(); break;
+        case "join": if (!/^d18f0[0-9a-f]{27}$/.test(value)) return invalid(); break;
+        case "account-set": profile=accountData(value); if (!profile) return invalid(); break;
         case "portrait-get": if (value!=="") return invalid(); break;
         case "portrait-set": if (!portraitData(value)) return invalid(); break;
         case "publish": pair=publication(value); if (!pair) return invalid(); break;
@@ -178,29 +238,50 @@ Deno.serve(async (request:Request) => {
       const now = Date.now();
       if (issued<now-120000 || issued>now+30000) return send({status:"clock"},409);
       const role = action==="request" || action==="status" ? "listener" : "owner";
-      if (!await proof(role,action,id,issued,value,pub,sig)) return send({status:"forbidden"},403);
-      if (vault) {
+      if (!await proof(role,action,id,issued,value,pub,sig)) return forbidden();
+      const account_id=countersigned ? await hostAccount(m.teacher,action,id,issued,pub) : null;
+      if (countersigned && !account_id) return forbidden();
+      if (account) {
+        args={op:action,account_id:id,signed_at:issued,label:profile?.[0]??null,requested_role:profile?.[1]??null,
+          device_label:deviceHint(request.headers.get("user-agent"))};
+      } else if (action==="join") {
+        args={op:action,account_id:id,room_id:value,signed_at:issued};
+      } else if (action==="request") {
+        args={op:action,account_id,room_id:id,actor:pub,label:value,signed_at:issued};
+      } else if (vault) {
         // The client generates a separate vault-only key. Only its derived
         // identifier and signed operation reach this private namespace.
         args={op:action,vault_id:id,signed_at:issued,pixels:value};
-      } else if (publishing) {
+      } else if (publishing || hosting) {
         const photo=action==="photo" ? value : pair?.[2];
         let photo_base64=photo??null;
         if (photo) {
           try { photo_base64=photoUpload(photo); } catch { return invalid(); }
         }
-        args={op:action,room_id:id,actor:pub,signed_at:issued,label:pair?.[0]??null,capability_hash:pair?.[1]??null,
+        args={op:action,room_id:id,actor:pub,signed_at:issued,label:pair?.[0]??null,
+          ...(hosting?{account_id}:{}),capability_hash:action==="register"?value:(pair?.[1]??null),
           photo_base64,photo_revision:photo ? await digest(photo) : null};
       } else args={op:action,room_id:id,actor:pub,payload:value,signed_at:issued,hashes:[]};
     }
     // Construct narrow responses explicitly, never forward arbitrary database data.
-    const endpoint=vault?"tilawa_portrait":publishing?"tilawa_room_publication":"tilawa_rooms";
-    const {status,state,items,stamp,title,photo,portrait} = await rpc(args,endpoint);
+    const endpoint=account||countersigned||action==="join"?"tilawa_access":
+      vault?"tilawa_portrait":publishing?"tilawa_room_publication":"tilawa_rooms";
+    const {status,state,items,stamp,title,photo,portrait,role,name} = await rpc(args,endpoint);
+    if (status==="blocked" || status==="deleted" || status==="closed") return send({status},403);
+    if (status==="forbidden") return forbidden();
     if (status==="slow") { headers.set("Retry-After","60"); return send({status},429); }
     if (status==="stale" || status==="clock") return send({status},409);
     if (status==="missing") return send({status},404);
     if (status==="invalid") return invalid();
     if (status!=="ok") return unavailable();
+    if (account) {
+      if (state==="none" && role==="student" && name==="") return send({status,state,role,name});
+      if (!nickname(name) || name.length>24 ||
+          !(role==="student" ? state==="student" : instructor(role) && ["pending","approved","denied"].includes(state))) return unavailable();
+      return send({status,state,role,name});
+    }
+    if (action==="join") return role===null || instructor(role) ? send({status,role}) : unavailable();
+    if (action==="host") return instructor(role) ? send({status,role}) : unavailable();
     if (action==="portrait-get") return portraitData(portrait) ? send({status,portrait}) : unavailable();
     if (action==="portrait-set") return send({status});
     if (publishing && action!=="delete") {

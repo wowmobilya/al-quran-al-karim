@@ -20,7 +20,7 @@ const local=stream(),pupil=stream(),other=stream();
 const o={connected:true,live:true,group:false,me:'host',speaker:'host',
   people:[{id:'host'},{id:'first',name:'أحمد'},{id:'second',name:'أنس'}],
   feeds:new Map([['first',{stream:pupil}],['second',{stream:other}]])};
-let activeSource,armed=false,marker,reference,now=0,example;
+let activeSource,armed=false,marker,reference,cursor,now=0,example;
 const ticks=new Set(),messages=[];
 class Audio{
   constructor(){this.duration=50;this.currentTime=0}
@@ -44,7 +44,7 @@ const ctx={
     setExample(clip){example=clip;reference=clip?[clip[0],clip[1],0]:reference.slice(0,2);return true},
     grant(id){o.speaker=id;return true}
   },
-  Ee:{button:{getAttribute:()=>String(armed)},setReference(){},
+  Ee:{button:{getAttribute:()=>String(armed)},setReference(s,a,manual,word=0){cursor=[s,a,manual,word]},
     setStream(source){activeSource=source},toggle(){armed=!armed}}
 };
 vm.runInNewContext([
@@ -75,7 +75,33 @@ function tick(job,ms){
   job.audio.currentTime=ms/1000;
   for(const fn of ticks)fn();
 }
+// Exercise the real room pause and tracker teardown, without opening media.
+function checkRoomPause(){
+  const stage={
+    Q,u:{s:1,a:2,word:3},t:{},clearTimeout,
+    window:{removeEventListener(){}},document:{removeEventListener(){}},
+    button:()=>({dataset:{},lastChild:{},setAttribute(){}}),titled(){},
+    resetVoice(){},stopExample(){},It(){},guestControl(){},trackerSource:()=>null
+  };
+  vm.runInNewContext([
+    section('function lessonTracker(','function liveArchive(').replace(
+      'return{protect,setStream:H','return{inspect:()=>[y?.word,armed,b],protect,setStream:H'),
+    'const Ee=globalThis.tracker=lessonTracker(t,()=>true,()=>{},()=>{});',
+    section('function Ot(){resetVoice(true);','function Bt(){')
+  ].join('\n'),stage);
+  for(const word of [2,3]){
+    stage.tracker.setReference(1,2,true,word);
+    const epoch=stage.tracker.inspect()[2];
+    stage.Ot();
+    const [saved,armed,after]=stage.tracker.inspect();
+    assert.equal(saved,word,'backgrounding must keep the exact reading anchor');
+    assert(!armed&&after>epoch,'pause must disarm and invalidate stale recognition');
+  }
+  stage.tracker.reset();
+  assert.equal(stage.tracker.inspect()[0],undefined,'full exit clears the reference');
+}
 (async()=>{
+  checkRoomPause();
   assert.equal(ctx.trackerSource(),local);
   ctx.s=pupil;
   assert.equal(ctx.trackerSource(),pupil,'individual student stream');
@@ -98,6 +124,7 @@ function tick(job,ms){
   assert.equal(ctx.job(),null);assert.equal(example,null);
   assert.equal(ticks.size,0);assert.equal(activeSource,pupil);
   assert.deepEqual(marker,[1,2,4]);assert.deepEqual(reference,marker,'peers keep the last word too');
+  assert.deepEqual(cursor,[1,2,true,4],'the live reader resumes after the last recorded word');
 
   const interrupted=await play(),lateTick=interrupted.tick;
   tick(interrupted,interrupted.words[1][2]+1);
@@ -105,12 +132,28 @@ function tick(job,ms){
   assert(interrupted.audio.paused&&interrupted.controller.signal.aborted);
   assert.equal(ticks.size,0);assert.equal(activeSource,other);assert(armed);
   assert.deepEqual(reference,[1,2,2]);
+  assert.deepEqual(cursor,[1,2,true,2],'reader handoff must not restart the verse');
   assert(ctx.Ct(1,2,3));
   interrupted.audio.currentTime=interrupted.end/1000;lateTick();
   assert.deepEqual(marker,[1,2,3],'a cancelled example may never overwrite the student');
   ctx.toggleTracking();assert(!armed);assert.deepEqual(marker,[1,2,3]);
   await play();ctx.toggleTracking();
   assert(armed);assert.equal(activeSource,other);assert.equal(ctx.job(),null);
+
+  const corrected=await play(),cancelledClock=corrected.tick;
+  tick(corrected,corrected.words[0][2]+1);
+  ctx.pointReader({s:1,a:2},3);
+  assert(corrected.audio.paused&&corrected.controller.signal.aborted);
+  assert.equal(ctx.job(),null);assert.equal(example,null);
+  assert.equal(activeSource,other);assert.equal(ticks.size,0);
+  corrected.audio.currentTime=corrected.words[3][2]/1000;cancelledClock();
+  assert.deepEqual(marker,[1,2,3]);assert.deepEqual(reference,marker);
+  assert.deepEqual(cursor,[1,2,true,2],'a tap selects the next word to read, not a completed word');
+  ctx.pointReader({s:1,a:3},1);
+  assert.deepEqual(cursor,[1,3,true,0]);assert.deepEqual(reference,[1,3,1]);
+  ctx.a=false;ctx.pointReader({s:1,a:4},2);ctx.a=true;
+  assert.deepEqual(cursor,[1,3,true,0],'guest cannot move the room cursor');
+  assert.deepEqual(reference,[1,3,1]);
 
   const stalled=await play();
   tick(stalled,stalled.start+1);

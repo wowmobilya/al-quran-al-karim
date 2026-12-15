@@ -17,12 +17,13 @@ const scenario={
   active:[{id:id(3),title:'حلقة الفجر'},{id:id(2),title:'قناة الهدى'}],
   listed:[{id:id(2),title:'قناة الهدى'},{id:id(3),title:'حلقة الفجر'},{id:id(4),title:'روضة القرآن ١٢'}]
 };
-const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">${styles}</head>
+const html=`<!doctype html><html dir="rtl" lang="ar" class="tl-can-host"><head><meta charset="utf-8">${styles}</head>
 ${symbols}${read('src/view.html')}
 <script>(()=>{${between(app,"const ns='http://www.w3.org/2000/svg';",'const motion=')}
 ${between(read('src/core.js'),'const siteRoot=','async function sha(')}
 ${between(feed,'const directoryNotice=','function discover(')}
 const auto=$('tlAuto'),query=$('tlQuery'),classroomKeys={clean:t=>t.trim()};
+const tilawaAccess={canHost:()=>true};
 const data=${JSON.stringify(scenario)},own=data.mine,publishing=new Set();
 let phase='',publicRooms=[],publishedChannels=[],scanning=false,catalogState='local';
 function openForm(host,id){window.opened={host,id}}

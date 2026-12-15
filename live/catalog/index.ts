@@ -65,6 +65,9 @@ Deno.serve(async (request:Request) => {
     const parsed = mutation.safeParse(await request.json().catch(()=>null));
     if (!parsed.success) return send({},400);
     const m = parsed.data;
+    // Legacy room keys can still remove their listing. All publishing,
+    // including renames, now requires the approved account countersignature.
+    if (m.title!==null) return send({status:"forbidden"},403);
     if (!await owner(m)) return send({},403);
     const status = await rpc("set",{channel_id:m.id,label:m.title,issued:m.issued});
     return send({status}, status==="ok"?200:status==="slow"?429:409);

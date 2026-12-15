@@ -1,0 +1,54 @@
+
+#tlIdentity{width:min(430px,94vw);max-height:calc(var(--tl-height,100dvh) - var(--safe-top) - var(--safe-bottom) - 18px);overflow:auto;overscroll-behavior:contain}
+#tlIdentity .dialog-header{padding-block:10px}
+#tlProfile{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:4px 20px 16px}
+#tlProfile :is(.helper,small){color:var(--td-muted);font-size:12px;line-height:1.85}
+#tlProfile button{min-height:44px;font-size:14px;font-weight:700}
+#tlProfile :is(.tl-action,.tl-local){width:100%;margin:0;min-height:48px}
+#tlProfile .tl-action{color:white;background:var(--td-primary)}
+#tlProfile .tl-local,#tlProfile .tl-profile-actions button,#tlProfileLink{color:var(--td-accent);background:var(--td-soft)}
+#tlAccountName{width:100%;font-size:16px;text-align:right;padding-block:7px;margin-top:-5px;background:var(--td-paper);border-color:var(--td-line)}
+.tl-profile-head,.tl-profile-actions,#tlProfileLabel{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tlIdRow{padding:0 10px 8px;border-radius:14px;background:var(--td-soft);color:var(--td-accent)}
+#tlProfile #tlCopyId{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;background:transparent;color:inherit;font-size:13px}
+#tlCopyId span{display:flex;gap:4px;align-items:center}
+#tlPublicId{display:block;overflow-wrap:anywhere;color:var(--td-text,inherit);font:13px/1.5 monospace;letter-spacing:0;text-align:center;-webkit-user-select:all;user-select:all;-webkit-touch-callout:default}
+#tlCopyFeedback{font-size:12px}
+#tlProfileFace{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--td-soft)}
+#tlProfileFace canvas{width:70px;height:70px;border-radius:50%}
+#tlProfileLabel{overflow-wrap:anywhere;margin-bottom:4px}
+#tlRoles{padding:0;border:0;margin:0;min-width:0}
+#tlRoles legend{margin-bottom:6px}
+#tlRoles>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#tlRoles label{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:54px;border:1px solid var(--td-line);border-radius:14px;font-size:14px}
+#tlRoles label:has(:checked){background:var(--td-soft);color:var(--td-accent);font-weight:700;border-color:currentColor}
+#tlRoles label:focus-within{outline:2px solid var(--td-ring)}
+#tlRoles input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+#tlProfile :is(#tlAccountStatus,#tlPhotoNotice){background:var(--td-soft);padding:8px 12px;font-size:13px;border-radius:12px}
+.tl-certified{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--td-accent);vertical-align:middle;white-space:nowrap}
+.tl-certified svg{width:20px;height:20px;flex:none}
+#lessonWorkspace .tl-certified{color:var(--live-accent);margin-inline:3px}
+#lessonWorkspace .tl-certified svg{width:17px;height:17px}
+#tlAccount .tl-certified{position:absolute;top:0;inset-inline-end:12%}
+#tlAccount{position:relative}
+#tlProfileLink{min-height:46px;width:100%;font-weight:700}
+html:not(.tl-can-host) :is(#tlHost,#tlNewChannel,#lessonAsHost,#lessonStart,#tlSaveChannel,#tlMine,#tlInbox,.tl-manage,#lessonSaved){display:none!important}
+html:not(.tl-can-host) #lessonAsGuest{grid-column:1/-1}
+html:not(.tl-can-host) #tlCatalog .tl-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:not(.tl-can-host) #tlSaved{display:none!important}
+html.tl-can-host #tlAccount{display:none!important}
+html:not(.tl-can-host) .tl-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-height:690px){
+  #tlProfile{gap:6px;padding:0 14px 10px}
+  #tlIdentity .dialog-header{padding-block:6px}
+  #tlRoles label{min-height:45px}
+  #tlProfile :is(.helper,small){line-height:1.6}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:540px){
+  #tlIdentity{width:min(820px,95vw)}
+  #tlProfile{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;align-content:start}
+  #tlProfile>*{grid-column:2}
+  #tlProfile :is(.tl-profile-head,#tlPhotoPrivacy,label[for],#tlAccountName,#tlPhotoNotice,#tlIdRow){grid-column:1}
+  #tlRoles{grid-row:1}#tlRoleHint{grid-row:2}
+  #tlProfile{grid-auto-flow:dense}
+}

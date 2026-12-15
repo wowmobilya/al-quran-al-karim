@@ -19,14 +19,20 @@ const roomInbox=(()=>{
     const issued=Date.now(),role=action==='request'||action==='status'?'listener':'owner';
     const proof='tilawa.rooms.v1|'+JSON.stringify([action,id,issued,value]);
     const signed=await classroomKeys.sign(actor,role,proof);
+    const teacher=['register','publish','host','request'].includes(action)?
+      await tilawaAccess.proof(action,id,issued,signed.pub):undefined;
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
     try{
       const reply=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
         redirect:'error',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action,id,issued,value,...signed})});
+        body:JSON.stringify({action,id,issued,value,...signed,teacher})});
       if(Number(reply.headers.get('content-length'))>48000)throw Error('size');
       const result=await reply.json();
-      if(!reply.ok||result.status!=='ok')throw Error(result.status);
+      if(!reply.ok||result.status!=='ok'){
+        if(result.status==='forbidden'&&teacher&&action!=='request')tilawaAccess.revoke();
+        if(['blocked','deleted'].includes(result.status))tilawaAccess.banned(result.status);
+        throw Error(result.status);
+      }
       return result;
     }finally{clearTimeout(timer)}
   }
@@ -57,7 +63,7 @@ const roomInbox=(()=>{
     }catch{return 'failed'}
   }
   async function syncAlerts(omit=''){
-    if(!bundled)return;
+    if(!bundled||!tilawaAccess.canHost())return;
     const ticket=++syncVersion;
     try{
       const rooms=(await classroomKeys.list()).filter(r=>r.id!==omit&&!removing.has(r.id)).slice(0,30);
@@ -137,6 +143,7 @@ const roomInbox=(()=>{
     }));
   }
   async function connect(){
+    if(!tilawaAccess.canHost())return;
     try{
       if(navigator.onLine)await eachRoom(await classroomKeys.list(),room=>register(room,true));
       await syncAlerts();
@@ -168,7 +175,7 @@ const roomInbox=(()=>{
     if(!ticket)return;
     const name=el('input'),form=el('form'),label=el('label','','اسمك في الحلقة (اختياري)');
     name.id='tlAskName';name.maxLength=24;name.dir='auto';name.autocomplete='off';
-    name.placeholder='طالب';label.htmlFor=name.id;
+    name.placeholder='طالب';name.value=tilawaAccess.name();label.htmlFor=name.id;
     const submit=el('button','tl-inbox-main','إرسال طلب الانضمام');
     submit.type='submit';submit.id='tlAskSubmit';submit.prepend(icon('stage-send'));
     const about=el('p','helper','يرى المعلّم اسمك المستعار فقط في الطلب. يُرسل معه معرّف خاص بهذه القناة لمدة سبعة أيام. استخدم الجهاز والاسم نفسيهما عند الدخول.');
@@ -318,8 +325,11 @@ const roomInbox=(()=>{
     }
     void load();
   }
-  window.addEventListener('online',connect);
-  window.addEventListener('tilawa-open-requests',open);
-  void connect();
-  return {open,ask,register,remove,command,syncAlerts};
+  window.addEventListener('tilawa-open-requests',()=>{if(tilawaAccess.canHost())open()});
+  function accessChanged(active){
+    if(active){void connect();return}
+    syncVersion++;tokenList=[];
+    if(bundled&&navigator.onLine)bridge(false,true);
+  }
+  return {open,ask,register,remove,command,syncAlerts,accessChanged};
 })();

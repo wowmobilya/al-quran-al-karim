@@ -17,6 +17,7 @@ async function check(engine,width,height,all){
       if(!['quran.html','icon-512.png','icon-192.png'].includes(name))return route.abort();
       return route.fulfill({path:path.join(__dirname,name)});
     });
+    await require('./account-fixture.cjs')(page);
     await page.goto(base+'quran.html');
     await page.tap('#tlOptions');await page.tap('#tlTry');await page.tap('#tlMode');
     await page.evaluate(()=>document.fonts.ready);

@@ -29,8 +29,13 @@ async function test(engine,width,height){
     })),'no horizontal overflow');
     const covered=()=>p.locator('#tlPassage .tl-covered').count();
     const back=()=>p.evaluate(()=>window.dispatchEvent(new Event('tariq-back',{cancelable:true})));
-    await p.goto(base+'quran.html');await p.tap('#tlRead');
+    await require('./account-fixture.cjs')(p);
+    await p.goto(base+'quran.html');
+    // Let WebKit finish its real signed account read before disconnecting.
+    await p.waitForSelector('html.tl-can-host',{state:'attached'});
+    await p.tap('#tlRead');
     await p.context().setOffline(true);
+    await p.waitForSelector('html:not(.tl-can-host)',{state:'attached'});
     assert(await p.isHidden('#tlPracticeTools'));assert.equal(await covered(),0);
     await p.tap(target);await tools();await fit();
     await save();await save();assert.equal(await p.locator('#tlMarks li').count(),1);
@@ -53,7 +58,9 @@ async function test(engine,width,height){
     assert(await p.isHidden('#tlPracticeTools'));
     await tools();await p.tap('#tlMask');
     await p.tap('#tlCheckClose');await p.waitForSelector('#tlFeed');
-    await p.context().setOffline(false);await p.reload();await p.tap('#tlRead');
+    await p.context().setOffline(false);
+    await p.waitForSelector('html.tl-can-host',{state:'attached'});
+    await p.reload();await p.tap('#tlRead');
     assert.equal(await covered(),0);
     await tools();await fit();assert.equal(await p.locator('#tlMarks li').count(),2);
     await p.locator('#tlMarks .tl-mark-go').last().click();

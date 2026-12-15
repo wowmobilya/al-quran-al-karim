@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{--ui:"Noto Kufi Arabic",sans-serif;--quran:"Quran Uthmani",serif;--font:var(--ui);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+html,body{touch-action:pan-x pan-y;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{font:400 15px/1.8 var(--ui);color:var(--text);background:var(--bg);--ottoman:var(--dawn-pattern);--accent:var(--td-accent);--primary:var(--td-primary);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0}
 input,textarea,button,select{font:inherit;color:inherit;min-width:0;accent-color:var(--td-primary)}
@@ -23,3 +23,4 @@ dialog::backdrop{background:#062b2b70}
 #livePane{position:fixed;inset:0;height:100%;overflow:auto;background:var(--dawn-ivory);overscroll-behavior:contain}
 #lessonWorkspace{height:100%}
 @keyframes tl-in{from{transform:translateY(9px);opacity:.2}to{transform:none;opacity:1}}
+@media(pointer:coarse){html body :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select){font-size:max(16px,1em)}}

@@ -29,7 +29,9 @@ async function navigation(engine,width,height){
     };
     const back=()=>p.goBack({waitUntil:'commit'});
     const native=()=>p.evaluate(()=>window.dispatchEvent(new Event('tariq-back',{cancelable:true})));
+    await require('./account-fixture.cjs')(p);
     await p.goto(base+'quran.html');await check('feed',0);
+    await p.waitForSelector('#tlHost');
     const start=await p.evaluate(()=>history.length);
     for(let i=0;i<3;i++){
       await tap('tlChannels');await check('channels',1);

@@ -129,7 +129,11 @@ function openingToken(ref,query,spans){
   edgeProbe=null;
   if(!spans||!ref||!query.length)return null;
   const {words,first}=vicinity(ref);
-  if(ref.word){
+  const expected=words[first+(ref.word||0)];
+  // At the end of an ayah ref.word still points to its final token.
+  // The next phrase can start with a standalone word after a breath.
+  if(!expected)return null;
+  if(ref.word&&expected.word!==1){
     // The decoder can keep revising the suffix even though it has
     // consistently heard both the current and the following word.
     const next=words[first+ref.word],j=exactAt(ref,next,query);
@@ -141,10 +145,11 @@ function openingToken(ref,query,spans){
     return {count:2,path:[next],...next,lead:true};
   }
   if(query.length>4)return null;
-  const word=words[first];
+  const word=expected;
   if(!word||!i.equalWord(word.forms,query[0])||query[0][0].length<3||
-    spans[0][1]-spans[0][0]<180||spans[0][0]>1550)return null;
-  if(ref.s!==1&&opening.includes(query[0][0]))return null;
+    spans[0][1]-spans[0][0]<180||spans[0][0]>3200||spans[0][1]<spans.at(-1)[1]-2900)return null;
+  if(word.s!==1&&opening.includes(query[0][0]))return null;
+  if(ref.word&&words.slice(Math.max(0,first+ref.word-2),first+ref.word).some(v=>i.equalWord(v.forms,query[0])))return null;
   edgeProbe={word,at:performance.now()};
   if(prior?.word!==word||edgeProbe.at-prior.at>850)return null;
   return {count:1,path:[word],...word,lead:true};
@@ -161,6 +166,7 @@ function acousticStep(hit,ref,query,spans,final){
   const after=hit.path.find(word=>forward(word,next));
   recentEvidence={next,after,at:performance.now()};
   const repeated=prior&&(prior.next===next||prior.after===next)&&performance.now()-prior.at<900;
+  if(final&&hit.confirmedTail&&j===query.length-1&&!hit.gap)return next;
   if(final&&(!repeated||hit.gap||j===0&&hit.count<2))return null;
   // An implausibly dense suffix is a frequent forced completion. Wait for
   // more speech to expand it, especially if the following tokens compress.
@@ -171,6 +177,27 @@ function acousticStep(hit,ref,query,spans,final){
     if(!repeated)return null;
   }
   return next;
+}
+// A long recited vowel plus a quiet breath can occupy most of a rolling
+// window. Trim that old verse only on a clear sustained energy valley at
+// an ayah boundary. Keep 240 ms of onset and never cut a guarded stream.
+function phraseWindow(){
+  const size=Math.min(A,65536);
+  if(!y?.word||size<24000)return size;
+  const {words,first}=vicinity(y);
+  if(words[first+y.word]?.word!==1)return size;
+  let loudest=0,quiet=0,active=false;
+  for(let end=A;end>=A-size+512;end-=512){
+    let power=0;
+    for(let j=end-512;j<end;j++)power+=S[j]*S[j];
+    loudest=Math.max(loudest,power);
+    if(power>512*.0025**2)active=true;
+    if(!active)continue;
+    if(power<Math.max(512*.0004**2,loudest*.004)){
+      if(++quiet>=11)return Math.min(size,Math.max(10240,A-end+3840));
+    }else quiet=0;
+  }
+  return size;
 }
 function observeCapture(length){
   observed+=length;
@@ -185,10 +212,10 @@ function observeCapture(length){
   }else if(heardAt!==-Infinity){
     // Seal the one outstanding result only if the preceding inference
     // already contained adjacent evidence. Never schedule a timer to paint.
-    if(v&&recentEvidence&&k===b&&performance.now()-lastVoiceFrame<300)
+    if(v&&(recentEvidence||probe?.timed)&&k===b&&performance.now()-lastVoiceFrame<300)
       closing={epoch:b,deadline:lastVoiceFrame+(guard?620:440)};
     else{b++;resetEvidence()}
-    heardAt=-Infinity;probe=C=stalledAt=edgeProbe=null;
+    heardAt=-Infinity;if(!closing)probe=null;C=stalledAt=edgeProbe=null;
   }
 }
 function clearCursor(){
@@ -225,7 +252,7 @@ function paintNext(next,token,position,final=false){
 }
 // Very short words must be confirmed in two successive acoustic windows.
 // Never advance an ambiguous repeated token just because time passed.
-function confirmSingle(query,ref){
+function confirmSingle(query,ref,spans){
   const {words,first}=vicinity(ref),cursor=first+(ref.word||0),next=words[cursor];
   const last=query.at(-1);
   if(!last||!next||!i.equalWord(next.forms,last)||words.slice(Math.max(0,cursor-3),cursor).some(w=>i.equalWord(w.forms,last))){
@@ -235,10 +262,12 @@ function confirmSingle(query,ref){
     probe=null;return null;
   }
   const now=performance.now(),previous=probe;
-  probe={next,at:now};
+  const timing=spans?.at(-1);
+  const timed=!!timing&&timing[1]-timing[0]>=Math.max(180,last[0].length*45);
+  probe={next,at:now,timed};
   if(previous?.next!==next||now-previous.at>1650)return null;
   probe=null;
-  return {...next,count:1,path:[next],gap:false};
+  return {...next,count:1,path:[next],gap:false,confirmedTail:timed&&previous.timed&&now-previous.at<700};
 }
 // An unstable suffix can hide a valid phrase at the cursor. Keep only
 // the uninterrupted, locally unique part that begins AT the next word.
@@ -296,12 +325,12 @@ async function N(text,token,position,meta){
   const raw=text.trim().split(/\s+/u).slice(-18),query=raw.map(R).filter(v=>v.length);
   const ref=y,spans=query.length===raw.length?inspectTiming(meta,raw):null;
   const final=m&&(!!closing||!audibleTail());
-  if(final&&(!spans||!recentEvidence||performance.now()-lastVoiceFrame>(guard?620:440)||
+  if(final&&(!spans||!recentEvidence&&!probe?.timed||performance.now()-lastVoiceFrame>(guard?620:440)||
       closing&&(closing.epoch!==b||performance.now()>closing.deadline)))return;
   const early=final?null:openingToken(ref,query,spans);
   let hit=ref&&locate(query,ref);
   if(ref&&(!hit||hit.gap||!forward(hit,ref)))hit=connectedPhrase(query,ref)||hit;
-  if((!hit||hit.count===1)&&ref&&query.length<=2)hit=confirmSingle(query,ref);
+  if((!hit||hit.count===1)&&ref&&query.length<=2)hit=confirmSingle(query,ref,spans);
   else probe=null;
   if(early&&(!hit||hit.gap||!forward(hit,ref)||!supportedPhrase(hit,query)))hit=early;
   if(!hit&&!x&&!guard&&!final&&query.length>=4){

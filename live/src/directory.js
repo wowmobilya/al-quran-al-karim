@@ -13,7 +13,7 @@ try{localStorage.removeItem('tilawa.live.catalog')}catch{}
 let creatingChannel=false;
 function publishError(error){
   if(!navigator.onLine)return 'اتصل بالإنترنت لنشر القناة.';
-  return ({title:'اكتب اسمًا بحروف دون رابط أو رمز دعوة.',slow:'انتظر قليلًا قبل إعادة المحاولة.',
+  return ({forbidden:'إنشاء القنوات متاح بعد تفعيل حسابك.',title:'اكتب اسمًا بحروف دون رابط أو رمز دعوة.',slow:'انتظر قليلًا قبل إعادة المحاولة.',
     clock:'تحقّق من وقت الجهاز وتاريخه.',busy:'انتظر اكتمال النشر.',storage:'تعذّر إنشاء مفتاح الإدارة. راجع مساحة الجهاز.',
     changed:'تغيّرت القناة. حدّث القائمة.',photo:'تعذّر معالجة الصورة. جرّب صورة أخرى.'})[error.message]||
     'تعذّر تأكيد النشر. تحقّق من الشبكة ثم أعد المحاولة.';
@@ -70,6 +70,7 @@ async function publishOwner(owner,title,photo,resume=false){
   }finally{publishing.delete(id)}
 }
 async function createPublishedChannel(title){
+  if(!tilawaAccess.canHost())throw Error('forbidden');
   if(creatingChannel)throw Error('busy');
   if(!navigator.onLine)throw Error('offline');
   if(!validChannel({id:'d18f0'+'0'.repeat(27),title}))throw Error('title');
@@ -172,14 +173,13 @@ function ownerListingButton(room){
 async function setListing(room,enabled){
   const id=room.id;
   if(!navigator.onLine||publishing.has(id))throw Error('busy');
+  if(enabled)return publishOwner(await classroomKeys.find(id),room.title);
   publishing.add(id);
   const task=new AbortController(),timeout=setTimeout(()=>task.abort(),10000);
   try{
     const owner=await classroomKeys.find(id);
     if(!owner||room.title!==owner.title)throw Error('changed');
-    // Keep the local key if a network interruption could have hidden a success.
-    if(enabled)await classroomKeys.update(id,old=>({...old,listed:'pending'}));
-    const title=enabled?owner.title:null,issued=Date.now();
+    const title=null,issued=Date.now();
     const proof='tilawa.catalog.v1|'+JSON.stringify([id,title,issued]);
     const signed=await classroomKeys.sign(owner,'owner',proof);
     const response=await fetch(catalogURL,{method:'POST',signal:task.signal,credentials:'omit',
@@ -187,14 +187,11 @@ async function setListing(room,enabled){
       body:JSON.stringify({id,title,issued,...signed})});
     const {status}=await response.json();
     if(!response.ok||status!=='ok'){
-      if(enabled&&!owner.listed&&[400,403,429].includes(response.status))
-        await classroomKeys.update(id,old=>({...old,listed:false}));
       throw Error(status);
     }
     await classroomKeys.update(id,old=>({...old,listed:enabled}));
     stopCatalog();catalogChecked=0;
     publishedChannels=publishedChannels.filter(row=>row.id!==id);
-    if(enabled)publishedChannels.push({id,title});
     readCatalog(true);
   }finally{clearTimeout(timeout);publishing.delete(id)}
 }

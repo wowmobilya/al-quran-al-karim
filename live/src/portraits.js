@@ -8,7 +8,7 @@ async function cropPortrait(file,maxSize=384,maxBytes=32000){
     img.src=url;
     await img.decode();
     const w=img.naturalWidth,h=img.naturalHeight,edge=Math.min(w,h);
-    if(edge<20||w*h>52000000||feed.hidden===false||openLesson.layer())throw Error('photo');
+    if(edge<20||w*h>52000000||(!feed.hidden&&!$('tlIdentity').open)||openLesson.layer())throw Error('photo');
     const view=el('canvas'),head=el('div','dialog-header'),body=el('div','dialog-body');
     dialog=el('dialog');dialog.id='tlCrop';dialog.setAttribute('aria-labelledby','tlCropTitle');
     const title=el('h2','','ضبط الصورة');title.id='tlCropTitle';
@@ -101,6 +101,17 @@ async function cropPortrait(file,maxSize=384,maxBytes=32000){
   }
 }
 
+async function portraitPixels(cropped){
+  const img=new Image();
+  img.src=cropped;await img.decode();
+  const cv=el('canvas');cv.width=cv.height=48;
+  const ctx=cv.getContext('2d',{alpha:false});
+  ctx.drawImage(img,0,0,48,48);
+  const pixels=ctx.getImageData(0,0,48,48).data;
+  let rgb='';
+  for(let j=0;j<pixels.length;j+=4)rgb+=String.fromCharCode(pixels[j],pixels[j+1],pixels[j+2]);
+  return btoa(rgb);
+}
 // A distinct owner key, unrelated to admission proofs. Only explicitly
 // retrieved pixels reach the preview. No roster or public profile lookup.
 async function portraitCommand(action,value=''){

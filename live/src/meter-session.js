@@ -5,7 +5,7 @@ function startMeterSession(panel,peers){
   const fields=['audioSent','audioReceived','videoSent','videoReceived','seconds','videoSeconds'];
   const box=el('details','tl-meter'),title=el('summary','','استهلاك البث على جهازي');
   const reading=el('p'),label=el('label'),share=el('input'),status=el('p','helper');
-  const note=el('p','helper','تقدير محلي لحركة الصوت والفيديو، ولا يمثّل فاتورة المزوّد. عند الموافقة نرسل أرقام الاستهلاك فقط مع معرّف وتوقيع عشوائيين لهذه الجلسة إلى إدارة مارك. لا نرسل الأسماء أو الوسائط، ولا نحفظ عنوان الإنترنت في جداول التطبيق. يمكنك إيقاف الإرسال في أي وقت.');
+  const note=el('p','helper','تقدير محلي لحركة الصوت والفيديو، ولا يمثّل فاتورة المزوّد. عند الموافقة نرسل أرقام الاستهلاك فقط مع معرّف وتوقيع عشوائيين لهذه الجلسة إلى إدارة التطبيق. هذه القياسات منفصلة عن بيانات الحساب الإدارية ولا تتضمن أسماءً أو وسائط أو عنوان اتصال. يمكنك إيقاف الإرسال في أي وقت.');
   share.type='checkbox';share.autocomplete='off';share.checked=false;
   share.disabled=!globalThis.crypto?.subtle||!crypto.randomUUID;
   if(share.disabled)status.textContent='المشاركة الآمنة غير متاحة هنا. القياس على جهازك فقط.';

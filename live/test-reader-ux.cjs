@@ -24,6 +24,7 @@ async function test(engine,width,height){
       if(['quran.html','icon-512.png','icon-192.png'].includes(name))return r.fulfill({path:path.join(__dirname,name)});
       return r.abort();
     });
+    await require('./account-fixture.cjs')(p);
     await p.goto(base+'quran.html');
     await p.tap('#tlRead');
     await p.tap('#tlMode');

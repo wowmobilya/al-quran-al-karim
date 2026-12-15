@@ -46,6 +46,7 @@ const next={build:current.build+1,version:'9.9.9',notes:['إصدار للاخت�
     const notify=()=>dispatch('tariq-open-updates');
     const back=()=>dispatch('tariq-back');
     const closed=()=>p.waitForSelector('#updateDialog',{state:'hidden'});
+    await require('./account-fixture.cjs')(p);
     await p.goto(url);await dispatch('tilawa-visible');
     await p.tap('#tlOptions');await p.tap('#tlUpdates');
     await p.waitForSelector('#updateDownload');

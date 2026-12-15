@@ -2,10 +2,11 @@
 // Called by test.cjs after a student has joined via a private room invite.
 const assert=require('node:assert/strict');
 module.exports=async function testRewards({h,s,client,invite,waitForPage}){
-  const other=await client({width:320,height:620,hash:invite.hash,reduced:true});
+  const other=await client({width:320,height:620,hash:invite.hash,reduced:true,role:'student',name:'نور'});
   try{
     await other.fill('#lessonName','نور');
     await other.tap('#lessonJoin');
+    await h.tap('.join-yes');
     await other.waitForSelector('#lessonRaise');
     const row=h.locator('.lesson-person').filter({hasText:'ليث'});
     const add=row.locator('[data-cheer="1"]'),undo=row.locator('[data-cheer="-1"]');

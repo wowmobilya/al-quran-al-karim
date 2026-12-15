@@ -92,17 +92,17 @@ module.exports=function avatars(source){
   shareLabel.append(sharePhoto,el("span","","مشاركة صورتي مع الحاضرين بعد دخولي"));
   const cloudPanel=el("details","tl-portrait-cloud");
   cloudPanel.id="tlPortraitCloud";
-  const cloudNote=el("small","","الحفظ اختياري. تُحفظ نسخة مصغّرة على خادم مارك. إزالتها من اللقاء لا تحذفها من مارك.");
+  const cloudNote=el("small","","الحفظ اختياري. تُحفظ نسخة مصغّرة على الخادم. إزالتها من اللقاء لا تحذفها من الحساب.");
   const cloudStatus=el("small");
   cloudStatus.id="tlPortraitStatus";
   cloudStatus.setAttribute("role","status");
   const cloudRow=el("div","tl-portrait-actions");
   const load=button("","صورتي المحفوظة",null,()=>cloudAction("load"));
-  const save=button("","حفظ صورتي على مارك",null,()=>cloudAction("save"));
-  const erase=button("","حذف من مارك",null,()=>cloudAction("erase"));
+  const save=button("","حفظ صورتي في حسابي",null,()=>cloudAction("save"));
+  const erase=button("","حذف من الحساب",null,()=>cloudAction("erase"));
   load.id="tlPortraitLoad";save.id="tlPortraitSave";erase.id="tlPortraitDelete";
   cloudRow.append(load,save,erase);
-  cloudPanel.append(el("summary","","صورتي على مارك"),cloudNote,cloudRow,cloudStatus);
+  cloudPanel.append(el("summary","","صورتي في حسابي"),cloudNote,cloudRow,cloudStatus);
   portraitPicker.append(photoButton,photoClear,portraitFile,photoHelp,shareLabel,cloudPanel);
   let cloudBusy=false;
   function installPicture(value){
@@ -117,23 +117,23 @@ module.exports=function avatars(source){
   }
   async function cloudAction(action){
     if(cloudBusy||photoButton.disabled||h||action==="save"&&!joinPhoto)return;
-    if(action==="erase"&&!window.confirm("حذف الصورة المحفوظة من مارك؟ ستبقى صورة هذا اللقاء دون تغيير."))return;
+    if(action==="erase"&&!window.confirm("حذف الصورة المحفوظة من الحساب؟ ستبقى صورة هذا اللقاء دون تغيير."))return;
     const version=photoRev;
-    if(!navigator.onLine){cloudStatus.textContent="اتصل بالإنترنت لاستخدام صور مارك.";return}
+    if(!navigator.onLine){cloudStatus.textContent="اتصل بالإنترنت لاستخدام الصور المحفوظة.";return}
     cloudBusy=true;
-    cloudStatus.textContent="جارٍ الاتصال بمارك…";
+    cloudStatus.textContent="جارٍ الاتصال بالخادم…";
     for(const b of [load,save,erase])b.disabled=true;
     try{
       if(action==="load"){
         const value=await readPersonalPhoto();
         if(h||version!==photoRev)return;
-        if(!value){cloudStatus.textContent="لا توجد صورة محفوظة على مارك.";return}
+        if(!value){cloudStatus.textContent="لا توجد صورة محفوظة في الحساب.";return}
         installPicture(value);
         cloudStatus.textContent="اخترت صورتك المحفوظة لهذا اللقاء.";
       }else{
         if(!await savePersonalPhoto(action==="erase"?"":joinPhoto))throw Error("storage");
         if(!h&&version===photoRev)cloudStatus.textContent=action==="erase"?
-          "حُذفت النسخة المحفوظة من مارك.":"حُفظت صورتك على مارك.";
+          "حُذفت النسخة المحفوظة من الحساب.":"حُفظت صورتك في الحساب.";
       }
     }catch{
       if(!h&&version===photoRev)cloudStatus.textContent="تعذّرت العملية. راجع الاتصال وحاول مجددًا.";
@@ -170,16 +170,8 @@ module.exports=function avatars(source){
     try{
       const cropped=await cropPortrait(selected,96,6100);
       if(!cropped||version!==photoRev||h)return;
-      const img=new Image();
-      img.src=cropped;await img.decode();
-      if(version!==photoRev||h)return;
-      const cv=el("canvas");cv.width=cv.height=48;
-      const ctx=cv.getContext("2d",{alpha:false});
-      ctx.drawImage(img,0,0,48,48);
-      const pixels=ctx.getImageData(0,0,48,48).data;
-      let rgb="";
-      for(let j=0;j<pixels.length;j+=4)rgb+=String.fromCharCode(pixels[j],pixels[j+1],pixels[j+2]);
-      installPicture(btoa(rgb));
+      const encoded=await portraitPixels(cropped);
+      if(version===photoRev&&!h)installPicture(encoded);
     }catch{
       if(version===photoRev)photoHelp.textContent="تعذّر تجهيز الصورة. جرّب صورة أخرى.";
     }finally{if(version===photoRev)photoButton.disabled=false}

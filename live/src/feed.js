@@ -57,7 +57,7 @@ auto.onchange=consent;
 let shelfRev=0;
 async function refreshSaved(){
   const ticket=++shelfRev;
-  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=list.filter(room=>room.title).map(({id,title,listed,cloud})=>({id,title,listed,cloud,local:true}));
+  try{const list=await classroomKeys.list();if(ticket===shelfRev){own=tilawaAccess.canHost()?list.filter(room=>room.title).map(({id,title,listed,cloud})=>({id,title,listed,cloud,local:true})):[];
     if(!catalogChecked&&catalogState==='local'&&list.some(room=>room.cloud))readCatalog(false,true);
     render()}}
   catch{if(activeTab==='saved')message('تعذّر فتح الحلقات المحفوظة على هذا الجهاز.')}
@@ -68,11 +68,11 @@ function empty(){
   if(activeTab==='saved'&&searching)return noMatches;
   if(activeTab==='saved')return ['حلقاتي','سمِّ حلقتك عند إنشائها لتجدها هنا في اللقاء القادم.','إنشاء حلقة','radio',()=>openForm(true)];
   if(!navigator.onLine||phase==='offline')return ['أنت غير متصل','تعود الحلقات عند الاتصال. يمكنك فتح المصحف الآن.','المصحف والتسميع','book',openCheck];
-  if(!auto.checked)return [searching?'ابحث في الحلقات العامة':'حلقات التلاوة',searching?'فعّل الاستكشاف للبحث عن البثوث المباشرة.':'استمع للقرّاء أو سمّع لمعلّمك دون حساب.','استكشاف الحلقات','headphones',discover,directoryNotice];
+  if(!auto.checked)return [searching?'ابحث في الحلقات العامة':'حلقات التلاوة',searching?'فعّل الاستكشاف للبحث عن البثوث المباشرة.':'استمع للقرّاء أو سمّع لمعلّمك.','استكشاف الحلقات','headphones',discover,directoryNotice];
   if(phase==='connecting'||!phase)return ['نبحث عن حلقات مباشرة…','يمكنك الدخول برمز الدعوة في أي وقت.','دخول بدعوة','share',()=>openForm()];
   if(phase==='error')return ['تعذّر الاتصال بالدليل','يمكنك استخدام رابط المعلّم أو رمز الحلقة.','إعادة المحاولة','repeat',scan];
   if(searching)return noMatches;
-  return ['لا توجد حلقات عامة الآن','يمكنك إنشاء حلقة أو الدخول بدعوة من المعلّم.','تحديث الحلقات','repeat',scan];
+  return ['لا توجد حلقات عامة الآن','ادخل بدعوة من المعلّم أو استكشف القنوات.','تحديث الحلقات','repeat',scan];
 }
 function current(){
   // The snap rail's rows can differ in height with large text.
@@ -285,6 +285,7 @@ function enterSection(node){
 }
 let selectedOnce=false;
 function select(tab,fromBack=false){
+  if(tab==='saved'&&!tilawaAccess.canHost())tab='channels';
   const changed=tab!==activeTab;
   if(selectedOnce&&!changed&&filter.hidden&&!fromBack){
     // A repeat tap brings the list home without another network request.
@@ -307,7 +308,7 @@ function select(tab,fromBack=false){
   if(returningToTab)restoreTab();else render();
   refreshSaved();steps();
 }
-$('tlInbox').onclick=()=>roomInbox.open();
+$('tlInbox').onclick=()=>{if(tilawaAccess.canHost())roomInbox.open()};
 $('tlChannels').onclick=()=>select('channels');
 $('tlAll').onclick=()=>select('all');$('tlSaved').onclick=()=>select('saved');
 $('tlSearch').onclick=()=>search(filter.hidden);$('tlClear').onclick=()=>search(false);query.oninput=()=>render(true);
@@ -362,7 +363,7 @@ roomName.addEventListener('input',()=>{
   }
 });
 function openForm(host=false,id='',channel=false){
-  if(feed.hidden)return;
+  if(feed.hidden||host&&!tilawaAccess.canHost())return;
   formVisit++;clearDraftPhoto();roomName.value='';
   restoreButton=document.activeElement;
   roomName.toggleAttribute('data-channel',channel);
@@ -371,6 +372,7 @@ function openForm(host=false,id='',channel=false){
   syncFeedHistory();
   enterSection(pane);
   if(host&&id)openLesson.manage(id);else openLesson.invite(id,host);
+  $('lessonName').value=tilawaAccess.name();
   if(channel)roomName.focus();
   if(id&&!host){
     const title=publicRooms.find(r=>r.id===id)?.title;
@@ -391,7 +393,7 @@ function showFeed(){
   document.dispatchEvent(new Event('quran:view'));
 }
 function back(){
-  const dialog=$('tlPackDialog').open?$('tlPackDialog'):one('dialog[open]');
+  const dialog=$('tlCrop')?.open?$('tlCrop'):$('tlIdentity').open?$('tlIdentity'):$('tlPackDialog').open?$('tlPackDialog'):one('dialog[open]');
   if(dialog){
     if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
     return;
@@ -435,10 +437,12 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&!checkRoom.open){if(feed.
 window.addEventListener('online',scan);
 window.addEventListener('tariq-network',()=>{if(!scanning||phase==='error')scan()});
 window.addEventListener('offline',()=>{stopScan();publicRooms=[];phase='offline';render()});
+function startFeed(sessionIntro=true){
 history.replaceState({screen:'feed',depth:0},'',baseURL);
 const invite=initialHash.match(/^#room=([a-f0-9]{32})$/i);
-if(invite||initialHash==='#host')openForm(!invite,invite?.[1]?.toLowerCase()||'');
+if(invite||initialHash==='#host'&&tilawaAccess.canHost())openForm(!invite,invite?.[1]?.toLowerCase()||'');
 else{
-  select(initialHash==='#channels'?'channels':initialHash==='#saved'?'saved':'all');
-  if(!initialHash)openMushaf(false,bundled);
+  select(initialHash==='#channels'?'channels':initialHash==='#saved'&&tilawaAccess.canHost()?'saved':'all');
+  if(!initialHash&&sessionIntro)openMushaf(false,bundled);
+}
 }

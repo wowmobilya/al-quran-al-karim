@@ -110,12 +110,14 @@ change('job.tick=setInterval(()=>{\n          const ms=audio.currentTime*1000;',
         else if(!job.blocked&&!document.hidden&&performance.now()-progressAt>12000)return failExample(job);`);
 live=require('./src/on-air.cjs')(live);
 live=require('./src/tracking.cjs')(live,read('src/cursor.js'));
+live=require('./src/handoff.cjs')(live);
 live=require('./src/display.cjs')(live);
 live=require('./src/rewards.cjs')(live);
 live=require('./src/camera.cjs')(live);
 live=require('./src/seats.cjs')(live);
 live=require('./src/avatar.cjs')(live);
 live=require('./src/studio.cjs')(live);
+live=require('./src/access.cjs')(live);
 // Only host media links: the single reader, relayed copies and group feeds.
 // Never inspect the signaling channel, room token or participant records.
 change('const feeds=new Map(),receivers=new Map(),senders=new Map();',
@@ -144,8 +146,8 @@ const js=[
   'const modelSizes='+JSON.stringify(modelSizes)+';',
   'const checks='+JSON.stringify(hashes)+';',
   range(16224,16237),range(8534,8554),range(8560,8564),range(8573,8603),
-  range(18593,18625),read('src/core.js'),read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,require('./src/updates.cjs')(updates),read('src/portraits.js'),read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/room-inbox.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
-  'decorateControls();',
+  range(18593,18625),read('src/core.js'),read('src/viewport.js'),read('src/account.js'),read('src/opening.js').replace('@@COVER@@',Buffer.from(read('src/cover.svg')).toString('base64')),'const emojiArt='+JSON.stringify(emojis)+';',read('src/expressions.js'),read('src/grip.js'),live,require('./src/updates.cjs')(updates),read('src/portraits.js'),read('src/directory.js'),read('src/channels.js'),read('src/feed.js'),read('src/room-inbox.js'),read('src/mushaf.js'),read('src/rehearsal.js'),read('src/practice-tools.js'),
+  'decorateControls();tilawaAccess.boot();',
   read('src/pack.js'),require('./src/offline.cjs').script,
   '})().catch(error=>{console.error(error);document.getElementById("tlError").hidden=false});'
 ].join('\n').replace(/[ \t]+$/gm,'');
@@ -155,10 +157,10 @@ const csp=range(5,5).replace(/script-src [^;]+;/,"script-src 'sha256-"+digest(js
  .replace("connect-src 'self'","connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms")
  .replace('/al-quran-al-karim/version.json','/al-quran-al-karim/live/version.json')
  .replace(' https://quranenc.com https://cdn.quran.ws https://raw.githubusercontent.com','');
-const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="utf-8">',csp,range(6,7),
+const html=['<!doctype html>','<html dir="rtl" lang="ar"><head><meta charset="utf-8">',csp,range(6,7).replace('initial-scale=1,','initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content,'),
  '<title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">',
- '<style>',css,read('src/meter-session.css'),read('src/night.css'),read('src/room-inbox.css'),read('src/portraits.css'),'</style></head><body class="reference-interface theme-light" data-view="live">',
- toc,read('src/view.html'),...tags,'<script>'+js+'</script>',
+ '<style>',css,read('src/meter-session.css'),read('src/night.css'),read('src/room-inbox.css'),read('src/portraits.css'),read('src/viewport.css'),read('src/account.css'),'</style></head><body class="reference-interface theme-light" data-view="live">',
+ toc,read('src/view.html'),read('src/account.html'),...tags,'<script>'+js+'</script>',
  '<!-- Google Noto Emoji · 3D PNG · Copyright Google LLC · Apache 2.0',
  read('src/emoji/Apache-2.0.txt'),read('src/emoji/animated.json'),read('src/emoji/CC-BY-4.0.txt'),'--></body></html>'].join('\n');
 assert(!/id="(?:homePane|readPane|voicePane|listenPane|toolsPane|homeTab|libraryDialog)"/.test(html));

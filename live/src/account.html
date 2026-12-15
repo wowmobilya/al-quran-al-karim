@@ -1,0 +1,45 @@
+<dialog id="tlIdentity" aria-labelledby="tlIdentityTitle">
+  <div class="dialog-header">
+    <h2 id="tlIdentityTitle" tabindex="-1" autofocus>حساب تلاوة لايف</h2>
+    <button type="button" id="tlIdentityBack" aria-label="إغلاق" hidden><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <form id="tlProfile" class="dialog-body">
+    <div class="tl-profile-head">
+      <div id="tlProfileFace"><img src="icon-192.png" width="68" height="68" alt=""></div>
+      <div>
+        <strong id="tlProfileLabel">أهلًا بك</strong>
+        <div class="tl-profile-actions">
+          <button type="button" id="tlAddPhoto"><svg class="icon"><use href="#i-photo"/></svg>صورتي</button>
+          <button type="button" id="tlRemovePhoto" hidden>حذف</button>
+          <input type="file" hidden id="tlPersonalFile" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
+        </div>
+      </div>
+    </div>
+    <p class="helper" id="tlPhotoPrivacy">الصورة اختيارية. تُحفظ نسخة مصغّرة خاصة بك، وتختار استخدامها عند الدخول.</p>
+    <p id="tlPhotoNotice" role="status" hidden></p>
+    <label for="tlAccountName">اسم العرض</label>
+    <input id="tlAccountName" dir="auto" maxlength="24" placeholder="اسمك في الحلقة" autocomplete="nickname" enterkeyhint="done">
+    <fieldset id="tlRoles">
+      <legend>اختر صفتك</legend>
+      <div>
+        <label><input type="radio" name="role" value="student" checked><svg class="icon"><use href="#i-book"/></svg>طالب</label>
+        <label><input type="radio" name="role" value="teacher"><svg class="icon"><use href="#i-people"/></svg>معلّم</label>
+        <label><input type="radio" name="role" value="sheikh"><svg class="icon"><use href="#i-radio"/></svg>شيخ</label>
+      </div>
+    </fieldset>
+    <p id="tlRoleHint" class="helper"></p>
+    <div id="tlIdRow" hidden>
+      <button type="button" id="tlCopyId" aria-label="نسخ معرّف الحساب">
+        <span>معرّف الحساب</span>
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 15q-1 0-1-2V5q0-2 2-2h8q2 0 2 2"/></svg>نسخ</span>
+      </button>
+      <code id="tlPublicId" dir="ltr" tabindex="0"></code>
+      <span id="tlCopyFeedback" role="status"></span>
+    </div>
+    <p id="tlAccountStatus" role="status" hidden></p>
+    <button type="submit" id="tlAccountApply" class="tl-action">دخول الطالب</button>
+    <button type="button" id="tlAccountRefresh" class="tl-local" hidden>تحديث حالة الطلب</button>
+    <button type="button" id="tlAccountOffline" class="tl-local" hidden>متابعة دون اتصال</button>
+    <small>ترى الإدارة الاسم والصفة ومعرّف الحساب ونوع الجهاز. محو بيانات التطبيق يفقدك مفتاح الحساب.</small>
+  </form>
+</dialog>

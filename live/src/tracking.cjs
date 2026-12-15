@@ -70,6 +70,8 @@ function forgetCut(){otherCut?.fill(0);otherCut=null}`);
   edit('A+=t.length;L+=t.length;', 'A+=t.length;L+=t.length;if(!guard||phase==="active")observeCapture(t.length);');
   edit('if(phase!=="active"||A<28672','if(phase!=="active"||heardAt===-Infinity||A<28672');
   edit('Math.max(T,A+1920));o.set(S.subarray(0,A))','Math.max(T,Math.min(A,65536)+1920));o.set(S.subarray(Math.max(0,A-65536),A))');
+  edit('const o=new Float32Array(Math.max(T,Math.min(A,65536)+1920));o.set(S.subarray(Math.max(0,A-65536),A))',
+    'const size=phraseWindow(),o=new Float32Array(Math.max(T,size+1920));o.set(S.subarray(A-size,A))');
   edit('A<12800||L<hop','A<10240||L<hop');
   edit('L=0;let i=0;for(let e=Math.max(0,A-T);e<A;e++)i=Math.max(i,Math.abs(S[e]));if(i<.002)return;',`L=0;
     if(heardAt===-Infinity){

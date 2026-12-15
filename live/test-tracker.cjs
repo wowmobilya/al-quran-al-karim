@@ -113,6 +113,27 @@ async function checkInterruptions(voiced){
   await worker.reply(timed);
   for(let i=0;i<60;i++){advance(32);ctx.feed(new Float32Array(512))}
   assert.deepEqual(words(),['1.7.4','1.7.5'],'retain last supported word and reject completions');
+  // An isolated stop can leave just one word. It must be independently
+  // timed in both the previous and outstanding windows, with no extrapolation.
+  const isolated={transcript:'الحمد',duration:1750,spans:[[340,830]]};
+  local.setReference(1,2,true);events.length=0;
+  advance(700);ctx.feed(voiced);await worker.reply(isolated);
+  assert.deepEqual(words(),[],'first isolated word needs confirmation');
+  advance(200);ctx.feed(voiced.subarray(0,4096));
+  for(let i=0;i<5;i++){advance(32);ctx.feed(new Float32Array(512))}
+  await worker.reply(isolated);
+  advance(1800);
+  assert.deepEqual(words(),['1.2.1'],'confirmed isolated last word is not lost on a breath');
+  local.setReference(1,2,true);events.length=0;
+  advance(700);ctx.feed(voiced);await worker.reply(isolated);
+  advance(200);ctx.feed(voiced.subarray(0,4096));
+  for(let i=0;i<5;i++){advance(32);ctx.feed(new Float32Array(512))}
+  await worker.reply({...isolated,spans:[[30,75]]});
+  assert.deepEqual(words(),[],'a compressed terminal hallucination is not confirmation');
+  local.setReference(1,6,true,3);events.length=0;
+  const newLine={transcript:'صرط دين',duration:3600,spans:[[1770,2280],[3390,3520]]};
+  for(let n=0;n<2;n++){advance(250);ctx.feed(voiced);await worker.reply(newLine)}
+  assert.deepEqual(words(),['1.7.1'],'pick up a repeated exact onset after a completed ayah');
   local.setReference(96,1,true,3);events.length=0;
   local.protect(true,7);await turn();await worker.reply({ready:true});
   for(let n=0;n<7;n++)ctx.feed(voiced);

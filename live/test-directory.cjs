@@ -16,10 +16,11 @@ const headers={'access-control-allow-origin':new URL(base).origin,
 
 async function verify(data){
   const {id,issued,pub,sig,action,value}=data;
-  assert.deepEqual(Object.keys(data).sort(),['action','id','issued','pub','sig','value']);
+  assert.deepEqual(Object.keys(data).sort(),['action','id','issued','pub','sig',
+    ...(['publish','register','request'].includes(action)?['teacher']:[]),'value']);
   assert(Number.isSafeInteger(issued)&&Math.abs(Date.now()-issued)<120000);
   assert.match(pub,/^04[a-f0-9]{128}$/);assert.match(sig,/^[a-f0-9]{128}$/);
-  const role=action==='status'?'listener':'owner';
+  const role=action==='status'||action==='request'?'listener':'owner';
   if(role==='owner')assert.equal(id,'d18f0'+digest('tariq/owner/1/'+pub).slice(5,32));
   const proof='tilawa.rooms.v1|'+JSON.stringify([action,id,issued,value]);
   const key=await webcrypto.subtle.importKey('raw',Buffer.from(pub,'hex'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
@@ -261,11 +262,14 @@ async function picture(p,selector,revision){
     },names);
     await p.routeWebSocket('**/*',ws=>{errors.push(device+': signalling before opt-in');ws.close()});
     await p.route('**/*',r=>route(r,device).catch(e=>{errors.push(e.message);return r.abort().catch(()=>{})}));
+    const listener=['student','reader'].includes(device);
+    await require('./account-fixture.cjs')(p,listener?'student':'teacher');
     // Firefox blocks even intercepted navigation in offline mode. Start
     // its local fixture with navigator offline and disconnect before taps.
     if(offline&&engine==='firefox')await p.addInitScript(()=>Object.defineProperty(navigator,'onLine',{value:false}));
     else if(offline)await p.context().setOffline(true);
-    await p.goto(base+'quran.html#channels');await p.waitForSelector('#tlNewChannel');
+    await p.goto(base+'quran.html#channels');await p.waitForSelector('#tlCatalog');
+    if(!offline&&!listener)await p.waitForSelector('#tlNewChannel');
     if(offline&&engine==='firefox')await p.context().setOffline(true);
     return p;
   }
@@ -291,14 +295,9 @@ async function picture(p,selector,revision){
 
   try{
     const offline=await page('offline',true);
-    if(await offline.isEnabled('#tlNewChannel')){
-      await offline.tap('#tlNewChannel');
-      if(await offline.isVisible('#lessonRoomName')){
-        await offline.fill('#lessonRoomName',initial);
-        await offline.locator('#tlSaveChannel').evaluate(b=>b.click());
-        await offline.waitForTimeout(200);
-      }
-    }
+    for(const selector of ['#tlNewChannel','#tlHost','#tlMine'])assert(await offline.isHidden(selector));
+    await offline.locator('#tlNewChannel').evaluate(b=>b.click());
+    assert(await offline.isHidden('#lessonRoomName'),'no offline host form via a stale tap');
     assert.deepEqual(await vault(offline),[]);
     assert.equal(calls.length,0);await offline.close();
 
@@ -323,6 +322,7 @@ async function picture(p,selector,revision){
 
     const student=await page('student');
     await student.waitForSelector('#tlList .tlAsk');
+    assert(await student.isHidden('#tlNewChannel'));
     assert(count('read','student')>0);
     assert.equal(await student.locator('#tlList .tl-watch,.tlListing').count(),0);
     assert.equal(await student.locator('#tlList h2').textContent(),initial);

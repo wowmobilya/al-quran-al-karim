@@ -95,7 +95,7 @@ async function waitForPage(page,predicate,arg,{timeout=9000,polling=50}={}){
   assert.fail('Timed out waiting for expected page state');
 }
 
-async function client({width=390,height=844,hash='',scheme='light',reduced=false}={}){
+async function client({width=390,height=844,hash='',scheme='light',reduced=false,role='teacher',name}={}){
   const touch=width<1000;
   const p=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,locale:'ar',reducedMotion:reduced?'reduce':'no-preference',colorScheme:scheme,serviceWorkers:'block'});
   p.setDefaultTimeout(9000);
@@ -143,8 +143,10 @@ async function client({width=390,height=844,hash='',scheme='light',reduced=false
       return true;
     };
   });
+  await require('./account-fixture.cjs')(p,role,name);
   await p.goto(base+hash,{waitUntil:'domcontentloaded'});
   await p.waitForSelector(hash.startsWith('#room=')?'#lessonName':'#tlFeed');
+  if(role==='teacher')await p.waitForSelector('html.tl-can-host',{state:'attached'});
   await waitForPage(p,()=>!!document.getElementById('lessonName')||!document.getElementById('tlError')?.hidden);
   await p.evaluate(async()=>{await document.fonts.ready});
   assert(await p.isHidden('#tlError'),'Standalone failed to open');
@@ -200,7 +202,7 @@ async function named(p,ids){
 
 async function publish(name,title){
   const before=published;
-  const h=await client({width:390,height:844,reduced:true});
+  const h=await client({width:390,height:844,reduced:true,name});
   await h.tap('#tlChannels');
   await h.tap('#tlNewChannel');
   await h.fill('#lessonRoomName','  ');
@@ -228,7 +230,7 @@ async function publish(name,title){
 async function directory(){
   const first=await publish('المعلّم يونس','حلقة النور');
   const second=await publish('المعلّم زيد','حلقة الفجر');
-  const guest=await client({width:360,height:740});
+  const guest=await client({width:360,height:740,role:'student'});
   assert.equal(await guest.locator('#tlRail .tl-enter').count(),0);
   await guest.tap('#tlDiscover');
   await waitForPage(guest,()=>document.querySelectorAll('#tlRail .tl-slide .tl-enter').length===2,null,{timeout:18000});
@@ -369,9 +371,9 @@ async function pair(){
   await fullScreen(h);
   const invite=new URL(await h.inputValue('#lessonInvite'));
   assert(invite.origin+invite.pathname===base&&!invite.search,'Unexpected invite route');
-  assert(/^#room=[a-f0-9]{32}$/.test(invite.hash),'Invalid invite format');
+  assert(/^#room=d18f0[a-f0-9]{27}$/.test(invite.hash),'Invalid signed invite format');
   console.log('PASS standalone host, no capture, isolated invite URL');
-  const s=await client({width:360,height:740,scheme:'dark',hash:invite.hash});
+  const s=await client({width:360,height:740,scheme:'dark',hash:invite.hash,role:'student',name:'ليث'});
   await s.fill('#lessonName','ليث');
   await choosePortrait(s,'#ee4444');
   await s.check('#tlPortraitShare');
@@ -380,9 +382,16 @@ async function pair(){
   await s.check('#tlPortraitShare');
   await noCapture(s);
   await s.tap('#lessonJoin');
+  await h.waitForSelector('.join-yes');
+  assert(await s.isHidden('#lessonRaise'),'private rooms also require approval');
+  await h.tap('.join-yes');
   await s.waitForSelector('#lessonRaise');
   for(const p of [h,s]){
     await waitForPage(p,()=>document.querySelectorAll('.ls-peer .tl-portrait').length===2);
+    const badge=p.locator('.ls-peer .tl-certified');
+    await badge.waitFor({state:'visible'});
+    assert.equal(await badge.count(),1,'only the verified host receives a badge');
+    assert.equal(await badge.getAttribute('aria-label'),'معلّم موثّق');
     assert.deepEqual(await portraitColors(p,'.ls-peer .tl-portrait'),['blue','green']);
     assert.equal(await p.locator('#tlPortraitPick canvas').count(),0);
     assert(await p.evaluate(()=>Object.values(localStorage).every(value=>!value.includes('data:image'))));

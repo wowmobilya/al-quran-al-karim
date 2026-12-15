@@ -11,16 +11,19 @@ const {z}=require("zod");
 const read = file => readFileSync(join(__dirname,file),"utf8");
 const digest = s => createHash("sha256").update(s).digest("hex");
 const alg = {name:"ECDSA",hash:"SHA-256"};
-async function identity() {
+async function identity(approved) {
   const {privateKey,publicKey}=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);
   const pub = Buffer.from(await crypto.subtle.exportKey("raw",publicKey)).toString("hex");
   const id = "d18f0"+digest("tariq/owner/1/"+pub).slice(5,32);
+  const proof=async text=>({pub,sig:Buffer.from(await crypto.subtle.sign(alg,privateKey,Buffer.from(text))).toString("hex")});
   async function sign(action,value="",room=id,issued=Date.now(),role=["request","status"].includes(action)?"listener":"owner") {
-    const encoded = Buffer.from("tariq/"+role+"/1/tilawa.rooms.v1|"+JSON.stringify([action,room,issued,value]));
-    const sig=Buffer.from(await crypto.subtle.sign(alg,privateKey,encoded)).toString("hex");
-    return {action,value,id:room,issued,pub,sig};
+    const message={action,value,id:room,issued,...await proof("tariq/"+role+"/1/tilawa.rooms.v1|"+JSON.stringify([action,room,issued,value]))};
+    if (approved && ["publish","register","host","request"].includes(action)) {
+      message.teacher=await approved.proof("tariq/owner/1/tilawa.host.v1|"+JSON.stringify([action,room,issued,pub]));
+    }
+    return message;
   }
-  return {id,pub,sign};
+  return {id,pub,sign,proof};
 }
 
 test("signed room lifecycle, private notifications and role boundaries",async t=>{
@@ -31,11 +34,20 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
   await db.exec(read("schema.sql"));
   await db.exec(read("migration-auto-publish.sql"));
   await db.exec(read("migration-auto-publish.sql")); // safe to reapply
+  await db.exec(read("migration-accounts.sql"));
+  await db.exec(read("migration-accounts.sql"));
+  await db.exec(read("migration-access.sql"));
+  await db.exec(read("migration-access.sql"));
+  const accessQuery="select public.tilawa_access($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) as response";
   const query = "select public.tilawa_rooms($1,$2,$3,$4,$5,$6) as response";
   const publish = "select public.tilawa_room_publication($1,$2,$3,$4,$5,$6,$7,$8) as response";
   const photoQuery="select public.tilawa_channel_photo($1,$2) as response";
   const privateQuery="select public.tilawa_portrait($1,$2,$3,$4) as response";
   const cards="select * from public.tilawa_catalog_cards($1)";
+  const accountQuery="select public.tilawa_account($1,$2,$3,$4,$5) as response";
+  const authorizedQuery="select public.tilawa_authorized_room($1,$2,$3,$4,$5,$6,$7,$8,$9) as response";
+  const roleQuery="select public.tilawa_teacher($1) as response";
+  const reviewQuery="select tilawa.review_account($1,$2,$3) as response";
   for (const role of ["anon","authenticated"]) {
     await db.exec("set role "+role);
     await assert.rejects(db.query(query,["poll",null,null,null,null,[]]),/permission denied/);
@@ -43,7 +55,12 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
     await assert.rejects(db.query(photoQuery,[null,null]),/permission denied/);
     await assert.rejects(db.query(privateQuery,["portrait-get",null,null,""]),/permission denied/);
     await assert.rejects(db.query(cards,[""]),/permission denied/);
-    for (const table of ["rooms","room_requests","channel_photos","portrait_vault"]) {
+    await assert.rejects(db.query(accountQuery,Array(5).fill(null)),/permission denied/);
+    await assert.rejects(db.query(accessQuery,Array(11).fill(null)),/permission denied/);
+    await assert.rejects(db.query(authorizedQuery,Array(9).fill(null)),/permission denied/);
+    await assert.rejects(db.query(roleQuery,[null]),/permission denied/);
+    await assert.rejects(db.query(reviewQuery,Array(3).fill(null)),/permission denied/);
+    for (const table of ["rooms","room_requests","channel_photos","portrait_vault","accounts","host_sessions","room_access","account_access"]) {
       await assert.rejects(db.exec("select * from tilawa."+table),/permission denied/);
     }
     await db.exec("reset role");
@@ -60,12 +77,20 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
         const result=await db.query(privateQuery,[vault.op,vault.vault_id,vault.signed_at,vault.pixels]);
         return Response.json(result.rows[0].response);
       }
-      const {op,room_id,actor,payload,signed_at,hashes,label,capability_hash,photo_base64,photo_revision,requested_revision,after_id}=JSON.parse(options.body);
+      const {op,room_id,actor,payload,signed_at,hashes,label,capability_hash,photo_base64,photo_revision,requested_revision,after_id,account_id,requested_role,device_label}=JSON.parse(options.body);
+      if(url==="test/rest/v1/rpc/tilawa_teacher")
+        return Response.json((await db.query(roleQuery,[room_id])).rows[0].response);
       if(url==="test/rest/v1/rpc/tilawa_channel_photo")return Response.json((await db.query(photoQuery,[room_id,requested_revision])).rows[0].response);
       if(url==="test/rest/v1/rpc/tilawa_catalog_cards")return Response.json((await db.query(cards,[after_id])).rows);
-      const publishing=["publish","profile","photo","delete"].includes(op);
-      assert.equal(url,"test/rest/v1/rpc/"+(publishing?"tilawa_room_publication":"tilawa_rooms"));
-      const result=publishing
+      if(url==="test/rest/v1/rpc/tilawa_catalog_set"){
+        const {channel_id,issued}=JSON.parse(options.body);
+        return Response.json((await db.query("select public.tilawa_catalog_set($1,$2,$3) as response",[channel_id,label,issued])).rows[0].response);
+      }
+      const authorized=["publish","register","host","account-get","account-set","join","request"].includes(op),publishing=["profile","photo","delete"].includes(op);
+      assert.equal(url,"test/rest/v1/rpc/"+(authorized?"tilawa_access":publishing?"tilawa_room_publication":"tilawa_rooms"));
+      const result=authorized
+        ? await db.query(accessQuery,[op,account_id,signed_at,room_id,actor,label,requested_role,device_label,capability_hash,photo_base64,photo_revision])
+        : publishing
         ? await db.query(publish,[op,room_id,actor,signed_at,label,capability_hash,photo_base64,photo_revision])
         : await db.query(query,[op,room_id,actor,payload,signed_at,hashes]);
       if (loseResponse) {loseResponse=false;return new Response(null,{status:503});}
@@ -85,8 +110,89 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
     assert.equal(res.status,status,JSON.stringify(data));
     return data;
   };
-  const owner=await identity(), student=await identity(), other=await identity();
+  const approved=await identity(),guest=await identity();
+  const owner=await identity(approved), student=await identity(guest), other=await identity();
   const {id}=owner, nick="أحمد";
+  const operator=async sql=>{
+    await db.exec("reset role");
+    try {return await sql()} finally {await db.exec("set role service_role")}
+  };
+  const review=async (actor,revision,action)=>operator(async()=>
+    (await db.query(reviewQuery,[actor.id,revision,action])).rows[0].response);
+  const set=(actor,role,name=nick,issued=Date.now())=>actor.sign("account-set",JSON.stringify([name,role]),actor.id,issued);
+  const badge=async id=>{
+    const res=await handler(new Request("https://example.invalid?teacher="+id));
+    assert.equal(res.status,200);assert.equal(res.headers.get("cache-control"),"no-store");
+    return res.json();
+  };
+  await t.test("operator-only reviews, signed account edits and expiring non-public host leases",async()=>{
+    await assert.rejects(db.query(reviewQuery,[approved.id,1,"approve"]),/permission denied/);
+    await assert.rejects(db.exec("select * from tilawa.accounts"),/permission denied/);
+    const account=await identity(), meeting=await identity(account), same=await identity(account);
+    assert.deepEqual(await call(account.sign("account-get")),{status:"ok",state:"none",role:"student",name:""});
+    const stamp=Date.now();
+    const initial=await set(account,"student",nick,stamp);
+    assert.deepEqual(await call(initial),{status:"ok",state:"student",role:"student",name:nick});
+    await call(set(account,"approved"),400);
+    await call(set(account,"teacher","@name"),400);
+    await call(set(account,"teacher","ط".repeat(25)),400);
+    await call(student.sign("account-get","",account.id),403);
+    await call({...initial,value:JSON.stringify([nick,"teacher"])},403);
+    await call(meeting.sign("host"),403);
+    await call(meeting.sign("register",digest(raw)),403);
+    assert.deepEqual(await review(account,1,"approve"),{status:"stale"});
+    const application=await set(account,"sheikh",nick,stamp+1);
+    assert.equal((await call(application)).state,"pending");
+    await call(initial,409);
+    await call(meeting.sign("publish",JSON.stringify(["حلقة",digest(raw)])),403);
+    await call(meeting.sign("host"),403);
+    assert.deepEqual(await badge(meeting.id),{role:null});
+    assert.deepEqual(await review(account,1,"approve"),{status:"stale"});
+    assert.deepEqual(await review(account,2,"approve"),{status:"ok",state:"approved",revision:3});
+    assert.deepEqual(await call(application),{status:"ok",state:"approved",name:nick,role:"sheikh"});
+    const host=await meeting.sign("host"),unbound={...host};
+    delete unbound.teacher;
+    await call(unbound,403);
+    await call({...await same.sign("host","",same.id,host.issued),teacher:host.teacher},403);
+    await call({...await meeting.sign("host","",meeting.id,host.issued+1),teacher:host.teacher},403);
+    await call({...await meeting.sign("register",digest(raw),meeting.id,host.issued),teacher:host.teacher},403);
+    assert.deepEqual(await call(host),{status:"ok",role:"sheikh"});
+    assert.deepEqual(await badge(meeting.id),{role:"sheikh"});
+    assert.equal((await db.query(cards,[""])).rows.length,0);
+    await call(meeting.sign("profile"),404);
+    assert.equal((await call(set(account,"teacher",nick,stamp+2))).state,"pending");
+    assert.deepEqual(await badge(meeting.id),{role:null});
+    assert.equal((await review(account,4,"approve")).state,"approved");
+    assert.deepEqual(await badge(meeting.id),{role:null});
+    await call(meeting.sign("host","",meeting.id,host.issued+2));
+    assert.deepEqual(await badge(meeting.id),{role:"teacher"});
+    await operator(()=>db.exec("update tilawa.host_sessions set expires=now()-interval '1 second'"));
+    assert.deepEqual(await badge(meeting.id),{role:null});
+    assert.equal((await call(set(account,"teacher","علي",stamp+3))).state,"pending");
+    assert.deepEqual(await review(account,6,"approve"),{status:"ok",state:"approved",revision:7});
+    await call(meeting.sign("host"));
+    assert.equal((await review(account,7,"revoke")).state,"denied");
+    assert.deepEqual(await badge(meeting.id),{role:null});
+    await call(meeting.sign("host"),403);
+    assert.equal((await call(set(account,"teacher","علي"))).state,"denied");
+  });
+  await t.test("legacy signed directory cannot publish, direct legacy RPCs cannot bypass activation",async()=>{
+    const legacy=async title=>{
+      const issued=Date.now();
+      const signed=await owner.proof("tariq/owner/1/tilawa.catalog.v1|"+JSON.stringify([id,title,issued]));
+      const body=JSON.stringify({id,title,issued,...signed});
+      return directory(new Request("https://example.invalid",{method:"POST",body,
+        headers:{"content-length":String(Buffer.byteLength(body)),"content-type":"application/json"}}));
+    };
+    assert.equal((await legacy("حلقة")).status,403);
+    assert.equal((await legacy(null)).status,200);
+    await assert.rejects(db.query("select public.tilawa_catalog_set($1,'test',$2)",[id,Date.now()]),/Teacher authorization/);
+    await assert.rejects(db.query(query,["register",id,owner.pub,digest(raw),Date.now(),[]]),/Teacher authorization/);
+    await assert.rejects(db.query(publish,["publish",id,owner.pub,Date.now(),"room",digest(raw),null,null]),/Teacher authorization/);
+  });
+  assert.equal((await call(set(approved,"teacher"))).state,"pending");
+  assert.equal((await review(approved,1,"approve")).state,"approved");
+  assert.equal((await call(set(guest,"student"))).state,"student");
   const poll=(token=raw)=>call({action:"poll",tokens:[token]},200,"");
   const req=await student.sign("request",nick,id);
   const reg=await owner.sign("register",digest(raw));
@@ -128,12 +234,12 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
   await call(reg,409);
   await call(req,404);
   assert.equal((await db.query("select count(*)::int as n from tilawa.room_requests")).rows[0].n,0);
-  await db.query("insert into tilawa.channels(id,title,stamp) values ($1,'legacy',1)",[other.id]);
+  await operator(()=>db.query("insert into tilawa.channels(id,title,stamp) values ($1,'legacy',1)",[other.id]));
   assert.equal((await call(student.sign("request",nick,other.id))).state,"pending");
   assert.equal((await call(other.sign("inbox"))).items.length,1);
   assert.deepEqual(await call(other.sign("profile")),{status:"ok",title:"legacy",photo:null});
 
-  const teacher=await identity(), room=teacher.id, title="حلقة الإتقان";
+  const teacher=await identity(approved), room=teacher.id, title="حلقة الإتقان";
   const base=Date.now()-20000;
   const pack=(name=title,hash=digest(raw))=>JSON.stringify([name,hash]);
   const create=await teacher.sign("publish",pack(),room,base);
@@ -148,7 +254,9 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
     await call(teacher.sign("publish",pack(),room,base,"listener"),403);
     await call({...create,value:pack("تغيير")},403);
     await call({...create,value:pack(title,digest("tampered"))},403);
-    await call({...create,action:"profile",value:""},403);
+    const altered={...create,action:"profile",value:""};
+    delete altered.teacher;
+    await call(altered,403);
     await call(teacher.sign("publish",pack(),room,base-130000),409);
     for (const name of [""," padded","12",null,{}, "أ".repeat(37),"أ\u202E","أ\nب","أ#room=","أ@","https://x","www.x","a".repeat(32)]) {
       await call(teacher.sign("publish",pack(name)),400);
@@ -196,7 +304,7 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
     await call(teacher.sign("profile"),404);
     assert.deepEqual(await persisted(),[{token_digest:null,title:null}]);
   });
-  const photoOwner=await identity(), channel=photoOwner.id;
+  const photoOwner=await identity(approved), channel=photoOwner.id;
   const jpg=(value,width=48)=>jpeg.encode({width,height:48,data:Buffer.alloc(width*48*4,value),comments:["EXIF GPS"]},80).data;
   const encoded=buf=>"data:image/jpeg;base64,"+buf.toString("base64");
   const photo1=encoded(jpg(50)), photo2=encoded(jpg(170));
@@ -325,9 +433,10 @@ test("signed room lifecycle, private notifications and role boundaries",async t=
     await call(otherVault.sign("portrait-set",""));
     assert.deepEqual(await call(otherVault.sign("portrait-get")),blank);
   });
+  await require("./test-access.cjs")({t,db,call,identity,set,operator,badge,review,handler,cards,digest,raw});
   await t.test("catalog capacity rejection cannot leave a half-created room",async()=>{
-    await db.exec("insert into tilawa.channels(id,title,stamp) select 'd18f0'||lpad(to_hex(i),27,'0'),'full',1 from generate_series(1,100) i");
-    const extra=await identity();
+    await operator(()=>db.exec("insert into tilawa.channels(id,title,stamp) select 'd18f0'||lpad(to_hex(i),27,'0'),'full',1 from generate_series(1,100) i"));
+    const extra=await identity(approved);
     await call(extra.sign("publish",JSON.stringify([title,digest(raw),photo1])),429);
     await call(extra.sign("profile"),404);
     const rows=await db.query("select 1 from tilawa.rooms where id=$1",[extra.id]);

@@ -62,6 +62,10 @@ def manifest(text):
 
 
 def room_alerts(text):
+    text = once(text, '        settings.setJavaScriptEnabled(true);', '''        settings.setJavaScriptEnabled(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);''')
     bridge = (LIVE / 'native' / 'RoomAlertsBridge.inc').read_text(encoding='utf-8')
     text = once(text, '    private long lastBack;', '    private long lastBack;\n' + bridge)
     text = once(text, '        super.onNewIntent(intent);', '''        super.onNewIntent(intent);

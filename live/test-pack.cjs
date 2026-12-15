@@ -51,6 +51,7 @@ async function check(base){
     });
     const waitNote=text=>p.waitForFunction(t=>document.getElementById('tlPackNote').textContent.includes(t),text);
     const tap=()=>p.tap('#tlPack');
+    await require('./account-fixture.cjs')(p);
     await p.goto(base+'quran.html');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
     await p.tap('#tlRead');await p.tap('#tlCheckStart');await p.waitForSelector('#tlPackDialog[open]');
     assert.deepEqual(seen,[]);

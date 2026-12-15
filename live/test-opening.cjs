@@ -27,11 +27,12 @@ async function check(engine){
           if(n.classList?.contains('tl-book-scene'))window.arrivals++;
       }).observe(document,{childList:true,subtree:true});
     });
+    await require('./account-fixture.cjs')(p);
     await p.goto(site+'quran.html');
     await p.waitForFunction(()=>window.arrivals===1);
     await p.tap('#tlChannels');
     assert.equal(await p.locator('.tl-book-scene').count(),0);
-    assert(await p.isVisible('#tlNewChannel'));
+    await p.waitForSelector('#tlNewChannel');
     await p.tap('#tlAll');
     assert.equal(await p.evaluate(()=>window.arrivals),1);
     await p.goto(android+'quran.html');

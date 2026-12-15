@@ -187,6 +187,7 @@ function notifyReturning(rooms){
 }
 for(const [id,mode] of [['tlEvery','every'],['tlFollowing','following'],['tlOnAir','onAir'],['tlMine','mine']]){
   $(id).onclick=()=>{
+    if(mode==='mine'&&!tilawaAccess.canHost())return;
     channelFilter=mode;
     for(const b of document.querySelectorAll('.tl-filters button'))b.setAttribute('aria-pressed',String(b.id===id));
     render(true);
