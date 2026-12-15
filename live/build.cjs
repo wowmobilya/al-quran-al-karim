@@ -145,7 +145,7 @@ emojis.cheer='data:image/webp;base64,'+picture('thumbs-up.webp');
 assert.equal(layout.length,604);
 const js=[
   '(async function tilawa(){"use strict";',
-  read('src/live-meter.js'),read('src/meter-session.js'),read('src/room-route.js'),
+  read('src/live-meter.js'),read('src/meter-session.js'),read('src/room-route.js'),read('src/room-progress.js'),
   'const madinah='+JSON.stringify(layout)+';',
   'const modelHashes='+JSON.stringify(modelHashes)+';',
   'const modelSizes='+JSON.stringify(modelSizes)+';',

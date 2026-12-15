@@ -49,7 +49,7 @@ test('never expand mDNS, VPN rejection, IPv6, public addresses, TCP, relay or un
 });
 
 const source=read('room-rebind.js');
-function pairing({delay=false,corrupt=false,locked=false,swap=false}={}){
+function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous=false,missed=false}={}){
   const sides=[],trace=[];
   const fingerprint=byte=>({sdp:'a=fingerprint:sha-256 '+Array(32).fill(byte).join(':')+'\r\n'});
   const host=fingerprint('AA'),guest=fingerprint('BB');
@@ -71,7 +71,8 @@ function pairing({delay=false,corrupt=false,locked=false,swap=false}={}){
         if(delay&&!e&&new TextDecoder().decode(args[2]).includes('confirm'))await barrier;
         return subtle.sign(...args);
       }}},u:()=>randomBytes(16).toString('hex'),d:b=>Buffer.from(b).toString('hex'),TextEncoder,
-      watchDataLink(){},clearWatch(){},ee(){conn.send('state')},syncTeacherView(){conn.send('sync')},
+      confirmAudio(peer){assert.equal(peer,id);entry.checked=true},watchDataLink(){},clearWatch(item){item.routeAttempt?.cancel();item.routeIncoming?.cancel()},
+      ee(){entry.conn.send('state')},syncTeacherView(){entry.conn.send('sync')},
       performance,queueMicrotask,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout};
     vm.runInNewContext(source,env);
     sides.push({conn,entry,prior,env});
@@ -80,8 +81,21 @@ function pairing({delay=false,corrupt=false,locked=false,swap=false}={}){
   for(const [self,other] of [[a,b],[b,a]])self.conn.send=message=>queueMicrotask(()=>{
     if(self.conn.open&&other.conn.open)other.conn.emit('data',message);
   });
-  b.env.attachPath(b.entry,b.conn,false);a.env.attachPath(a.entry,a.conn,true);
-  a.conn.emit('open');
+  if(simultaneous){
+    for(const self of sides){
+      self.reverse=Object.assign(new EventEmitter(),{peer:self.conn.peer,open:true,connectionId:'reverse',
+        peerConnection:self.conn.peerConnection,close(){this.open=false;this.emit('close')}});
+    }
+    for(const [self,other] of [[a,b],[b,a]])self.reverse.send=message=>queueMicrotask(()=>{
+      if(self.reverse.open&&other.reverse.open)other.reverse.emit('data',message);
+    });
+    b.env.attachPath(b.entry,b.reverse,true);a.env.attachPath(a.entry,a.reverse,false);
+  }
+  if(!missed)b.env.attachPath(b.entry,b.conn,false);
+  else a.conn.open=b.conn.open=false;
+  a.env.attachPath(a.entry,a.conn,true);
+  if(!missed)a.conn.emit('open');
+  if(simultaneous)b.reverse.emit('open');
   return {a,b,trace,release};
 }
 async function until(check){
@@ -93,7 +107,7 @@ test('delay final verification: never forward application state until both peers
   await new Promise(r=>setTimeout(r,35));
   assert.deepEqual(trace,[]);assert.equal(a.entry.conn,a.prior);
   release();await until(()=>trace.length===2);
-  assert.equal(a.entry.conn,a.conn);assert.equal(b.entry.conn,b.conn);
+  assert(a.entry.checked&&b.entry.checked);assert.equal(a.entry.conn,a.conn);assert.equal(b.entry.conn,b.conn);
   assert.deepEqual(trace.sort(),['state','sync']);
 });
 test('a different member secret, wrong DTLS binding, a lock or a removed member cannot claim a path',async()=>{
@@ -103,5 +117,127 @@ test('a different member secret, wrong DTLS binding, a lock or a removed member 
     release();await until(()=>!a.conn.open||!b.conn.open);
     assert.deepEqual(trace,[]);assert.equal(a.entry.conn,a.prior);assert.equal(b.entry.conn,b.prior);
     a.entry.routeAttempt?.cancel();b.entry.routeAttempt?.cancel();
+  }
+});
+
+// Deterministic windows. No audio devices, real timers or network traffic.
+function monitor(){
+  let now=0,seq=0;
+  const jobs=new Map(),state={count:10,failures:0,reads:0,valid:true,pending:false};
+  const env={performance:{now:()=>now},setTimeout(fn,ms){
+    jobs.set(++seq,{at:now+ms,fn});return seq;
+  },clearTimeout(id){jobs.delete(id)}};
+  vm.runInNewContext(read('room-progress.js'),env);
+  const check=env.roomProgress({
+    read:()=>{state.reads++;return state.count},valid:()=>state.valid,pending:()=>state.pending,
+    failed(){state.failures++}
+  });
+  async function advance(ms){
+    const end=now+ms;
+    await new Promise(r=>setImmediate(r));
+    while(jobs.size){
+      assert.equal(jobs.size,1);
+      const [id,job]=jobs.entries().next().value;
+      if(job.at>end)break;
+      now=job.at;jobs.delete(id);await job.fn();
+    }
+    now=end;
+  }
+  return {state,check,jobs,advance};
+}
+test('coalesces repeated hints and keeps a flowing track on its original transport',async()=>{
+  const {state,check,jobs,advance}=monitor();
+  for(let i=0;i<28;i++){
+    state.count+=8;check.begin();await advance(125);
+  }
+  for(let i=0;i<26;i++){state.count+=10;await advance(250)}
+  assert.equal(state.failures,0);assert.equal(jobs.size,0);assert(state.reads<=21);
+});
+test('one late packet cannot hide a subsequent outage, even during a control repair',async()=>{
+  const {state,check,jobs,advance}=monitor();
+  state.pending=true;check.begin();await advance(220);state.count++;await advance(1250);
+  assert.equal(state.failures,0);
+  state.pending=false;check.begin();await advance(300);
+  assert.equal(state.failures,1);assert.equal(jobs.size,0);
+});
+test('short jitter, unsupported statistics, cancellation and leave do not replace a track',async()=>{
+  const {state,check,jobs,advance}=monitor();
+  check.begin();await advance(510);state.count++;await advance(260);
+  state.count=null;await advance(5000);
+  state.count=41;check.begin();check.cancel();await advance(5000);
+  check.begin();await advance(290);state.valid=false;await advance(5000);
+  assert.equal(state.failures,0);assert.equal(jobs.size,0);
+});
+test('background buffer is limited to an opted-in hidden receiver and restored on exit',()=>{
+  const visible=new EventEmitter(),document={hidden:false,
+    addEventListener:visible.on.bind(visible),removeEventListener:visible.off.bind(visible)};
+  let consent=false;
+  const tune=vm.runInNewContext(read('room-progress.js')+';roomPlayout',
+    {document,tilawaAudio:{active:()=>consent}});
+  const receiver={jitterBufferTarget:null};
+  const clear=tune(receiver);
+  document.hidden=true;visible.emit('visibilitychange');assert.equal(receiver.jitterBufferTarget,null);
+  consent=true;visible.emit('visibilitychange');assert.equal(receiver.jitterBufferTarget,120);
+  document.hidden=false;visible.emit('visibilitychange');assert.equal(receiver.jitterBufferTarget,null);
+  document.hidden=true;visible.emit('visibilitychange');clear();assert.equal(receiver.jitterBufferTarget,null);
+  assert.equal(visible.listenerCount('visibilitychange'),0);
+  const prior={jitterBufferTarget:170};
+  tune(prior)();assert.equal(prior.jitterBufferTarget,170);tune({})();
+});
+
+test('both routes change together: one verified winner even when the first host offer is lost',async()=>{
+  for(const missed of [true,false]){
+    const {a,b,trace}=pairing({simultaneous:true,missed});
+    await until(()=>trace.length>=2);
+    assert.deepEqual(trace.sort(),['state','sync']);
+    assert.equal(a.entry.conn.connectionId,b.entry.conn.connectionId);
+    if(missed)assert.equal(a.entry.conn.connectionId,'reverse');
+    for(const side of [a,b]){
+      assert(!side.entry.routeIncoming&&!side.entry.routeAttempt&&!side.entry.routeWinner);
+      assert.equal(side.entry.conn.open,true);
+      assert.equal(side.entry.conn===side.reverse?side.conn.open:side.reverse.open,false);
+    }
+  }
+});
+test('no more than three transport attempts and no retry after leave, block or path recovery',()=>{
+  for(const event of ['none','left','blocked','recovered','inactive']){
+    let attempts=0;
+    const pending=[],entry={ready:true,routeV2:true,probe:'unanswered',conn:{peer:'student'}};
+    const env={T:true,S:false,Te:false,P:false,$:false,androidRoute:null,
+      v:new Map([['student',entry]]),g:new Set(['student']),b:new Set(),tilawaAudio:{active:()=>true},
+      w:{open:true,connect(){attempts++;return null}},setTimeout:fn=>pending.push(fn)};
+    vm.runInNewContext(source,env);
+    env.renewPaths();env.renewPaths();assert.equal(attempts,1);
+    if(event==='left')env.S=true;
+    if(event==='blocked')env.b.add('student');
+    if(event==='recovered')entry.probe=null;
+    if(event==='inactive')env.tilawaAudio.active=()=>false;
+    while(pending.length&&attempts<6)pending.shift()();
+    assert.equal(attempts,event==='none'?3:1);
+  }
+});
+
+test('a previously recovered student can keep reading, but stale reports never replenish retries',async()=>{
+  for(const scenario of ['flow','stale','wrong-epoch','too-early','left','other-peer']){
+    const call=Object.assign(new EventEmitter(),{peer:'student'});
+    const track=Object.assign(new EventTarget(),{enabled:true,readyState:'live',muted:false});
+    let reads=0;
+    call.peerConnection=Object.assign(new EventTarget(),{connectionState:'connected',
+      getReceivers:()=>[{track}],getStats:async()=>{
+        reads++;
+        return [{type:'inbound-rtp',kind:'audio',packetsReceived:scenario==='too-early'?3:71}];
+      }});
+    const env={e:true,q:scenario==='stale'?null:call,usageMeter:null,N:'turn',L:'turn',
+      A:scenario==='wrong-epoch'?2:1,S:false,Te:false,limitLink(){},clearTimeout,setTimeout,performance};
+    vm.runInNewContext(read('room-progress.js')+'\n'+read('media-recovery.js')+
+      '\nrepairBudget={offer:"turn",epoch:1,attempts:4};this.remaining=()=>repairBudget;',env);
+    env.watchLink(call,()=>assert.fail('unexpected recovery'),true);
+    call.emit('stream',{getAudioTracks:()=>[track]});
+    env.confirmAudio(scenario==='other-peer'?'other':'student');
+    if(scenario==='left')call.emit('close');
+    await new Promise(resolve=>setImmediate(resolve));
+    call.emit('close');env.confirmAudio('student');
+    assert.equal(reads,scenario==='other-peer'?0:1);
+    assert.equal(!env.remaining(),scenario==='flow');
   }
 });

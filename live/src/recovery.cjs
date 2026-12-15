@@ -16,15 +16,17 @@ module.exports=function recovery(source,media,rebind){
     if(conn.metadata?.tilawaRoute===2){attachPath(v.get(conn.peer),conn,false);return}
     if(e)we(conn);else conn.close()
   })`);
-  edit('    clearTimeout(entry.probeTimer);\n    entry.conn.peerConnection?',`    entry.routeAttempt?.cancel();
+  edit('    clearTimeout(entry.probeTimer);\n    entry.conn.peerConnection?',`    entry.routeAttempt?.cancel();entry.routeIncoming?.cancel();
+    clearTimeout(entry.routeRetry);entry.routeRetry=null;
     clearTimeout(entry.probeTimer);
     entry.conn.peerConnection?`);
   edit('  function lostLink(entry){\n    const id=entry.conn.peer;',`  function lostLink(entry){
     const id=entry.conn.peer;
-    if(entry.routeAttempt&&eligiblePath(entry)){
+    const flight=entry.routeAttempt||entry.routeIncoming;
+    if(flight&&eligiblePath(entry)){
       // Only defer transport failures until this in-flight proof times out.
       // An explicit kick, block, leave or stop still removes the entry now.
-      entry.routeAttempt.lost=true;
+      flight.lost=true;
       return;
     }`);
   edit('watchDataLink(i);n.on("close",(()=>lostLink(i)));n.on("error",(()=>lostLink(i)));',
@@ -35,10 +37,40 @@ module.exports=function recovery(source,media,rebind){
   edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.netV1=t.netV1===true;i.phase="proof"');
   edit('netV1:true,...credentials', 'netV1:true,routeV2:true,...credentials');
   edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;');
+  // Only the receiver can tell whether new audio reaches it. A route hint
+  // rides an existing authenticated ping and carries no network details.
+  edit('clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;',`clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;
+      clearTimeout(entry.routeRetry);entry.routeRetry=null;`);
+  edit('Y(entry,{t:"pathPing",id});','Y(entry,{t:"pathPing",id,audioCheck:entry.routeV2===true});');
+  edit('        Y(entry,{t:"pathPong",id:msg.id});',`        Y(entry,{t:"pathPong",id:msg.id});
+        if(msg.audioCheck===true&&entry.routeV2&&g.has(entry.conn.peer)&&!b.has(entry.conn.peer)){
+          if(now-(entry.lastAudioCheck??-Infinity)>=1250){
+            entry.lastAudioCheck=now;confirmAudio(entry.conn.peer);
+          }
+        }`);
+  // A sleeping peer may be waiting for Android to validate a new default
+  // route. Only a ping timeout on an open, admitted link gets this grace.
+  // Kicks, actual closes, revocations and explicit exits remain immediate.
+  edit('      if(again)lostLink(entry);',`      if(again&&e&&eligiblePath(entry)&&entry.conn.open){
+        entry.probeTimer=setTimeout(()=>{
+          entry.probeTimer=null;
+          if(!S&&!Te&&entry.probe===id&&v.get(entry.conn.peer)===entry)lostLink(entry);
+        },22000);
+      }else if(again)lostLink(entry);`);
+  edit('if(n.t==="ready"&&R&&!q&&n.offer===N&&n.epoch===A&&C===x)me();',`if(n.t==="ready"&&R&&N&&n.offer===N&&n.epoch===A&&C===x){
+    // A receiver-only media stall can leave the sender perfectly healthy.
+    // Replace only the exact upstream call the teacher stopped receiving.
+    if(q&&L===N&&typeof n.replaceCall==="string"&&n.replaceCall===q.connectionId){
+      const previous=q;q=null;clearTimeout(G);clearTimeout(I);
+      try{previous.close()}catch{}
+    }
+    if(!q&&!Te&&!$)me();
+  }`);
   edit('call.answer();watchLink(call,done)','call.answer();watchLink(call,done,true)');
   edit('q=t;clearTimeout(G);I=setTimeout((()=>ce(t))','q=t;clearTimeout(G);clearTimeout(I);I=setTimeout((()=>ce(t))');
-  edit('t.answer();usageMeter?.wake()', 't.answer();watchLink(t,()=>ce(t),true)');
-  edit('function ce(t){if(S||t!==q)return;', 'function ce(t){if(S||!t||t!==q||repairReader(t))return;');
+  edit('t.answer();usageMeter?.wake()', 't.answer();watchLink(t,starved=>ce(t,starved),true)');
+  edit('function ce(t){if(S||t!==q)return;', 'function ce(t,starved=false){if(S||!t||t!==q||repairReader(t,starved))return;');
+  edit('J=r;G=setTimeout(de,500)','J=r;G=setTimeout(de,starved?30:500)');
   edit('q=e;e.on("close",(()=>ce(e)));e.on("error",(()=>ce(e)))',
        'q=e;e.on("close",(()=>ce(e)));e.on("error",(()=>ce(e)));watchLink(e,()=>ce(e))');
   edit('J=0;ue(n);if(e){L=N;ee()}',`J=0;ue(n);if(e){
@@ -102,6 +134,7 @@ module.exports=function recovery(source,media,rebind){
     clearTimeout(routeTimer);routePending=false;
     for(const entry of v.values()){
       clearTimeout(entry.probeTimer);entry.probeTimer=entry.probe=null;
+      clearTimeout(entry.routeRetry);entry.routeRetry=null;
       entry.sentProbe=-Infinity;
     }
     for(const check of mediaChecks)check();

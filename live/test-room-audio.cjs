@@ -109,7 +109,7 @@ test('lost service never starts a microphone from the background or erases user 
   emit('tilawa-audio-status','lost');assert(!audio.active());assert(option.checked);
   assert.deepEqual(calls.map(c=>c[1]),['listen','off']);
 });
-const media=fs.readFileSync(path.join(__dirname,'src/media-recovery.js'),'utf8');
+const media=['room-progress.js','media-recovery.js'].map(file=>fs.readFileSync(path.join(__dirname,'src',file),'utf8')).join('\n');
 test('media-only outages are debounced, rechecked when online, and repaired at most once',()=>{
   const pc=Object.assign(new EventTarget(),{connectionState:'connected',iceConnectionState:'connected'});
   const call=new (require('node:events').EventEmitter)();
@@ -156,17 +156,23 @@ test('route checks distinguish a silent transport from a working stream and disc
       }});
     const call=new (require('node:events').EventEmitter)();
     call.peerConnection=pc;
-    const env={S:false,Te:false,usageMeter:null,e:true,limitLink(){}};
+    let now=0;
+    const env={S:false,Te:false,usageMeter:null,e:true,limitLink(){},q:null,$:false,v:new Map(),performance:{now:()=>now}};
     const {tick,timers}=clock(env);
     vm.runInNewContext(media,env);env.watchLink(call,()=>repairs++,true);
     const track=Object.assign(new EventTarget(),{muted:false,enabled:true,readyState:'live'});
     call.emit('stream',{getAudioTracks:()=>[track]});
     vm.runInNewContext('for(const check of mediaChecks)check(true)',env);
     await new Promise(resolve=>setImmediate(resolve));
-    if(action==='healthy')packets+=120;
     if(action==='replaced')call.emit('close');
-    if(action==='stalled'||action==='healthy')tick(3200);
-    await new Promise(resolve=>setImmediate(resolve));
+    else assert.equal(timers.size,1);
+    while(timers.size&&now<5500){
+      const {delay}=timers.values().next().value;
+      now+=delay;
+      if(action==='healthy')packets+=12;
+      tick(delay);
+      await new Promise(resolve=>setImmediate(resolve));
+    }
     assert.equal(timers.size,0);
     assert.equal(repairs,action==='stalled'?1:0);
   }

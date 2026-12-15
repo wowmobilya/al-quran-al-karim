@@ -1,51 +1,47 @@
 // Scoped to one room. A handover may affect a media connection without
 // affecting its separate control connection. Never replace a healthy call.
 const mediaChecks=new Set();
+function confirmAudio(peer){
+  for(const check of mediaChecks)if(check.peer===peer)check(true);
+}
 function watchLink(call,done,receiving=false){
   usageMeter?.wake();
   const pc=call.peerConnection;
   if(!pc?.addEventListener)return;
-  let timer=null,track=null,stopped=false,sampleTimer=null,route=0;
-  function cancelSample(){
-    ++route;clearTimeout(sampleTimer);sampleTimer=null;
-  }
-  // Read only the local inbound audio counter twice after a route change.
-  // No audio, addresses or network statistics leave this device.
-  async function received(){
-    try{
+  let timer=null,track=null,stopped=false,releasePlayout;
+  const progress=roomProgress({
+    valid:()=>!S&&!Te&&!stopped&&track?.readyState==='live'&&track.enabled,
+    pending:()=>{
+      const entry=v.get(call.peer);
+      return !!entry?.routeAttempt||!!entry?.routeIncoming||!!entry?.probe||$;
+    },
+    read:async()=>{
       const stats=await pc.getStats();
       for(const report of stats.values()){
         if(report.type==='inbound-rtp'&&(report.kind||report.mediaType)==='audio'&&
-            Number.isFinite(report.packetsReceived))return report.packetsReceived;
+            Number.isFinite(report.packetsReceived)){
+          // A successful student stream must not use up the next outage's
+          // retry budget. Only count packets from the current accepted call.
+          if(!stopped&&e&&q===call&&N&&N===L&&report.packetsReceived>=60&&
+              repairBudget?.offer===N&&repairBudget.epoch===A)repairBudget=null;
+          return report.packetsReceived;
+        }
       }
-    }catch{/* A closed connection is handled by its own events. */}
-    return null;
-  }
-  async function sample(){
-    cancelSample();
-    const ticket=route;
-    const valid=()=>!S&&!Te&&!stopped&&ticket===route&&track?.readyState==='live'&&track.enabled;
-    if(!valid())return;
-    const first=await received();
-    if(!valid()||first===null)return;
-    sampleTimer=setTimeout(async()=>{
-      sampleTimer=null;
-      if(!valid())return;
-      const last=await received();
-      if(valid()&&last===first)fault();
-    },3200);
-  }
+      return null;
+    },
+    failed:()=>fault(true)
+  });
   function clean(){
     if(stopped)return;
-    stopped=true;cancelSample();clearTimeout(timer);mediaChecks.delete(check);
+    stopped=true;progress.cancel();releasePlayout?.();clearTimeout(timer);mediaChecks.delete(check);
     pc.removeEventListener('connectionstatechange',check);
     pc.removeEventListener('iceconnectionstatechange',check);
     track?.removeEventListener('mute',check);
     track?.removeEventListener('unmute',check);
   }
-  function fault(){
+  function fault(starved=false){
     if(stopped)return;
-    clean();if(!S)done();
+    clean();if(!S)done(starved);
   }
   function stalled(){
     return pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected'||
@@ -56,8 +52,8 @@ function watchLink(call,done,receiving=false){
     if(pc.connectionState==='failed'||pc.iceConnectionState==='failed'||pc.connectionState==='closed'){
       fault();return;
     }
-    if(Te)cancelSample();
-    else if(handover===true&&receiving)sample();
+    if(Te)progress.cancel();
+    else if(handover===true&&receiving)progress.begin();
     if(!stalled()||Te){
       clearTimeout(timer);timer=null;
       if(pc.connectionState==='connected'){
@@ -71,6 +67,7 @@ function watchLink(call,done,receiving=false){
       if(!S&&!Te&&stalled())fault();
     },track?.muted&&pc.connectionState==='connected'?5000:2400);
   }
+  check.peer=call.peer;
   mediaChecks.add(check);
   pc.addEventListener('connectionstatechange',check);
   pc.addEventListener('iceconnectionstatechange',check);
@@ -78,6 +75,7 @@ function watchLink(call,done,receiving=false){
   if(receiving)call.on('stream',stream=>{
     if(stopped||track)return;
     track=stream.getAudioTracks()[0];
+    releasePlayout=roomPlayout(pc.getReceivers?.().find(r=>r.track===track));
     track?.addEventListener('mute',check);
     track?.addEventListener('unmute',check);
     check();
@@ -89,7 +87,7 @@ function watchLink(call,done,receiving=false){
 // media-only failure. Reuse the exact same track (including its mute state).
 // ne() clears both timers on stop, removal, loss of admission or turn change.
 let repairBudget;
-function repairReader(call){
+function repairReader(call,starved=false){
   if(!T||circle||!N||L!==N||!v.get(e?C:k)?.ready||(!e&&C!==x))return false;
   const offer=N,epoch=A;
   if(!e&&!R?.getAudioTracks().some(track=>track.readyState==='live'))return false;
@@ -107,15 +105,15 @@ function repairReader(call){
   I=setTimeout(()=>{
     if(!current())return;
     if(e){ne();ee()}else le();
-  },18000);
+  },e?26000:18000);
   function retry(){
     if(!current()||q)return;
     if(!Te&&!$){
-      if(e)Y(v.get(C),{t:'ready',offer,epoch});
+      if(e)Y(v.get(C),{t:'ready',offer,epoch,replaceCall:call.connectionId});
       else {me();return}
     }
     G=setTimeout(retry,1700);
   }
-  G=setTimeout(retry,e?350:700);
+  G=setTimeout(retry,starved&&e?30:e?350:700);
   return true;
 }

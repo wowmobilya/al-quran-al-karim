@@ -20,40 +20,44 @@ function finishPath(entry,conn){
   // Let the final confirmation traverse SCTP before closing the old link.
   setTimeout(()=>{try{prior.close()}catch{}},900);
   if(e)ee();else syncTeacherView();
-  if(circle){
-    for(const [id,call] of [...receivers])if(call.peer===conn.peer)call.close();
-    refreshFeeds();
-  }else if(!e&&C!==x&&L){
-    if(q)ce(q);
-    J=0;de();
-  }else if(e&&C===conn.peer&&q&&N&&N===L){
-    ce(q);
-  }else if(!e&&C===x&&q&&R&&N&&N===L){
-    ce(q);
-  }
+  // A control-only outage must not interrupt the microphone, audio element
+  // or the other members' feeds. The receiver requests repair only on proof
+  // of packet loss, including when only the publisher changed networks.
+  confirmAudio(conn.peer);
+  if(circle)refreshFeeds();
+  else if(!e&&C!==x&&L&&!q){J=0;de()}
 }
 function attachPath(entry,conn,outgoing){
   const reject=()=>{try{conn.close()}catch{}};
   if(!eligiblePath(entry)||conn.peer!==entry.conn.peer)return reject();
-  // A single host-initiated replacement wins simultaneous route changes.
-  if(entry.routeAttempt){
-    if(entry.routeAttempt.outgoing&&!e&&!outgoing)entry.routeAttempt.cancel();
-    else return reject();
-  }
-  const prior=entry.conn,attempt={outgoing,cancel};
-  entry.routeAttempt=attempt;
+  // Simultaneous handover: each endpoint may have missed the other's
+  // first offer while its signaling socket was offline. Keep at most one
+  // candidate per direction. Only the teacher commits a winner, after
+  // cryptographic verification, before sending its confirmation or ack.
+  const slot=outgoing?'routeAttempt':'routeIncoming';
+  if(entry[slot]||entry.routeWinner)return reject();
+  const prior=entry.conn,attempt={cancel};
+  entry[slot]=attempt;
   const deadline=setTimeout(cancel,4200);
+  const opening=outgoing?setTimeout(()=>{if(!conn.open)cancel()},1400):null;
   let stage=outgoing?'opening':'hello',first='',second='';
   function valid(){
-    return eligiblePath(entry)&&entry.conn===prior&&entry.routeAttempt===attempt&&conn.open;
+    return eligiblePath(entry)&&entry.conn===prior&&entry[slot]===attempt&&conn.open&&
+      (!entry.routeWinner||entry.routeWinner===attempt);
+  }
+  function choose(){
+    if(!valid())return false;
+    if(e)entry.routeWinner=attempt;
+    return true;
   }
   function detach(){
-    clearTimeout(deadline);
-    if(entry.routeAttempt===attempt)entry.routeAttempt=null;
+    clearTimeout(deadline);clearTimeout(opening);
+    if(entry[slot]===attempt)entry[slot]=null;
+    if(entry.routeWinner===attempt)entry.routeWinner=null;
     conn.off('data',handle);conn.off('close',cancel);conn.off('error',cancel);
   }
   function cancel(){
-    if(entry.routeAttempt!==attempt)return;
+    if(entry[slot]!==attempt)return;
     detach();reject();
     if(attempt.lost)queueMicrotask(()=>{
       if(!S&&entry.conn===prior&&v.get(prior.peer)===entry)lostLink(entry);
@@ -92,13 +96,13 @@ function attachPath(entry,conn,outgoing){
         second=packet.challenge;
         if(packet.signature!==await proof('respond'))return cancel();
         const signature=await proof('confirm');
-        if(!valid())return cancel();
+        if(!choose())return cancel();
         // No application state until the receiver has finished its async
         // verification. SCTP ordering guarantees the ack precedes its state.
         stage='ack';send({signature});return;
       }
       if(step==='confirm'&&packet.signature===await proof('confirm')){
-        if(!valid())return cancel();
+        if(!choose())return cancel();
         send({accepted:true});adopt();return;
       }
       if(step==='ack'&&packet.accepted===true){adopt();return}
@@ -107,6 +111,7 @@ function attachPath(entry,conn,outgoing){
   }
   conn.on('close',cancel);conn.on('error',cancel);conn.on('data',handle);
   if(outgoing)conn.on('open',()=>{
+    clearTimeout(opening);
     if(!valid())return cancel();
     first=u();stage='reply';try{send({hello:first})}catch{cancel()}
   });
@@ -115,12 +120,21 @@ function renewPaths(){
   if(S||Te||$||!T||!w?.open||!tilawaAudio?.active())return;
   androidRoute?.refresh(w);
   for(const entry of v.values()){
-    if(!eligiblePath(entry)||entry.routeAttempt||!entry.probe)continue;
-    if(performance.now()-(entry.lastRoute??-Infinity)<1500)continue;
-    entry.lastRoute=performance.now();
-    try{
-      const link=w.connect(entry.conn.peer,{reliable:true,serialization:'json',metadata:{tilawaRoute:2}});
-      if(link)attachPath(entry,link,true);
-    }catch{/* Existing liveness probes retain the normal signed rejoin fallback. */}
+    if(!eligiblePath(entry)||entry.routeRetry||!entry.probe)continue;
+    const prior=entry.conn;
+    let remaining=3;
+    function retry(){
+      entry.routeRetry=null;
+      if(!eligiblePath(entry)||entry.conn!==prior||!entry.probe||$||!w?.open||!tilawaAudio?.active())return;
+      // A missed offer is safe to retry only for the same admitted member
+      // on the same control link. Never replay a room join or a floor grant.
+      if(--remaining)entry.routeRetry=setTimeout(retry,remaining===2?1600:2900);
+      if(entry.routeAttempt||entry.routeWinner)return;
+      try{
+        const link=w.connect(prior.peer,{reliable:true,serialization:'json',metadata:{tilawaRoute:2}});
+        if(link)attachPath(entry,link,true);
+      }catch{/* Fall back to the bounded signed rejoin if the route stays unavailable. */}
+    }
+    retry();
   }
 }
