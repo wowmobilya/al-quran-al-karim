@@ -3,13 +3,32 @@
 var tilawaAudio=bundled?(()=>{
   const option=$('tlBackgroundAudio'),row=$('tlBackgroundRow'),hint=row.querySelector('small');
   const reserveOption=$('tlReserveAudio'),reserveRow=$('tlReserveRow');
+  const groupOption=$('tlGroupAudio'),groupRow=$('tlGroupRow');
+  const steadyOption=$('tlSteadyAudio'),steadyRow=$('tlSteadyRow');
+  if(steadyOption){
+    steadyOption.checked=pref('steadyAudio')==='yes';
+    steadyOption.onchange=event=>{
+      if(event.isTrusted)storePref('steadyAudio',steadyOption.checked?'yes':'no');
+    };
+  }
+  if(groupOption){
+    groupOption.checked=pref('groupAudio')==='yes';
+    groupOption.onchange=event=>{
+      if(event.isTrusted)storePref('groupAudio',groupOption.checked?'yes':'no');
+      reflectReserve();
+    };
+  }
   function reflectReserve(){
-    if(reserveRow)reserveRow.hidden=!option.checked||!window.AudioEncoder||!window.AudioDecoder;
+    const hide=!option.checked||!window.AudioEncoder||!window.AudioDecoder||!window.AudioData||!window.AudioContext;
+    if(reserveRow)reserveRow.hidden=hide;
+    if(groupRow)groupRow.hidden=hide;
+    if(steadyRow)steadyRow.hidden=hide||!(reserveOption?.checked||groupOption?.checked);
   }
   if(reserveOption){
     reserveOption.checked=pref('reserveAudio')==='yes';
     reserveOption.onchange=event=>{
       if(event.isTrusted)storePref('reserveAudio',reserveOption.checked?'yes':'no');
+      reflectReserve();
     };
   }
   const explanation=hint.textContent,key='roomAudio';
@@ -95,5 +114,5 @@ var tilawaAudio=bundled?(()=>{
   window.addEventListener('tariq-resume',()=>{paused=false;sync(target,gap!==null)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(target,gap!==null)});
   window.addEventListener('pagehide',()=>sync(''));
-  return {sync,protectedAudio:()=>option.checked&&!!reserveOption?.checked,active:()=>option.checked&&!!confirmed,keepMic:()=>option.checked&&confirmed==='mic',reset:()=>sync('')};
+  return {sync,steady:()=>!!steadyOption?.checked,groupAudio:()=>option.checked&&!!groupOption?.checked,protectedAudio:()=>option.checked&&!!reserveOption?.checked,active:()=>option.checked&&!!confirmed,keepMic:()=>option.checked&&confirmed==='mic',reset:()=>sync('')};
 })():null;

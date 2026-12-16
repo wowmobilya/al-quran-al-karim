@@ -34,10 +34,10 @@ module.exports=function recovery(source,media,rebind){
     'watchDataLink(i);const lost=()=>{if(i.conn===n)lostLink(i)};n.on("close",lost);n.on("error",lost);');
   edit('n.on("data",(async t=>{try{if(!a())return;', 'i.receive=async t=>{try{if(!a()||reserve.receive(i,t))return;');
   edit('else se(i)}catch{se(i)}}))}let ke=0', 'else se(i)}catch{se(i)}};n.on("data",t=>{if(i.conn===n)i.receive(t)})}let ke=0');
-  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true,opusV1:reserve.available');
-  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.netV1=t.netV1===true;i.phase="proof"');
-  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,opusV1:reserve.available,...credentials');
-  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;');
+  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true,opusV1:reserve.available,opusGroup:reserve.group');
+  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;i.netV1=t.netV1===true;i.phase="proof"');
+  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,opusV1:reserve.available,opusGroup:reserve.group,...credentials');
+  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;');
   // Only the receiver can tell whether new audio reaches it. A route hint
   // rides an existing authenticated ping and carries no network details.
   edit('clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;',`clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;
@@ -67,6 +67,47 @@ module.exports=function recovery(source,media,rebind){
     }
     if(!q&&!Te&&!$)me();
   }`);
+  // Like the call manager in WOW Chat, retain the admitted participant and
+  // their healthy audio path while replacing only the broken media call.
+  // A feed token, explicit stop, kick or mute still takes precedence.
+  edit('map(({id,code,muted,hidden,recording})=>({id,code,muted,hidden,recording}));',
+    'map(({id,code,muted,hidden,recording})=>({id,code,muted,hidden,recording,protectedSource:!!(reserve.group&&(id===x||v.get(id)?.opusGroup))}));');
+  edit('f.hidden=!!packet.hidden;f.muted=!!packet.muted;', 'f.protectedSource=packet.protectedSource===true;f.hidden=!!packet.hidden;f.muted=!!packet.muted;');
+  edit('    clearTimeout(feed?.retry);','    clearTimeout(feed?.retry);clearTimeout(feed?.hold);');
+  edit('      m(feed.stream);feed.stream=null;\n      if(S||!T||feeds.get(id)!==feed)return;\n      ee();\n      feed.retry=setTimeout(()=>requestFeed(feed),450);',`      if(S||!T||feeds.get(id)!==feed)return;
+      if(feed.stream&&reserve.holding(feed)){
+        // Never remove this feed from group snapshots on an RTP-only
+        // interruption. Its independent Opus path may still be healthy.
+        if(!feed.hold)feed.hold=setTimeout(()=>{
+          feed.hold=null;
+          if(S||!T||feeds.get(id)!==feed)return;
+          m(feed.stream);feed.stream=null;ee();refreshFeeds();
+        },6200);
+        feed.retry=setTimeout(()=>requestFeed(feed),40);
+      }else{
+        clearTimeout(feed.hold);feed.hold=null;
+        m(feed.stream);feed.stream=null;ee();
+        feed.retry=setTimeout(()=>requestFeed(feed),350);
+      }`);
+  edit('      feed.stream=stream;feed.attempts=0;',`      clearTimeout(feed.hold);feed.hold=null;
+      const stale=feed.stream;
+      feed.stream=stream;feed.attempts=0;
+      if(stale){
+        // Reattach the teacher's downlinks without opening a microphone.
+        for(const [key,out] of senders)if(out.publisher===id){
+          const giveUp=()=>{if(feeds.get(id)===feed&&feed.stream===stream&&senders.get(key)===out)unhook(senders,key)};
+          try{
+            for(const sender of out.peerConnection.getSenders()){
+              const track=stream.getTracks().find(t=>t.kind===sender.track?.kind);
+              if(track)Promise.resolve(sender.replaceTrack(track)).catch(giveUp);
+              else if(sender.track)giveUp();
+            }
+          }catch{giveUp()}
+        }
+        m(stale);
+      }`);
+  edit('for(const feed of feeds.values())if(!feed.stream&&feed.id!==x&&!receivers.has(feed.id)){',
+    'for(const feed of feeds.values())if((!feed.stream||feed.hold)&&feed.id!==x&&!receivers.has(feed.id)){');
   edit('call.answer();watchLink(call,done)','call.answer();watchLink(call,done,true)');
   edit('q=t;clearTimeout(G);I=setTimeout((()=>ce(t))','q=t;clearTimeout(G);clearTimeout(I);I=setTimeout((()=>ce(t))');
   edit('t.answer();usageMeter?.wake()', 't.answer();watchLink(t,starved=>ce(t,starved),true)');
@@ -102,6 +143,9 @@ module.exports=function recovery(source,media,rebind){
     // A pre-handover WebSocket can appear open for many seconds. Keep all
     // WebRTC calls, and refresh only signaling if the control path is stale.
     if($||!w?.open)return;
+    // Publish the new address over a still-usable signaling socket first.
+    // Only restart signaling for a link whose continuity check is pending.
+    androidRoute.refresh(w);
     routeTimer=setTimeout(()=>{
       routeTimer=null;
       if(S||Te||!T||!routePending||$||!w?.open||!tilawaAudio?.active())return;
@@ -111,7 +155,7 @@ module.exports=function recovery(source,media,rebind){
       }else{
         routePending=false;androidRoute.refresh(w);
       }
-    },320);
+    },135);
   }
   function networkHint(event){
     if(S)return;
@@ -127,8 +171,8 @@ module.exports=function recovery(source,media,rebind){
       networkTick=null;
       if(validated||navigator.onLine!==false)Ee(validated||event?.type==='change');
       if(validated)resumeRoute();
-    },validated?100:300);`);
-  edit('},delays[F]+Math.random()*150);','},routePending&&F===0?60:delays[F]+Math.random()*150);');
+    },validated?30:300);`);
+  edit('},delays[F]+Math.random()*150);','},routePending&&F===0?20:delays[F]+Math.random()*150);');
   edit('    clearTimeout(W);W=null;F=0;$=false;',`    clearTimeout(W);W=null;F=0;$=false;
     if(routePending){routePending=false;renewPaths()}`);
   edit('    Te=true;\n    clearTimeout(W);',`    Te=true;
@@ -157,7 +201,10 @@ module.exports=function recovery(source,media,rebind){
   edit('function ne(){studioTrack=null;', 'function ne(keep=false){if(!keep)reserve.reset();studioTrack=null;');
   edit('const n=L,r=J;ne();L=n;', 'const n=L,r=J;ne(true);L=n;');
   edit('i(e)}function fe(t)', 'i(e);reserve.sync()}function fe(t)');
+  edit('player.muted=!!activeExample?.playing||!!feed.muted;', `player.muted=!!activeExample?.playing||!!feed.muted;
+        player.volume=protectedFeeds.has(id)?0:1;`);
   edit('function Mt(){if(o?.group)', `  let tailNoted=false;
+  const protectedFeeds=new Set();
   function readerTail(state){
     const ready=state==='done';
     ce.querySelector('use')?.setAttribute('href',ready?'#i-check':'#i-stop');
@@ -169,14 +216,20 @@ module.exports=function recovery(source,media,rebind){
       }
     }else{ce.removeAttribute('aria-description');tailNoted=false}
   }
-  function protectedAudio(on,failed){
+  function protectedAudio(on,failed,id){
+    if(id!==undefined){
+      if(on)protectedFeeds.add(id);else protectedFeeds.delete(id);
+      const player=players.get(id);
+      if(player)player.volume=on?0:1;
+      return;
+    }
     S.volume=on?0:1;
-    if(on)message('حماية التلاوة مفعّلة. يبدأ الصوت بعد نحو ثانيتين.');
+    if(on)message('حماية التلاوة مفعّلة. يتكيّف الصوت مع الاتصال.');
     else if(failed)message('تعذّرت الحماية. عُدنا إلى مسار الصوت المباشر.');
   }
   function Mt(){if(o?.group)`);
   edit('onStream:qt,onChat:St,','onStream:qt,onProtected:protectedAudio,onTail:readerTail,onChat:St,');
   edit('onStream:c(W.onStream),','onStream:c(W.onStream),onProtected:c(W.onProtected),onTail:c(W.onTail),');
-  edit('tilawaAudio?.reset();','readerTail(\'\');protectedAudio(false);tilawaAudio?.reset();');
+  edit('tilawaAudio?.reset();','readerTail(\'\');protectedFeeds.clear();protectedAudio(false);tilawaAudio?.reset();');
   return source;
 };

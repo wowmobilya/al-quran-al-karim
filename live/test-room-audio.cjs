@@ -8,10 +8,10 @@ const transform=require('./src/background.cjs');
 
 function fixture({bundled=true,enabled=false,alerts='granted'}={}){
   const calls=[],messages=[],grants=new Map(),events=new Map();
-  const reserveOption={},reserveRow={hidden:true};
+  const reserveOption={},reserveRow={hidden:true},groupOption={},groupRow={hidden:true},steadyOption={},steadyRow={hidden:true};
   const option={},hint={textContent:'original'},row={hidden:true,querySelector:()=>hint};
   function emit(name,detail){for(const handler of events.get(name)||[])handler({detail})}
-  const win={AudioEncoder:class{},AudioDecoder:class{},
+  const win={AudioEncoder:class{},AudioDecoder:class{},AudioData:class{},AudioContext:class{},
     addEventListener(name,handler){if(!events.has(name))events.set(name,[]);events.get(name).push(handler)},
     dispatchEvent(event){emit(event.type)},
     prompt(name,value){
@@ -20,11 +20,11 @@ function fixture({bundled=true,enabled=false,alerts='granted'}={}){
     }
   };
   const env={bundled,setTimeout,clearTimeout,window:win,document:{...win,body:{classList:{contains:()=>true}}},Event,
-    $:id=>({tlBackgroundAudio:option,tlBackgroundRow:row,tlReserveRow:reserveRow,tlReserveAudio:reserveOption})[id],
+    $:id=>({tlBackgroundAudio:option,tlBackgroundRow:row,tlReserveRow:reserveRow,tlReserveAudio:reserveOption,tlGroupAudio:groupOption,tlGroupRow:groupRow,tlSteadyRow:steadyRow,tlSteadyAudio:steadyOption})[id],
     pref:key=>key==='roomAudio'&&enabled?'yes':null,
     storePref:(k,v)=>grants.set(k,v),message:m=>messages.push(m),openLesson:{end:()=>calls.push(['leave'])}};
   vm.runInNewContext(source,env);
-  return {audio:env.tilawaAudio,row,option,reserveOption,reserveRow,hint,emit,calls,grants,env};
+  return {audio:env.tilawaAudio,row,option,reserveOption,reserveRow,groupOption,groupRow,steadyOption,steadyRow,hint,emit,calls,grants,env};
 }
 
 test('web never uses the native bridge, installed default is opt-in',()=>{
@@ -221,10 +221,10 @@ test('reserve is local, optional and depends on foreground audio consent',()=>{
 });
 
 const reserveSource=fs.readFileSync(path.join(__dirname,'src/room-reserve.js'),'utf8');
-function guarded(publish=false){
+function guarded(publish=false,group=false,steady=false){
   const key='a'.repeat(32),sent=[],stages=[],timers=new Set(),playback=[],nodes=[];
   const track={readyState:'live',enabled:true};
-  const entry={ready:true,opusV1:true,conn:{peer:'remote',open:true,dataChannel:{bufferedAmount:0}}};
+  const entry={ready:true,opusV1:true,opusGroup:group,conn:{peer:'remote',open:true,dataChannel:{bufferedAmount:0}}};
   let tap,ctx,now=100;
   class Codec{
     constructor(options){Object.assign(this,options)}
@@ -247,19 +247,19 @@ function guarded(publish=false){
   const env={
     u:()=>key,atob,btoa,queueMicrotask,performance:{now:()=>now},bundled:true,
     T:true,S:false,O:false,L:'live',circle:'',M:{},R:{getAudioTracks:()=>[track]},
-    x:'local',C:publish?'local':'remote',exampleData:null,
+    e:true,k:'local',feeds:new Map(),x:'local',C:publish?'local':'remote',exampleData:null,
     b:new Set(),v:new Map([['remote',entry]]),g:new Set(['remote','local']),
     AudioEncoder:Codec,AudioDecoder:Codec,AudioContext:Context,AudioData:class{close(){}},
     MediaStream:class{},EncodedAudioChunk:class{},voiceFor:stream=>stream,
     addEventListener(){},removeEventListener(){},
     setInterval(cb){timers.add(cb);return cb},clearInterval(cb){timers.delete(cb)},
-    tilawaAudio:{protectedAudio:()=>true,active:()=>true,keepMic:()=>publish},
+    tilawaAudio:{protectedAudio:()=>true,groupAudio:()=>group,steady:()=>steady,active:()=>true,keepMic:()=>publish},
     Y:(to,msg)=>{assert.equal(to,entry);sent.push(msg);return true},
     onProtected:on=>stages.push(on)
   };
   env.window=env;
   const guard=vm.runInNewContext(reserveSource+';reserve',env);
-  return {env,guard,entry,sent,stages,timers,playback,track,nodes,
+  return {env,guard,entry,sent,stages,timers,playback,track,nodes,key,
     advance(ms){now+=ms;if(ctx)ctx.currentTime+=ms/1000;for(const tick of timers)tick()},
     speak(level=0){tap.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4800).fill(level)}})},
     receive:msg=>guard.receive(entry,{t:'opusWant',live:env.L,key,next:0,...msg}),
@@ -280,14 +280,16 @@ test('protected playback requires approval, active consent, current floor and ma
   assert.equal(t.playback.at(-1),'stop');assert.deepEqual(t.stages,[true,false]);
   assert.equal(t.timers.size,0);t.guard.dispose();
 });
-test('1.2 second gap and authenticated rebind leave a contiguous playback schedule',async()=>{
+test('fast start and 1.2s blackout: resume in order then absorb a second gap from the recovered reserve',async()=>{
   const t=guarded();
   t.guard.sync();await Promise.resolve();t.frame(0);t.advance(1200);
   t.guard.rebind(t.entry);assert.equal(t.sent.at(-1).next,1);
   t.frame(2);t.frame(0);assert.equal(t.playback.length,1);
   for(let seq=1;seq<=12;seq++)t.frame(seq);
-  assert.equal(t.playback.length,13);assert.equal(t.playback[0],2.05);
-  for(let i=1;i<13;i++)assert(Math.abs(t.playback[i]-t.playback[i-1]-0.1)<0.003);
+  assert.equal(t.playback.length,13);assert(t.playback[0]>.05&&t.playback[0]<=.48);
+  assert(t.playback[1]>1.2&&t.playback[1]<1.28);
+  t.advance(1200);t.frame(13);
+  for(let i=2;i<14;i++)assert(Math.abs(t.playback[i]-t.playback[i-1]-0.1)<0.003);
   t.advance(3500);assert.deepEqual(t.stages,[true,false]);
   t.guard.sync();await Promise.resolve();assert.equal(t.stages.length,2);
   assert.equal(t.timers.size,0);t.guard.dispose();
@@ -354,4 +356,76 @@ test('a receipt reports only completed remote playback, stop cancels every queue
   t.guard.dispose();
   assert.equal(t.nodes[1].onended,null);assert.equal(t.playback.at(-1),'stop');
   assert.equal(t.timers.size,0);
+});
+
+test('group protection is separately opt-in and requires an active room audio service',()=>{
+  const {audio,option,groupOption,groupRow,grants}=fixture();
+  assert(groupRow.hidden&&!audio.groupAudio());
+  option.checked=true;option.onchange({isTrusted:true});
+  assert(!groupRow.hidden&&!audio.groupAudio());
+  groupOption.checked=true;groupOption.onchange({isTrusted:true});
+  assert(audio.groupAudio()&&!audio.protectedAudio());assert.equal(grants.get('groupAudio'),'yes');
+  option.checked=false;option.onchange({isTrusted:true});assert(!audio.groupAudio()&&groupRow.hidden);
+});
+
+function talk(t,id){
+  const feed={id,code:id+'-token',stream:id==='local'?t.env.R:{},muted:false};
+  t.env.circle='session';t.env.feeds.set(id,feed);t.env.g.add(id);
+  return {source:id,circle:t.env.circle,live:feed.code,key:t.key};
+}
+test('simultaneous group directions and independent publisher controls',async()=>{
+  const t=guarded(true,true),speech=talk(t,'local'),listener=talk(t,'remote');
+  t.guard.sync();await Promise.resolve();
+  assert.equal(t.sent[0].source,'remote');
+  const msg={...listener,t:'opusFrame',seq:0,parts:Array(5).fill('BA=='),key:t.sent[0].key};
+  t.receive({...msg,circle:'other'});t.receive({...msg,live:'other'});assert.equal(t.nodes.length,0);
+  t.receive(msg);assert.equal(t.nodes.length,1);
+  t.receive({...speech,key:t.sent[0].key});t.speak(.2);assert.equal(t.sent.at(-1).source,'local');
+  t.env.feeds.get('remote').muted=true;t.guard.sync();await Promise.resolve();
+  assert.equal(t.playback.at(-1),'stop');t.speak(.2);assert.equal(t.sent.at(-1).seq,1);
+  t.env.b.add('remote');t.guard.sync();await Promise.resolve();assert.equal(t.timers.size,0);
+  t.guard.dispose();
+});
+test('teacher forwards only an authorized fresh group stream and drops stale packets on leave',async()=>{
+  const t=guarded(false,true),listener=talk(t,'remote');
+  const third={...t.entry,conn:{...t.entry.conn,peer:'third'}};
+  t.env.v.set('third',third);t.env.g.add('third');
+  const forwarded=[];
+  t.env.Y=(entry,msg)=>{(entry===third?forwarded:t.sent).push(msg);return true};
+  t.guard.sync();await Promise.resolve();
+  const msg={...listener,t:'opusFrame',seq:0,parts:Array(5).fill('BA=='),key:t.sent[0].key};
+  const want={...listener,t:'opusWant',key:'b'.repeat(32),next:0};
+  t.guard.receive(third,want);t.guard.receive(third,msg);
+  assert.equal(t.nodes.length,0);assert.equal(forwarded.length,0);
+  t.receive(msg);t.guard.receive(third,want);assert.equal(forwarded.length,0);
+  t.receive({...msg,seq:1,junk:12});assert.equal(forwarded.length,1);
+  assert.equal(forwarded[0].seq,0);assert.equal(forwarded[0].key,want.key);assert(!('junk' in forwarded[0]));
+  t.env.b.add('third');t.receive({...msg,seq:2});assert.equal(forwarded.length,1);
+  t.env.feeds.delete('remote');t.receive({...msg,seq:3});t.guard.sync();await Promise.resolve();
+  assert.equal(t.nodes.length,3);assert.equal(t.timers.size,0);
+});
+
+test('the longer reserve requires a separate choice and covers a 1.2s outage from startup',async()=>{
+  const {audio,option,groupOption,steadyOption,steadyRow,grants}=fixture();
+  option.checked=true;option.onchange({isTrusted:true});assert(steadyRow.hidden&&!audio.steady());
+  groupOption.checked=true;groupOption.onchange({isTrusted:true});assert(!steadyRow.hidden);
+  steadyOption.checked=true;steadyOption.onchange({isTrusted:true});assert.equal(grants.get('steadyAudio'),'yes');
+  const t=guarded(false,false,true);
+  t.guard.sync();await Promise.resolve();t.frame(0);t.advance(1200);
+  t.guard.rebind(t.entry);for(let n=1;n<=12;n++)t.frame(n);
+  assert.equal(t.playback[0],1.55);
+  for(let i=1;i<t.playback.length;i++)assert(Math.abs(t.playback[i]-t.playback[i-1]-.1)<.002);
+  t.guard.dispose();
+});
+
+test('a legacy speaker cannot cause a student to suppress native playback, a relay requires host capability',async()=>{
+  const t=guarded(false,true);
+  t.env.e=false;t.env.k='remote';const route=talk(t,'other');
+  t.guard.sync();await Promise.resolve();assert.deepEqual(t.stages,[]);
+  const f=t.env.feeds.get('other');f.protectedSource=true;
+  t.guard.sync();await Promise.resolve();assert(t.guard.holding(f));assert.deepEqual(t.stages,[true]);
+  t.receive({...route,t:'opusFrame',seq:0,parts:Array(5).fill('BA==')});assert.equal(t.nodes.length,1);
+  f.protectedSource=false;t.guard.sync();await Promise.resolve();
+  assert.deepEqual(t.stages,[true,false]);assert(!t.guard.holding(f));
+  t.guard.dispose();
 });
