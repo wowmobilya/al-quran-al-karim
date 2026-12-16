@@ -49,7 +49,7 @@ test('never expand mDNS, VPN rejection, IPv6, public addresses, TCP, relay or un
 });
 
 const source=read('room-rebind.js');
-function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous=false,missed=false}={}){
+function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous=false,missed=false,standby=false}={}){
   const sides=[],trace=[];
   const fingerprint=byte=>({sdp:'a=fingerprint:sha-256 '+Array(32).fill(byte).join(':')+'\r\n'});
   const host=fingerprint('AA'),guest=fingerprint('BB');
@@ -59,7 +59,7 @@ function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous
   for(const e of [true,false]){
     const id=e?'student':'teacher';
     const prior={peer:id,connectionId:'original',close(){this.closed=true}};
-    const entry={conn:prior,challenge,nonce:!e&&corrupt?'0'.repeat(32):nonce,ready:true,routeV2:true,
+    const entry={conn:prior,challenge,nonce:!e&&corrupt?'0'.repeat(32):nonce,ready:true,routeV2:true,audioV1:standby,opusV1:true,
       receive:data=>trace.push(data)};
     const conn=Object.assign(new EventEmitter(),{peer:id,open:true,connectionId:'next',
       peerConnection:{localDescription:e?host:guest,remoteDescription:e?guest:swap?fingerprint('DD'):host},
@@ -71,7 +71,8 @@ function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous
         if(delay&&!e&&new TextDecoder().decode(args[2]).includes('confirm'))await barrier;
         return subtle.sign(...args);
       }}},u:()=>randomBytes(16).toString('hex'),d:b=>Buffer.from(b).toString('hex'),TextEncoder,
-      reserve:{rebind(item){assert.equal(item,entry);assert.notEqual(entry.conn,prior);entry.resumed=true}},
+      tilawaAudio:{active:()=>true},
+      reserve:{receive(item,msg,link){assert.equal(link,conn);assert.equal(item,entry);if(msg?.t!=='opusWant')return false;trace.push(msg.t);return true},rebind(item){assert.equal(item,entry);assert.notEqual(entry.conn,prior);entry.resumed=true}},
       confirmAudio(peer){assert.equal(peer,id);entry.checked=true},watchDataLink(){},clearWatch(item){item.routeAttempt?.cancel();item.routeIncoming?.cancel()},
       ee(){entry.conn.send('state')},syncTeacherView(){entry.conn.send('sync')},
       performance,queueMicrotask,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout};
@@ -91,6 +92,12 @@ function pairing({delay=false,corrupt=false,locked=false,swap=false,simultaneous
       if(self.reverse.open&&other.reverse.open)other.reverse.emit('data',message);
     });
     b.env.attachPath(b.entry,b.reverse,true);a.env.attachPath(a.entry,a.reverse,false);
+  }
+  if(standby){
+    a.env.attachPath(a.entry,a.conn,false,true);
+    b.env.attachPath(b.entry,b.conn,true,true);
+    b.conn.emit('open');
+    return {a,b,trace,release};
   }
   if(!missed)b.env.attachPath(b.entry,b.conn,false);
   else a.conn.open=b.conn.open=false;
@@ -306,4 +313,32 @@ test('late samples after a handover or closure cannot throttle a new sender',asy
   const closing=a.tick(new Promise(r=>resolve=r));
   a.link.close();resolve([uplinkLoss(.2)]);await closing;
   assert.equal(a.caps.maxBitrate,395000);assert.equal(a.jobs.size,0);
+});
+
+test('standby requires reciprocal proof, stays audio-only and never becomes the room connection',async()=>{
+  const {a,b,trace,release}=pairing({standby:true,delay:true});
+  await new Promise(r=>setTimeout(r,20));
+  assert.ok(!a.entry.audioLink&&!b.entry.audioLink);
+  release();
+  await until(()=>a.entry.audioLink&&b.entry.audioLink);
+  for(const side of [a,b]){
+    assert.equal(side.entry.conn,side.prior);
+    assert.equal(side.entry.audioLink,side.conn);
+    assert(!side.entry.resumed);
+  }
+  b.conn.send({t:'opusWant'});await until(()=>trace.length===1);
+  b.conn.send({t:'state'});await until(()=>!a.conn.open);
+  assert.deepEqual(trace,['opusWant']);
+  a.env.clearAudioPath(a.entry);
+  b.env.clearAudioPath(b.entry);
+  assert(!a.entry.audioLink&&!b.entry.audioLink);
+});
+test('a rejected or removed member cannot obtain a warm link',async()=>{
+  for(const options of [{corrupt:true},{swap:true},{locked:true},{delay:true}]){
+    const {a,b,trace,release}=pairing({...options,standby:true});
+    if(options.delay)a.env.g.clear();
+    release();await until(()=>!a.conn.open||!b.conn.open);
+    assert(!a.entry.audioLink&&!b.entry.audioLink);assert.deepEqual(trace,[]);
+    a.env.clearAudioPath(a.entry);b.env.clearAudioPath(b.entry);
+  }
 });

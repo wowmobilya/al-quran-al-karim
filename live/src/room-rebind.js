@@ -28,14 +28,67 @@ function finishPath(entry,conn){
   if(circle)refreshFeeds();
   else if(!e&&C!==x&&L&&!q){J=0;de()}
 }
-function attachPath(entry,conn,outgoing){
+// A separate, encrypted SCTP association can carry a missing span while
+// the room link is being repaired. It cannot carry admission, moderation,
+// state or microphone commands. Both paths can share one physical network.
+function clearAudioPath(entry){
+  clearTimeout(entry.audioExpiry);entry.audioExpiry=null;
+  entry.audioAttempt?.cancel();
+  entry.audioDrop?.();
+}
+function warmAudioPath(entry){
+  if(!entry.audioV1||!eligiblePath(entry)||!tilawaAudio?.active())return;
+  const now=performance.now();
+  entry.audioUsed=now;
+  if(!entry.audioExpiry){
+    const expire=()=>{
+      const left=5500-(performance.now()-entry.audioUsed);
+      if(left>0&&v.get(entry.conn.peer)===entry&&!S)entry.audioExpiry=setTimeout(expire,left);
+      else clearAudioPath(entry);
+    };
+    entry.audioExpiry=setTimeout(expire,5500);
+  }
+  // Only one dialler per pair, shared by all approved group publishers.
+  // Cool down after failed opens. Keep the primary path completely usable.
+  if(e||entry.audioLink||entry.audioAttempt||entry.probe||entry.routeAttempt||
+     entry.routeIncoming||$||!w?.open||now<(entry.audioNext??0))return;
+  entry.audioRetries=(entry.audioRetries||0)+1;
+  entry.audioNext=now+Math.min(60000,2500*2**Math.min(5,entry.audioRetries-1));
+  try{
+    // PeerJS 1.5.5 maps reliable:false to ordered:false (SCTP still
+    // retransmits). A stale pre-handover packet can't hold newer repairs.
+    const link=w.connect(entry.conn.peer,{reliable:false,serialization:'json',metadata:{tilawaRoute:3}});
+    if(link)attachPath(entry,link,true,true);
+  }catch{/* The spare never blocks the ordinary transport. */}
+}
+function installAudioPath(entry,conn){
+  const prior=entry.conn;
+  entry.audioLink=conn;entry.audioDrop=drop;
+  entry.audioRetries=0;
+  function drop(){
+    if(entry.audioLink!==conn)return;
+    entry.audioLink=entry.audioDrop=null;
+    conn.off('data',read);conn.off('close',drop);conn.off('error',drop);
+    try{conn.close()}catch{}
+  }
+  function read(packet){
+    if(entry.audioLink!==conn||entry.conn!==prior||S||!T||!entry.ready||
+       v.get(conn.peer)!==entry||!g.has(conn.peer)||b.has(conn.peer))return drop();
+    if(!reserve.receive(entry,packet,conn))drop();
+  }
+  conn.on('close',drop);conn.on('error',drop);conn.on('data',read);
+  warmAudioPath(entry);
+}
+function attachPath(entry,conn,outgoing,audioOnly=false){
   const reject=()=>{try{conn.close()}catch{}};
   if(!eligiblePath(entry)||conn.peer!==entry.conn.peer)return reject();
   // Simultaneous handover: each endpoint may have missed the other's
   // first offer while its signaling socket was offline. Keep at most one
   // candidate per direction. Only the teacher commits a winner, after
   // cryptographic verification, before sending its confirmation or ack.
-  const slot=outgoing?'routeAttempt':'routeIncoming';
+  if(audioOnly&&(!entry.audioV1||entry.audioLink||e===outgoing||
+     !tilawaAudio?.active()||!(circle?entry.opusGroup:entry.opusV1)))return reject();
+  const slot=audioOnly?'audioAttempt':outgoing?'routeAttempt':'routeIncoming';
   if(entry[slot]||entry.routeWinner)return reject();
   const prior=entry.conn,attempt={cancel};
   entry[slot]=attempt;
@@ -48,7 +101,7 @@ function attachPath(entry,conn,outgoing){
   }
   function choose(){
     if(!valid())return false;
-    if(e)entry.routeWinner=attempt;
+    if(e&&!audioOnly)entry.routeWinner=attempt;
     return true;
   }
   function detach(){
@@ -66,7 +119,8 @@ function attachPath(entry,conn,outgoing){
   }
   function adopt(){
     if(!valid())return cancel();
-    detach();finishPath(entry,conn);
+    detach();
+    if(audioOnly)installAudioPath(entry,conn);else finishPath(entry,conn);
   }
   async function proof(label){
     const pc=conn.peerConnection;
@@ -76,7 +130,7 @@ function attachPath(entry,conn,outgoing){
     const encoder=new TextEncoder();
     const key=await crypto.subtle.importKey('raw',encoder.encode(entry.challenge+entry.nonce),
       {name:'HMAC',hash:'SHA-256'},false,['sign']);
-    const text=JSON.stringify(['tilawa.route.2',k,e?conn.peer:x,prior.connectionId,conn.connectionId,
+    const text=JSON.stringify([audioOnly?'tilawa.audio.1':'tilawa.route.2',k,e?conn.peer:x,prior.connectionId,conn.connectionId,
       outgoing?local:remote,outgoing?remote:local,label,first,second]);
     return d(await crypto.subtle.sign('HMAC',key,encoder.encode(text)));
   }

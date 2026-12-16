@@ -1,6 +1,6 @@
 <!doctype html>
 <html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7vclkA4yUs4PD+s32M7kNOdfBSLbq6GYoCnKpb03G0Y='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ADC3cYbcw6mKbj+5p40gt5APG0ReGBVNHOzDlL4++XM='; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms data: blob: https://media.way2quran.com https://quran.ksu.edu.sa; media-src blob: https://media.way2quran.com https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; font-src data: blob:; connect-src 'self' https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-directory https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-meter https://sldthbnigivpsqixccah.supabase.co/functions/v1/tilawa-rooms https://0.peerjs.com wss://0.peerjs.com https://wowmobilya.github.io/al-quran-al-karim/live/version.json https://mp3quran.net https://*.mp3quran.net https://mp3quran.org https://*.mp3quran.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>تلاوة لايف</title><meta name="theme-color" content="#f6fbf9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="تلاوة لايف"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -3619,11 +3619,11 @@ html:not(.tl-can-host) .tl-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
     </div>
     <div id="tlReserveRow" hidden>
       <label><svg class="icon"><use href="#i-wave"/></svg>حماية التلاوة عند تبديل الشبكة<input type="checkbox" id="tlReserveAudio" aria-describedby="tlReserveHint"></label>
-      <small id="tlReserveHint">فعّلها على الجهازين قبل الدخول. يبدأ الصوت بمخزون قصير يزداد عند الانقطاع. تستهلك بيانات إضافية وتحتفظ بآخر ٤ ثوانٍ في الذاكرة فقط.</small>
+      <small id="tlReserveHint">فعّلها على الجهازين قبل الدخول. يتجهّز اتصال احتياطي تلقائيًا. تستهلك بيانات إضافية وتحتفظ بآخر ٤ ثوانٍ في الذاكرة فقط.</small>
     </div>
     <div id="tlGroupRow" hidden>
       <label><svg class="icon"><use href="#i-stage-chat"/></svg>حماية الحوار الجماعي<input type="checkbox" id="tlGroupAudio" aria-describedby="tlGroupHint"></label>
-      <small id="tlGroupHint">يفعّلها المعلّم والمشاركون قبل الدخول. تمرّ المقاطع عبر جهاز المعلّم وتُحفظ في الذاكرة حتى ٤ ثوانٍ. تستهلك بيانات إضافية.</small>
+      <small id="tlGroupHint">يفعّلها المعلّم والمشاركون قبل الدخول. يستخدم الصوت اتصالًا احتياطيًا عند الحاجة ويمرّ عبر جهاز المعلّم. يستهلك بيانات إضافية ويُحفظ في الذاكرة حتى ٤ ثوانٍ.</small>
     </div>
     <div id="tlSteadyRow" hidden>
       <label><svg class="icon"><use href="#i-headphones"/></svg>أولوية الاستمرارية<input type="checkbox" id="tlSteadyAudio" aria-describedby="tlSteadyHint"></label>
@@ -8468,7 +8468,7 @@ function assist(peer){
   }
 // A protected stream is scoped to an admitted publisher and a fresh live
 // token. The teacher can forward authenticated group frames, never a mix
-// of microphones. No extra capture, recording, new connection or server.
+// of microphones. No extra capture, recording or media server.
 const reserve=(()=>{
   const config={codec:'opus',numberOfChannels:1,sampleRate:48000};
   const delay=bundled&&tilawaAudio?.steady?.()?1.55:.48, history=40;
@@ -8498,7 +8498,13 @@ const reserve=(()=>{
     const mic=()=>R?.getAudioTracks()[0];
     const sending=()=>supported()&&(relaying?!!output&&output.next>0&&canHear(output.entry):
       (feed?id===x&&feed.stream===R:C===x)&&mic()?.enabled&&mic().readyState==='live'&&tilawaAudio.keepMic());
-    const post=(entry,msg)=>Y(entry,feed?{...msg,circle:token,source:id}:msg);
+    const writable=link=>link?.open&&!(link.bufferSize>0||link.dataChannel?.bufferedAmount>24576);
+    function post(entry,msg,link=entry.conn){
+      const packet=feed?{...msg,circle:token,source:id}:msg;
+      if(link===entry.conn)return Y(entry,packet);
+      if(!entry.audioV1||link!==entry.audioLink||!writable(link)||!permitted(entry))return false;
+      try{link.send(packet);return true}catch{return false}
+    }
     const protect=(on,failed=false)=>onProtected(on,failed,id);
     // Only an end event from the remote playout node can complete a segment.
     // The envelope is local to the reader. No speech levels, words or voice
@@ -8564,14 +8570,19 @@ const reserve=(()=>{
     function flush(job,entry,target){
       if(!canSend(entry)||!sending()||input!==job)return;
       // Never push a backlog into PeerJS's unbounded message queue.
-      const link=entry.conn;
-      if(!link.open||link.bufferSize>0)return;
+      const link=target.link&&target.link===entry.audioLink&&writable(target.link)?target.link:entry.conn;
+      if(!writable(link))return;
       let budget=8;
       const now=performance.now();
       for(const {frame,at} of job.frames){
         if(frame.seq<target.next||now-at>=4000)continue;
         if(!budget--||link.dataChannel?.bufferedAmount>24576)return;
-        if(!post(entry,{t:'opusFrame',live:live(),key:target.key,...frame}))return;
+        if(!post(entry,{t:'opusFrame',live:live(),key:target.key,...frame},link))return;
+        // For one short handover window continue the hedge into fresh
+        // audio. A single repaired batch must not leave the next one stuck.
+        const spare=entry.audioLink;
+        if(target.raceUntil>now&&spare!==link&&writable(spare)&&frame.seq>=target.raceFrom)
+          post(entry,{t:'opusFrame',live:live(),key:target.key,...frame},spare);
         target.next=frame.seq+1;
       }
     }
@@ -8705,7 +8716,7 @@ const reserve=(()=>{
           job.recovered=now;
           // The arriving backlog is itself a buffer. Do not wait for
           // the startup target again when the first missing frame arrives.
-          job.time=now+.055;
+          job.time=now+.020;
           job.margin=delay;
         }
         if(job.time>now+3.75||job.nodes.size>=40)return fallback(job);
@@ -8733,15 +8744,29 @@ const reserve=(()=>{
         node.start(job.time);job.time+=0.1/rate;
       }catch{fallback(job)}finally{sample.close()}
     }
-    function request(job,recover=false){
-      if(!canHear(job.entry))return stopOutput();
-      const link=job.entry.conn;
-      if(link.bufferSize>0||link.dataChannel?.bufferedAmount>24576)return;
-      post(job.entry,{t:'opusWant',live:live(),key:job.key,next:job.next,played:job.played,repair:recover||performance.now()-job.last>350});
-      job.sent=performance.now();
+    function request(job,recover=false,switchPath=false){
+      const entry=job.entry;
+      if(!canHear(entry))return stopOutput();
+      if(entry.audioV1)warmAudioPath(entry);
+      const main=entry.conn,spare=entry.audioLink;
+      let link=job.link&&job.link===spare?spare:main;
+      if(switchPath||!writable(link)){
+        const other=link===main?spare:main;
+        if(writable(other))link=other;
+      }
+      if(!writable(link))return;
+      const now=performance.now();
+      // A delayed receipt from a former path must never reclaim the stream.
+      const packet={t:'opusWant',live:live(),key:job.key,next:job.next,played:job.played,
+        repair:recover||link!==job.link||now-job.last>350};
+      if(entry.audioV1)packet.hop=++job.hop;
+      if(post(entry,packet,link)){
+        job.sent=now;job.link=link;
+        if(recover)job.retry=now;
+      }
     }
     function startOutput(entry){
-      const job=output={entry,key:u(),time:null,next:0,nodes:new Set(),last:performance.now(),
+      const job=output={entry,key:u(),time:null,next:0,hop:0,future:new Map(),retry:-Infinity,jitter:0,nodes:new Set(),last:performance.now(),
         first:0,scheduled:0,played:-1,used:0,pcm:new Float32Array(4800)};
       try{
         const ctx=job.ctx=new AudioContext({sampleRate:48000});
@@ -8755,12 +8780,18 @@ const reserve=(()=>{
           const now=performance.now(),idle=now-job.last;
           if(job.time===null?idle>(relaying?1250:feed?1650:1250):idle>3350||ctx.state!=='running')
             return fallback(job);
-          if(now-job.sent>(job.time===null?245:idle>250?360:job.played>=0?480:600))request(job);
-        },125);
+          // Use real inter-arrival variation, never a longer startup buffer.
+          // After a missed batch ask on the other link before the scheduled
+          // samples run out. Keep using the winner instead of racing copies.
+          const threshold=Math.min(285,205+job.jitter*2);
+          if(job.next&&entry.audioV1&&writable(entry.audioLink)&&idle>threshold&&now-job.retry>230)
+            request(job,true,true);
+          else if(now-job.sent>(job.time===null?245:idle>250?360:job.played>=0?480:600))request(job);
+        },entry.audioV1?60:125);
       }catch{fallback(job)}
     }
     const traffic=new WeakMap();
-    function receive(entry,msg){
+    function receive(entry,msg,link){
       if(!permitted(entry))return true;
       const now=performance.now();
       let rate=traffic.get(entry);
@@ -8777,6 +8808,7 @@ const reserve=(()=>{
       if(msg.t==='opusWant'){
         if(++rate.asks>10||!canSend(entry)||!sending()||disabled===live()||
             !Number.isSafeInteger(msg.next)||msg.next<0)return true;
+        if(entry.audioV1&&(!Number.isSafeInteger(msg.hop)||msg.hop<=0))return true;
         const existing=!!input;
         const job=input||startInput();
         if(!job)return true;
@@ -8791,35 +8823,61 @@ const reserve=(()=>{
           job.targets.set(entry,target);
         }
         if(target.key!==msg.key||msg.next>job.seq)return true;
+        if(entry.audioV1){
+          if(msg.hop<=(target.hop||0))return true;
+          target.hop=msg.hop;
+          warmAudioPath(entry);
+        }
         if(Number.isSafeInteger(msg.played)&&msg.played>=-1&&msg.played<msg.next&&
             (msg.played<0||msg.played<target.next))
           target.played=Math.max(target.played??-1,msg.played);
         notify(job);
         // A playout receipt is not a request to repeat in-flight data.
         // Rewind only after a link change or an explicit recovery request.
-        if(target.link!==entry.conn||msg.repair===true||msg.played==null)
+        target.ack=msg.next;
+        if(target.link!==link||msg.repair===true||msg.played==null)
           target.next=Math.max(target.first,msg.next);
-        target.link=entry.conn;target.alive=now;
+        target.link=link;target.alive=now;
         flush(job,entry,target);
         return true;
       }
       const job=output;
       if(!job||job.entry!==entry||job.key!==msg.key||!canHear(entry)||msg.seq>8640000||
           !Number.isSafeInteger(msg.seq)||msg.seq<job.next)return true;
+      if(!Array.isArray(msg.parts)||msg.parts.length!==5||
+         msg.parts.some(str=>typeof str!=='string'||!str.length||str.length>1024)){
+        fallback(job);return true;
+      }
+      // The spare is unordered. Limit reordering to eight batches and
+      // retain only the approved voice payload, never a whole peer message.
+      // First admission always starts on ordered control, never on a hedge.
+      if(!job.next&&link!==entry.conn)return true;
       if(job.next&&msg.seq!==job.next){
+        if(entry.audioV1&&msg.seq-job.next<=8&&!job.future.has(msg.seq))
+          job.future.set(msg.seq,msg.parts.slice());
         if(now-job.sent>240)request(job,true);
         return true;
       }
+      decode(job,msg,now);
+      while(job===output&&job.future.has(job.next)){
+        const seq=job.next,parts=job.future.get(seq);
+        job.future.delete(seq);decode(job,{seq,parts},now);
+      }
+      return true;
+    }
+    function decode(job,msg,now){
       try{
-        if(!Array.isArray(msg.parts)||msg.parts.length!==5||
-            job.codec.decodeQueueSize>170||msg.parts.some(str=>typeof str!=='string'||!str.length||str.length>1024))
-          throw Error();
+        if(job.codec.decodeQueueSize>170)throw Error();
         if(!job.next)job.first=msg.seq;
         let stamp=msg.seq*100000;
         for(const str of msg.parts){
           const data=Uint8Array.from(atob(str),c=>c.charCodeAt(0));
           job.codec.decode(new EncodedAudioChunk({type:'key',timestamp:stamp,duration:20000,data}));
           stamp+=20000;
+        }
+        if(job.next){
+          const delta=now-job.last;
+          if(delta>30&&delta<245)job.jitter=.875*job.jitter+.125*Math.abs(delta-100);
         }
         job.next=msg.seq+1;job.last=now;
         // Forward only newly verified publisher frames. A new listener cannot
@@ -8831,7 +8889,6 @@ const reserve=(()=>{
           for(const [to,target] of relay.targets)flush(relay,to,target);
         }
       }catch{fallback(job)}
-      return true;
     }
     function reconcile(){
       if(!supported()){reset();return}
@@ -8846,7 +8903,31 @@ const reserve=(()=>{
       const entry=v.get(upstream());
       if((feed?feed.stream:M)&&!output&&disabled!==live()&&canHear(entry))startOutput(entry);
     }
-    return {receive,reconcile,reset,holding:()=>!!output&&canHear(output.entry),rebind(entry){if(output?.entry===entry)request(output,true)}};
+    function handover(){
+      // The publisher knows about a local route change even if the receiver
+      // cannot get a request through. Race a bounded, admitted span once,
+      // with the original sequence numbers. Never move the sender cursor.
+      const now=performance.now(),job=input;
+      if(output?.next&&now-output.last>135&&writable(output.entry.audioLink)){
+        // Ask again once the route is validated. A pre-switch request
+        // may still be in flight on the former network.
+        request(output,true,output.link!==output.entry.audioLink);
+      }
+      if(!job||!sending())return;
+      for(const [entry,target] of job.targets){
+        const other=entry.audioLink;
+        if(!target.ack||!canSend(entry)||!entry.audioV1||!writable(other)||
+           now-(target.lastBurst??-Infinity)<1200||now-target.alive>2200)continue;
+        target.lastBurst=now;
+        target.raceUntil=now+800;
+        target.raceFrom=job.seq;
+        for(const {frame,at} of job.frames.slice(-7)){
+          if(frame.seq<target.first||now-at>720)continue;
+          if(!writable(other)||!post(entry,{t:'opusFrame',live:live(),key:target.key,...frame},other))break;
+        }
+      }
+    }
+    return {receive,reconcile,reset,handover,holding:()=>!!output&&canHear(output.entry),rebind(entry){if(output?.entry===entry)request(output,true)}};
   }
   let solo;
   function reset(){
@@ -8879,16 +8960,16 @@ const reserve=(()=>{
       }
     });
   }
-  function receive(entry,msg){
+  function receive(entry,msg,link=entry?.conn){
     if(!audioTypes.has(msg?.t))return false;
-    if(!allowed()||!admitted(entry))return true;
+    if(!allowed()||!admitted(entry)||link!==entry.conn&&(!entry.audioV1||!link||link!==entry.audioLink))return true;
     if(!circle){
-      if(!msg.circle&&!msg.source&&available&&entry.opusV1)(solo??=channel()).receive(entry,msg);
+      if(!msg.circle&&!msg.source&&available&&entry.opusV1)(solo??=channel()).receive(entry,msg,link);
       return true;
     }
     if(group&&entry.opusGroup&&msg.circle===circle&&typeof msg.source==='string'){
       const feed=feeds.get(msg.source);
-      if(feed&&msg.live===feed.code)channels.get(feed)?.receive(entry,msg);
+      if(feed&&msg.live===feed.code)channels.get(feed)?.receive(entry,msg,link);
     }
     return true;
   }
@@ -8898,7 +8979,11 @@ const reserve=(()=>{
     if(available||group)window.removeEventListener('tilawa-audio-status',sync);
     reset();
   }
-  return {available,group,receive,sync,reset,dispose,holding:feed=>!!channels.get(feed)?.holding(),rebind(entry){
+  return {available,group,receive,sync,reset,dispose,handover(){
+    if(!allowed())return;
+    solo?.handover();
+    for(const engine of channels.values())engine.handover();
+  },holding:feed=>!!channels.get(feed)?.holding(),rebind(entry){
     solo?.rebind(entry);
     for(const engine of channels.values())engine.rebind(entry);
   }};
@@ -9056,14 +9141,67 @@ function finishPath(entry,conn){
   if(circle)refreshFeeds();
   else if(!e&&C!==x&&L&&!q){J=0;de()}
 }
-function attachPath(entry,conn,outgoing){
+// A separate, encrypted SCTP association can carry a missing span while
+// the room link is being repaired. It cannot carry admission, moderation,
+// state or microphone commands. Both paths can share one physical network.
+function clearAudioPath(entry){
+  clearTimeout(entry.audioExpiry);entry.audioExpiry=null;
+  entry.audioAttempt?.cancel();
+  entry.audioDrop?.();
+}
+function warmAudioPath(entry){
+  if(!entry.audioV1||!eligiblePath(entry)||!tilawaAudio?.active())return;
+  const now=performance.now();
+  entry.audioUsed=now;
+  if(!entry.audioExpiry){
+    const expire=()=>{
+      const left=5500-(performance.now()-entry.audioUsed);
+      if(left>0&&v.get(entry.conn.peer)===entry&&!S)entry.audioExpiry=setTimeout(expire,left);
+      else clearAudioPath(entry);
+    };
+    entry.audioExpiry=setTimeout(expire,5500);
+  }
+  // Only one dialler per pair, shared by all approved group publishers.
+  // Cool down after failed opens. Keep the primary path completely usable.
+  if(e||entry.audioLink||entry.audioAttempt||entry.probe||entry.routeAttempt||
+     entry.routeIncoming||$||!w?.open||now<(entry.audioNext??0))return;
+  entry.audioRetries=(entry.audioRetries||0)+1;
+  entry.audioNext=now+Math.min(60000,2500*2**Math.min(5,entry.audioRetries-1));
+  try{
+    // PeerJS 1.5.5 maps reliable:false to ordered:false (SCTP still
+    // retransmits). A stale pre-handover packet can't hold newer repairs.
+    const link=w.connect(entry.conn.peer,{reliable:false,serialization:'json',metadata:{tilawaRoute:3}});
+    if(link)attachPath(entry,link,true,true);
+  }catch{/* The spare never blocks the ordinary transport. */}
+}
+function installAudioPath(entry,conn){
+  const prior=entry.conn;
+  entry.audioLink=conn;entry.audioDrop=drop;
+  entry.audioRetries=0;
+  function drop(){
+    if(entry.audioLink!==conn)return;
+    entry.audioLink=entry.audioDrop=null;
+    conn.off('data',read);conn.off('close',drop);conn.off('error',drop);
+    try{conn.close()}catch{}
+  }
+  function read(packet){
+    if(entry.audioLink!==conn||entry.conn!==prior||S||!T||!entry.ready||
+       v.get(conn.peer)!==entry||!g.has(conn.peer)||b.has(conn.peer))return drop();
+    if(!reserve.receive(entry,packet,conn))drop();
+  }
+  conn.on('close',drop);conn.on('error',drop);conn.on('data',read);
+  warmAudioPath(entry);
+}
+function attachPath(entry,conn,outgoing,audioOnly=false){
   const reject=()=>{try{conn.close()}catch{}};
   if(!eligiblePath(entry)||conn.peer!==entry.conn.peer)return reject();
   // Simultaneous handover: each endpoint may have missed the other's
   // first offer while its signaling socket was offline. Keep at most one
   // candidate per direction. Only the teacher commits a winner, after
   // cryptographic verification, before sending its confirmation or ack.
-  const slot=outgoing?'routeAttempt':'routeIncoming';
+  if(audioOnly&&(!entry.audioV1||entry.audioLink||e===outgoing||
+     !tilawaAudio?.active()||!(circle?entry.opusGroup:entry.opusV1)))return reject();
+  const slot=audioOnly?'audioAttempt':outgoing?'routeAttempt':'routeIncoming';
   if(entry[slot]||entry.routeWinner)return reject();
   const prior=entry.conn,attempt={cancel};
   entry[slot]=attempt;
@@ -9076,7 +9214,7 @@ function attachPath(entry,conn,outgoing){
   }
   function choose(){
     if(!valid())return false;
-    if(e)entry.routeWinner=attempt;
+    if(e&&!audioOnly)entry.routeWinner=attempt;
     return true;
   }
   function detach(){
@@ -9094,7 +9232,8 @@ function attachPath(entry,conn,outgoing){
   }
   function adopt(){
     if(!valid())return cancel();
-    detach();finishPath(entry,conn);
+    detach();
+    if(audioOnly)installAudioPath(entry,conn);else finishPath(entry,conn);
   }
   async function proof(label){
     const pc=conn.peerConnection;
@@ -9104,7 +9243,7 @@ function attachPath(entry,conn,outgoing){
     const encoder=new TextEncoder();
     const key=await crypto.subtle.importKey('raw',encoder.encode(entry.challenge+entry.nonce),
       {name:'HMAC',hash:'SHA-256'},false,['sign']);
-    const text=JSON.stringify(['tilawa.route.2',k,e?conn.peer:x,prior.connectionId,conn.connectionId,
+    const text=JSON.stringify([audioOnly?'tilawa.audio.1':'tilawa.route.2',k,e?conn.peer:x,prior.connectionId,conn.connectionId,
       outgoing?local:remote,outgoing?remote:local,label,first,second]);
     return d(await crypto.subtle.sign('HMAC',key,encoder.encode(text)));
   }
@@ -9459,6 +9598,7 @@ const transientAdmissions=new Map();
     for(const entry of v.values())clearWatch(entry);
   }
   function clearWatch(entry){
+    clearAudioPath(entry);
     entry.routeAttempt?.cancel();entry.routeIncoming?.cancel();
     clearTimeout(entry.routeRetry);entry.routeRetry=null;
     clearTimeout(entry.probeTimer);
@@ -9568,6 +9708,7 @@ const transientAdmissions=new Map();
     if(S)return;
     const native=event?.type==='tariq-network';
     if(native){
+      if(event.detail==='available')reserve.handover();
       nativeLost=event.detail==='lost';
       clearTimeout(networkTick);networkTick=null;
       if(nativeLost){Me();return}
@@ -9778,7 +9919,7 @@ if(n.t==="offer"&&C===r&&n.epoch===A&&typeof n.offer==="string"&&/^[0-9a-f]{32}$
     // An incumbent data link may be half-open. Verify it independently;
     // the new connection must still go through normal admission.
     if(!S&&e&&T&&!P&&v.get(r)?.ready)probe(v.get(r));
-    if(S||P||!p(r)||r===x||b.has(r)||v.has(r)||v.size>=6||!e&&r!==k){n.close();return}const i={conn:n,last:-Infinity,ready:false,times:[],nonce:u(),phase:"initial"};v.set(r,i);i.timeout=setTimeout((()=>se(i)),restoringData?5500:2e4);const o=n=>f([t,n,k,e?r:x,i.challenge,i.nonce].join("|"));const a=()=>!S&&v.get(r)===i;watchDataLink(i);const lost=()=>{if(i.conn===n)lostLink(i)};n.on("close",lost);n.on("error",lost);n.on("open",(()=>{if(e&&a()){i.challenge=u();Y(i,{t:"challenge",value:i.challenge,netV1:true,routeV2:true,opusV1:reserve.available,opusGroup:reserve.group})}}));i.receive=async t=>{try{if(!a()||reserve.receive(i,t))return;const n=performance.now();i.times=i.times.filter((e=>n-e<2e3));if(i.times.push(n)>(e?16:80)||!t||typeof t!=="object"||typeof t.t!=="string"){se(i);return}if(i.ready){if(!pathMessage(i,t))be(i,t);return}const s=e=>typeof e==="string"&&/^[0-9a-f]{32}$/.test(e);if(!e&&i.phase==="initial"&&t.t==="challenge"&&s(t.value)){i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;i.netV1=t.netV1===true;i.phase="proof";i.challenge=t.value;const e=await o("guest");if(a())Y(i,{t:"hello",nonce:i.nonce,proof:e})}else if(e&&i.phase==="initial"&&t.t==="hello"&&s(t.nonce)){i.phase="checking";i.nonce=t.nonce;if(t.proof!==await o("guest")||!a()){se(i);return}const e=await o("host");if(!a())return;
+    if(S||P||!p(r)||r===x||b.has(r)||v.has(r)||v.size>=6||!e&&r!==k){n.close();return}const i={conn:n,last:-Infinity,ready:false,times:[],nonce:u(),phase:"initial"};v.set(r,i);i.timeout=setTimeout((()=>se(i)),restoringData?5500:2e4);const o=n=>f([t,n,k,e?r:x,i.challenge,i.nonce].join("|"));const a=()=>!S&&v.get(r)===i;watchDataLink(i);const lost=()=>{if(i.conn===n)lostLink(i)};n.on("close",lost);n.on("error",lost);n.on("open",(()=>{if(e&&a()){i.challenge=u();Y(i,{t:"challenge",value:i.challenge,netV1:true,routeV2:true,audioV1:!!(reserve.available||reserve.group),opusV1:reserve.available,opusGroup:reserve.group})}}));i.receive=async t=>{try{if(!a()||reserve.receive(i,t))return;const n=performance.now();i.times=i.times.filter((e=>n-e<2e3));if(i.times.push(n)>(e?16:80)||!t||typeof t!=="object"||typeof t.t!=="string"){se(i);return}if(i.ready){if(!pathMessage(i,t))be(i,t);return}const s=e=>typeof e==="string"&&/^[0-9a-f]{32}$/.test(e);if(!e&&i.phase==="initial"&&t.t==="challenge"&&s(t.value)){i.routeV2=t.routeV2===true;i.audioV1=t.audioV1===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;i.netV1=t.netV1===true;i.phase="proof";i.challenge=t.value;const e=await o("guest");if(a())Y(i,{t:"hello",nonce:i.nonce,proof:e})}else if(e&&i.phase==="initial"&&t.t==="hello"&&s(t.nonce)){i.phase="checking";i.nonce=t.nonce;if(t.proof!==await o("guest")||!a()){se(i);return}const e=await o("host");if(!a())return;
 const signature=recurring?await classroomKeys.sign(admin,'owner',e):{};
 if(!a())return;
 i.phase="name";
@@ -9794,8 +9935,8 @@ if(!a())return;
 clearTimeout(i.timeout);
 if(restoringData)i.timeout=setTimeout(()=>se(i),6500);
 i.ready=true;i.portraitV1=t.portraitV1===true;
-Y(i,{t:"join",name:c,photo:recurring?photo:"",portraitV1:true,netV1:true,routeV2:true,opusV1:reserve.available,opusGroup:reserve.group,...credentials})
-}else if(e&&i.phase==="name"&&t.t==="join"){i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;
+Y(i,{t:"join",name:c,photo:recurring?photo:"",portraitV1:true,netV1:true,routeV2:true,audioV1:!!(reserve.available||reserve.group),opusV1:reserve.available,opusGroup:reserve.group,...credentials})
+}else if(e&&i.phase==="name"&&t.t==="join"){i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.audioV1=t.audioV1===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;
 if(recurring){
   i.phase="authenticating";
   i.name=l(t.name,24)||"طالب";
@@ -9874,6 +10015,7 @@ if(rejectFull(i))return;i.ready=true;g.set(r,{id:r,name:l(t.name,24)||"طالب"
     w=t;androidRoute?.bind(t);
     const n=()=>!S&&w===t;const r=()=>{if(!n())return;if(!T&&!restoringData)Le();else signalLost()};if(!reopening)xe=setTimeout((()=>{if(n()&&!T)Le()}),[5500,7e3,8500][ke-1]);t.on("connection",conn=>{
     if(!n()||!T){conn.close();return}
+    if(conn.metadata?.tilawaRoute===3){attachPath(v.get(conn.peer),conn,false,true);return}
     if(conn.metadata?.tilawaRoute===2){attachPath(v.get(conn.peer),conn,false);return}
     if(e)we(conn);else conn.close()
   });t.on("call",(e=>n()?pe(e):e.close()));t.on("disconnected",r);t.on("close",r);t.on("error",(t=>{if(!n())return;if(["network","socket-error","socket-closed","server-error"].includes(t.type)){queueMicrotask(()=>{if(n()&&!t.open&&!W)r()});return}if((T||restoringData)&&["unavailable-id","peer-unavailable","webrtc","disconnected"].includes(t.type))return;if(!e&&t.type==="peer-unavailable"&&!T){re("الحلقة غير متاحة الآن. تأكّد من رابط المعلّم وأن الحلقة ما زالت مفتوحة.");return}if(!T&&t.type==="unavailable-id"&&ke>1){Le();return}ie()}));t.on("open",(()=>{if(!n())return;clearTimeout(xe);clearTimeout(W);W=null;if(T||restoringData){signalReady();return}if(e){T=true;clearTimeout(j);
@@ -13107,12 +13249,12 @@ const c=e=>(...t)=>{if(a===p)e(...t)};const d=createLesson({room:l,host:r,admin,
   }
   (function updates(){
 const current={
-  "version": "1.0.22",
-  "build": 23,
+  "version": "1.0.23",
+  "build": 24,
   "notes": [
-    "أزلنا انتظار الثانيتين عند بدء التلاوة المحمية. يبدأ مخزون الصوت بنحو نصف ثانية ويتكيّف بعد الانقطاع.",
-    "حماية مستقلة للحوار الجماعي. يمكن لكل مشارك تفعيلها قبل الدخول، ويستمر صوت الآخرين أثناء استعادة اتصال أحدهم.",
-    "أضفنا «أولوية الاستمرارية» في إعدادات البث لمن يفضّل مخزونًا أطول على الشبكات كثيرة الانقطاع. إذا انقطعت الشبكة تمامًا قد يتوقف الصوت حتى عودتها."
+    "تتجه المقاطع الناقصة تلقائيًا إلى اتصال احتياطي مشفّر عند تعثّر التلاوة أو الحوار الجماعي، حتى والشاشة مقفلة.",
+    "بقي مخزون البداية السريع ٠٫٤٨ ثانية. عند تبدّل الشبكة يرسل الجهاز آخر المقاطع فورًا، ويُشغّل المستمع كل مقطع مرة واحدة.",
+    "حدّثوا أجهزة الحلقة وفعّلوا صوت الخلفية والحماية المطلوبة قبل الدخول. إذا انقطع الاتصالان معًا قد يتوقف الصوت مؤقتًا."
   ]
 }
 ;

@@ -14,10 +14,12 @@ module.exports=function recovery(source,media,rebind){
   edit(source.slice(start,end),media+'\n'+rebind+'\n');
   edit('t.on("connection",(t=>n()&&e&&T?we(t):t.close()))',`t.on("connection",conn=>{
     if(!n()||!T){conn.close();return}
+    if(conn.metadata?.tilawaRoute===3){attachPath(v.get(conn.peer),conn,false,true);return}
     if(conn.metadata?.tilawaRoute===2){attachPath(v.get(conn.peer),conn,false);return}
     if(e)we(conn);else conn.close()
   })`);
-  edit('    clearTimeout(entry.probeTimer);\n    entry.conn.peerConnection?',`    entry.routeAttempt?.cancel();entry.routeIncoming?.cancel();
+  edit('    clearTimeout(entry.probeTimer);\n    entry.conn.peerConnection?',`    clearAudioPath(entry);
+    entry.routeAttempt?.cancel();entry.routeIncoming?.cancel();
     clearTimeout(entry.routeRetry);entry.routeRetry=null;
     clearTimeout(entry.probeTimer);
     entry.conn.peerConnection?`);
@@ -34,10 +36,10 @@ module.exports=function recovery(source,media,rebind){
     'watchDataLink(i);const lost=()=>{if(i.conn===n)lostLink(i)};n.on("close",lost);n.on("error",lost);');
   edit('n.on("data",(async t=>{try{if(!a())return;', 'i.receive=async t=>{try{if(!a()||reserve.receive(i,t))return;');
   edit('else se(i)}catch{se(i)}}))}let ke=0', 'else se(i)}catch{se(i)}};n.on("data",t=>{if(i.conn===n)i.receive(t)})}let ke=0');
-  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true,opusV1:reserve.available,opusGroup:reserve.group');
-  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;i.netV1=t.netV1===true;i.phase="proof"');
-  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,opusV1:reserve.available,opusGroup:reserve.group,...credentials');
-  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;');
+  edit('value:i.challenge,netV1:true','value:i.challenge,netV1:true,routeV2:true,audioV1:!!(reserve.available||reserve.group),opusV1:reserve.available,opusGroup:reserve.group');
+  edit('i.netV1=t.netV1===true;i.phase="proof"', 'i.routeV2=t.routeV2===true;i.audioV1=t.audioV1===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;i.netV1=t.netV1===true;i.phase="proof"');
+  edit('netV1:true,...credentials', 'netV1:true,routeV2:true,audioV1:!!(reserve.available||reserve.group),opusV1:reserve.available,opusGroup:reserve.group,...credentials');
+  edit('i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;', 'i.portraitV1=t.portraitV1===true;i.netV1=t.netV1===true;i.routeV2=t.routeV2===true;i.audioV1=t.audioV1===true;i.opusV1=reserve.available&&t.opusV1===true;i.opusGroup=reserve.group&&t.opusGroup===true;');
   // Only the receiver can tell whether new audio reaches it. A route hint
   // rides an existing authenticated ping and carries no network details.
   edit('clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;',`clearTimeout(entry.probeTimer);entry.probeTimer=null;entry.probe=null;
@@ -161,6 +163,7 @@ module.exports=function recovery(source,media,rebind){
     if(S)return;
     const native=event?.type==='tariq-network';
     if(native){
+      if(event.detail==='available')reserve.handover();
       nativeLost=event.detail==='lost';
       clearTimeout(networkTick);networkTick=null;
       if(nativeLost){Me();return}

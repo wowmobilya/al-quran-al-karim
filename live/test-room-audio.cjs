@@ -254,7 +254,7 @@ function guarded(publish=false,group=false,steady=false){
     addEventListener(){},removeEventListener(){},
     setInterval(cb){timers.add(cb);return cb},clearInterval(cb){timers.delete(cb)},
     tilawaAudio:{protectedAudio:()=>true,groupAudio:()=>group,steady:()=>steady,active:()=>true,keepMic:()=>publish},
-    Y:(to,msg)=>{assert.equal(to,entry);sent.push(msg);return true},
+    warmAudioPath(){},Y:(to,msg)=>{assert.equal(to,entry);sent.push(msg);return true},
     onProtected:on=>stages.push(on)
   };
   env.window=env;
@@ -427,5 +427,78 @@ test('a legacy speaker cannot cause a student to suppress native playback, a rel
   t.receive({...route,t:'opusFrame',seq:0,parts:Array(5).fill('BA==')});assert.equal(t.nodes.length,1);
   f.protectedSource=false;t.guard.sync();await Promise.resolve();
   assert.deepEqual(t.stages,[true,false]);assert(!t.guard.holding(f));
+  t.guard.dispose();
+});
+
+test('first late batch uses the spare without increasing the startup time or playing duplicates',async()=>{
+  const t=guarded(),packets=[];
+  t.entry.audioV1=true;
+  const spare=t.entry.audioLink={open:true,send:p=>packets.push(p)};
+  t.guard.sync();await Promise.resolve();t.frame(0);
+  assert.equal(t.playback[0],.48);t.advance(190);
+  assert.equal(packets.length,0);t.advance(40);
+  assert.equal(packets.length,1);
+  assert.equal(packets[0].next,1);assert(packets[0].repair);
+  const frame={t:'opusFrame',key:t.key,live:'live',seq:1,parts:Array(5).fill('BA==')};
+  t.guard.receive(t.entry,frame,{open:true});
+  assert.equal(t.nodes.length,1);
+  t.guard.receive(t.entry,frame,spare);t.frame(1);
+  assert.equal(t.nodes.length,2);
+  assert.ok(Math.abs(t.playback[1]-.58)<.002);
+  t.nodes[0].onended();
+  for(let i=2;i<=7;i++){
+    t.advance(100);t.guard.receive(t.entry,{...frame,seq:i},spare);
+  }
+  assert.equal(t.sent.length,1);assert(!packets.at(-1).repair);
+  t.advance(245);assert.equal(t.sent.at(-1).next,8);assert(t.sent.at(-1).repair);
+  t.guard.dispose();
+});
+test('a delayed older receipt cannot rewind or redirect a repaired publisher',()=>{
+  const t=guarded(true),frames=[];
+  t.entry.audioV1=true;
+  const spare=t.entry.audioLink={open:true,send:p=>frames.push(p)};
+  t.receive({hop:1});t.speak();t.speak();
+  const want={t:'opusWant',live:'live',key:t.key,next:1,repair:true,hop:3};
+  t.guard.receive(t.entry,want,spare);
+  t.receive({...want,next:0,hop:2});t.speak();
+  assert.deepEqual(t.sent.map(m=>m.seq),[0,1]);
+  assert.deepEqual(frames.map(m=>m.seq),[1,2]);
+  t.env.b.add('remote');t.speak();
+  assert.equal(frames.length,2);
+  t.guard.dispose();
+});
+
+test('native handover hedges only the last admitted span once and never on a muted or revoked mic',()=>{
+  const t=guarded(true),frames=[];
+  t.entry.audioV1=true;
+  t.entry.audioLink={open:true,send:p=>frames.push(p)};
+  t.receive({hop:1});
+  for(let i=0;i<10;i++){t.speak();t.advance(100)}
+  t.receive({next:3,hop:2,played:1});t.guard.handover();t.guard.handover();
+  assert.deepEqual(frames.map(m=>m.seq),[3,4,5,6,7,8,9]);
+  t.speak();assert.equal(t.sent.at(-1).seq,10);assert.equal(frames.at(-1).seq,10);
+  t.advance(1300);t.speak();
+  t.track.enabled=false;t.guard.handover();
+  t.track.enabled=true;t.env.b.add('remote');t.guard.handover();
+  assert.equal(frames.length,8);
+  t.guard.dispose();
+});
+
+test('unordered spare waits for the first approved block, holds a bounded lookahead and drains in sequence',async()=>{
+  const t=guarded();
+  const link=t.entry.audioLink={open:true,send(){}};
+  t.entry.audioV1=true;
+  t.guard.sync();await Promise.resolve();
+  function advance(seq){
+    t.guard.receive(t.entry,{t:'opusFrame',key:t.key,live:'live',seq,parts:Array(5).fill('BA==')},link);
+  }
+  advance(5);assert.equal(t.playback.length,0);
+  t.frame(0);advance(4);advance(2);advance(2);advance(3);advance(10);
+  assert.equal(t.playback.length,1);
+  advance(1);assert.equal(t.playback.length,5);
+  t.frame(2);assert.equal(t.playback.length,5);
+  for(let i=5;i<=9;i++)advance(i);
+  assert.equal(t.playback.length,10);
+  advance(10);assert.equal(t.playback.length,11);
   t.guard.dispose();
 });
