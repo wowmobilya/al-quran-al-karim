@@ -222,7 +222,7 @@ test('reserve is local, optional and depends on foreground audio consent',()=>{
 
 const reserveSource=fs.readFileSync(path.join(__dirname,'src/room-reserve.js'),'utf8');
 function guarded(publish=false){
-  const key='a'.repeat(32),sent=[],stages=[],timers=new Set(),playback=[];
+  const key='a'.repeat(32),sent=[],stages=[],timers=new Set(),playback=[],nodes=[];
   const track={readyState:'live',enabled:true};
   const entry={ready:true,opusV1:true,conn:{peer:'remote',open:true,dataChannel:{bufferedAmount:0}}};
   let tap,ctx,now=100;
@@ -241,7 +241,7 @@ function guarded(publish=false){
     createMediaStreamSource(){return {connect(){},disconnect(){}}}
     createScriptProcessor(){return tap={connect(){},disconnect(){}}}
     createBufferSource(){
-      return {connect(){},disconnect(){},playbackRate:{},start(t){playback.push(t)},stop(){playback.push('stop')}};
+      return {connect(){},disconnect(){},playbackRate:{},start(t){nodes.push(this);playback.push(t)},stop(){playback.push('stop')}};
     }
   }
   const env={
@@ -259,9 +259,9 @@ function guarded(publish=false){
   };
   env.window=env;
   const guard=vm.runInNewContext(reserveSource+';reserve',env);
-  return {env,guard,entry,sent,stages,timers,playback,track,
+  return {env,guard,entry,sent,stages,timers,playback,track,nodes,
     advance(ms){now+=ms;if(ctx)ctx.currentTime+=ms/1000;for(const tick of timers)tick()},
-    speak(){tap.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4800)}})},
+    speak(level=0){tap.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4800).fill(level)}})},
     receive:msg=>guard.receive(entry,{t:'opusWant',live:env.L,key,next:0,...msg}),
     frame(seq){this.receive({t:'opusFrame',seq,parts:Array(5).fill('BA==')})}
   };
@@ -286,7 +286,7 @@ test('1.2 second gap and authenticated rebind leave a contiguous playback schedu
   t.guard.rebind(t.entry);assert.equal(t.sent.at(-1).next,1);
   t.frame(2);t.frame(0);assert.equal(t.playback.length,1);
   for(let seq=1;seq<=12;seq++)t.frame(seq);
-  assert.equal(t.playback.length,13);assert.equal(t.playback[0],2.6);
+  assert.equal(t.playback.length,13);assert.equal(t.playback[0],2.05);
   for(let i=1;i<13;i++)assert(Math.abs(t.playback[i]-t.playback[i-1]-0.1)<0.003);
   t.advance(3500);assert.deepEqual(t.stages,[true,false]);
   t.guard.sync();await Promise.resolve();assert.equal(t.stages.length,2);
@@ -311,4 +311,47 @@ test('unsupported or untrusted peers get no audio and corrupt packets restore RT
   t.receive({t:'opusFrame',seq:0,parts:['bad']});
   assert.deepEqual(t.stages,[true,false]);assert.equal(t.sent.at(-1).t,'opusEnd');
   assert.equal(t.timers.size,0);t.guard.dispose();
+});
+
+test('reader cue follows actual playout of a voiced segment, not receipt, noise or a stale reply',()=>{
+  const t=guarded(true),cue=[];
+  t.env.onTail=value=>cue.push(value);
+  t.receive({played:-1});t.speak(.15);
+  for(let i=0;i<4;i++)t.speak(.0002);
+  t.receive({next:5,played:-1});assert.deepEqual(cue,['waiting']);
+  t.receive({next:5,played:1,key:'c'.repeat(32)});
+  t.receive({next:5,played:5});
+  assert.deepEqual(cue,['waiting']);
+  t.receive({next:5,played:0});assert.equal(cue.at(-1),'done');
+  t.speak(.04);assert.equal(cue.at(-1),'waiting');
+  t.guard.reset();assert.equal(cue.at(-1),'');
+  assert.equal(t.timers.size,0);
+});
+test('playout acknowledgments do not request duplicate packets, repair on demand still works',()=>{
+  const t=guarded(true);
+  t.receive({played:-1});for(let i=0;i<6;i++)t.speak();
+  assert.equal(t.sent.length,6);
+  t.receive({next:4,played:2});assert.equal(t.sent.length,6);
+  t.receive({next:4,played:2,repair:true});assert.deepEqual(t.sent.slice(-2).map(m=>m.seq),[4,5]);
+  t.guard.dispose();
+});
+test('a brief overrun resumes at the next segment without a second startup buffer or replay',async()=>{
+  const t=guarded();
+  t.guard.sync();await Promise.resolve();t.frame(0);t.advance(2300);
+  t.frame(1);t.frame(1);t.frame(2);
+  assert.equal(t.playback.length,3);
+  assert(t.playback[1]>2.3&&t.playback[1]<2.4);
+  t.env.O=true;t.guard.sync();await Promise.resolve();
+  assert.deepEqual(t.stages,[true,false]);assert.equal(t.timers.size,0);
+});
+test('a receipt reports only completed remote playback, stop cancels every queued node',async()=>{
+  const t=guarded();
+  t.guard.sync();await Promise.resolve();t.frame(0);t.frame(1);
+  assert.equal(t.sent[0].played,-1);
+  t.nodes[0].onended();
+  t.guard.rebind(t.entry);assert.equal(t.sent.at(-1).played,0);
+  assert.equal(t.sent.at(-1).next,2);assert(t.sent.at(-1).repair);
+  t.guard.dispose();
+  assert.equal(t.nodes[1].onended,null);assert.equal(t.playback.at(-1),'stop');
+  assert.equal(t.timers.size,0);
 });

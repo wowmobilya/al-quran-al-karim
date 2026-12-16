@@ -7,7 +7,8 @@ module.exports=function recovery(source,media,rebind){
   edit('}catch{ie();return}w=t;const n=()=>!S&&w===t;',`}catch{ie();return}
     w=t;androidRoute?.bind(t);
     const n=()=>!S&&w===t;`);
-  const start=source.indexOf('  function watchLink(call,done){');
+  const start=source.indexOf('  function limitLink(pc){');
+  if(source.split('limitLink(').length!==3)throw Error('Review sender policy callers');
   const end=source.indexOf('  function sendFeed(',start);
   if(start<0||end<start)throw Error('Missing media link hook');
   edit(source.slice(start,end),media+'\n'+rebind+'\n');
@@ -151,14 +152,31 @@ module.exports=function recovery(source,media,rebind){
     tilawaAudio?.sync('',o.reconnecting);Ee.setStream(null);return
   }`);
   edit('S=true;T=false;changeCircle(\'\');stopNetwork();',"S=true;T=false;reserve.dispose();changeCircle('');stopNetwork();");
-  edit('onVoice=()=>{},onState:r','onVoice=()=>{},onProtected=()=>{},onState:r');
+  edit('onVoice=()=>{},onState:r','onVoice=()=>{},onProtected=()=>{},onTail=()=>{},onState:r');
   edit('function X(){if(!S)r({group:', 'function X(){reserve.sync();if(!S)r({group:');
   edit('function ne(){studioTrack=null;', 'function ne(keep=false){if(!keep)reserve.reset();studioTrack=null;');
   edit('const n=L,r=J;ne();L=n;', 'const n=L,r=J;ne(true);L=n;');
   edit('i(e)}function fe(t)', 'i(e);reserve.sync()}function fe(t)');
-  edit('function Mt(){if(o?.group)', 'function protectedAudio(on){S.volume=on?0:1;if(on)message("حماية التلاوة مفعّلة. يبدأ الصوت بعد نحو ٣ ثوانٍ.")}function Mt(){if(o?.group)');
-  edit('onStream:qt,onChat:St,','onStream:qt,onProtected:protectedAudio,onChat:St,');
-  edit('onStream:c(W.onStream),','onStream:c(W.onStream),onProtected:c(W.onProtected),');
-  edit('tilawaAudio?.reset();','protectedAudio(false);tilawaAudio?.reset();');
+  edit('function Mt(){if(o?.group)', `  let tailNoted=false;
+  function readerTail(state){
+    const ready=state==='done';
+    ce.querySelector('use')?.setAttribute('href',ready?'#i-check':'#i-stop');
+    if(state){
+      ce.setAttribute('aria-description',ready?'اكتمل تشغيل آخر مقطع مرصود':'ما زال الصوت قيد الوصول');
+      if(!tailNoted){
+        tailNoted=true;
+        message('بعد آخر كلمة انتظر علامة الصح على زر الإيقاف حتى يكتمل تشغيل المقطع.');
+      }
+    }else{ce.removeAttribute('aria-description');tailNoted=false}
+  }
+  function protectedAudio(on,failed){
+    S.volume=on?0:1;
+    if(on)message('حماية التلاوة مفعّلة. يبدأ الصوت بعد نحو ثانيتين.');
+    else if(failed)message('تعذّرت الحماية. عُدنا إلى مسار الصوت المباشر.');
+  }
+  function Mt(){if(o?.group)`);
+  edit('onStream:qt,onChat:St,','onStream:qt,onProtected:protectedAudio,onTail:readerTail,onChat:St,');
+  edit('onStream:c(W.onStream),','onStream:c(W.onStream),onProtected:c(W.onProtected),onTail:c(W.onTail),');
+  edit('tilawaAudio?.reset();','readerTail(\'\');protectedAudio(false);tilawaAudio?.reset();');
   return source;
 };

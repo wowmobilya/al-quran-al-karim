@@ -3,7 +3,7 @@
 // No files, server endpoint, room-wide relay or extra microphone permission.
 const reserve=(()=>{
   const config={codec:'opus',numberOfChannels:1,sampleRate:48000};
-  const delay=2.6, history=40;
+  const delay=2.05, history=40;
   const available=!!(bundled&&tilawaAudio?.protectedAudio?.()&&window.AudioEncoder&&
     window.AudioDecoder&&window.AudioContext&&window.AudioData);
   let input=null,output=null,disabled='',pending=false;
@@ -14,6 +14,33 @@ const reserve=(()=>{
   const mic=()=>R?.getAudioTracks()[0];
   const sending=()=>!S&&T&&C===x&&R&&mic()?.enabled&&mic().readyState==='live'&&
     tilawaAudio.keepMic()&&!circle&&!O&&!exampleData&&L;
+  // Only an end event from the remote playout node can complete a segment.
+  // The envelope is local to the reader. No speech levels, words or voice
+  // signatures are sent. A cue never blocks Stop, mute or changing turns.
+  function tail(job,state){
+    if(state!==job.cue){
+      job.cue=state;
+      if(typeof onTail==='function')onTail(state);
+    }
+  }
+  function notify(job){
+    if(job!==input)return;
+    const targets=[...job.targets.values()];
+    if(!targets.length||targets.some(t=>t.played==null))return tail(job,'');
+    const ended=job.lastSound>=0&&job.seq>job.lastSound+3&&
+      targets.every(t=>t.played>=job.lastSound&&t.first<=job.lastSound);
+    tail(job,ended?'done':'waiting');
+  }
+  function sound(job,block,index){
+    let energy=0;
+    for(let i=0;i<block.length;i++)energy+=block[i]*block[i];
+    const level=energy/block.length;
+    job.floor=Math.min(.00007,.998*job.floor+.002*level);
+    if(level>Math.max(.000004,job.floor*4)){
+      job.lastSound=Math.floor(index/5);
+      if(job.cue==='done')notify(job);
+    }
+  }
   function close(job){
     if(!job)return;
     clearInterval(job.timer);
@@ -23,13 +50,13 @@ const reserve=(()=>{
   }
   function stopInput(){
     const old=input;input=null;
-    if(old){old.targets.clear();old.frames.length=0;close(old)}
+    if(old){tail(old,'');old.targets.clear();old.frames.length=0;close(old)}
   }
-  function stopOutput(){
+  function stopOutput(failed=false){
     const old=output;output=null;
     if(!old)return;
     for(const node of old.nodes){node.onended=null;node.disconnect();node.stop()}
-    close(old);onProtected(false);
+    close(old);onProtected(false,failed);
   }
   function reset(){
     stopOutput();stopInput();disabled='';
@@ -38,7 +65,7 @@ const reserve=(()=>{
   // every room snapshot. A fresh turn is required to negotiate it again.
   function fallback(job){
     if(job===output){
-      disabled=L;stopOutput();
+      disabled=L;stopOutput(true);
       if(canHear(job.entry))Y(job.entry,{t:'opusEnd',live:L,key:job.key});
     }else if(job===input){
       disabled=L;
@@ -121,7 +148,7 @@ const reserve=(()=>{
     job.source?.disconnect();job.source=null;
   }
   function startInput(){
-    const job=input={targets:new Map(),frames:[],batch:[],seq:0};
+    const job=input={targets:new Map(),frames:[],batch:[],seq:0,lastSound:-1,floor:0,cue:''};
     try{
       const codec=job.codec=new AudioEncoder({output:chunk=>publish(job,chunk),error:()=>fallback(job)});
       codec.configure({...config,bitrate:32000,opus:{frameDuration:20000}});
@@ -145,6 +172,7 @@ const reserve=(()=>{
             block.set(pcm.subarray(i,i+size),offset);offset+=size;i+=size;
             if(offset!==960)continue;
             if(codec.encodeQueueSize>15)return fallback(job);
+            sound(job,block,stamp/20000);
             const sample=new AudioData({format:'f32',numberOfChannels:1,sampleRate:48000,
               numberOfFrames:960,timestamp:stamp,data:block});
             try{codec.encode(sample)}finally{sample.close()}
@@ -160,7 +188,7 @@ const reserve=(()=>{
         if(job.track!==voiceFor(R).getAudioTracks()[0])job.encode([]);
         for(const [entry,target] of job.targets)
           if(!permitted(entry)||performance.now()-target.alive>10000)job.targets.delete(entry);
-        if(!job.targets.size)stopInput();
+        if(!job.targets.size)stopInput();else notify(job);
       },500);
       return job;
     }catch{fallback(job);return null}
@@ -177,11 +205,23 @@ const reserve=(()=>{
       job.used=0;
       const now=ctx.currentTime;
       if(job.time===null)job.time=now+delay;
-      if(job.time<now+0.005||job.time>now+delay+0.9||job.nodes.size>=38)return fallback(job);
+      // Allow two bounded late arrivals in a 30-second window. Rebase
+      // only the next unplayed frame, never replay a completed syllable.
+      if(job.time<now+0.005){
+        if(now-job.time>.65)return fallback(job);
+        if(!job.rebased||now-job.rebased>30){job.rebased=now;job.slips=0}
+        if(++job.slips>2)return fallback(job);
+        job.time=now+.045;
+      }
+      if(job.time>now+delay+1||job.nodes.size>=34)return fallback(job);
       const buffer=ctx.createBuffer(1,4800,48000);buffer.copyToChannel(job.pcm,0);
       const node=ctx.createBufferSource();node.buffer=buffer;
       node.connect(ctx.destination);job.nodes.add(node);
-      node.onended=()=>{job.nodes.delete(node);node.disconnect()};
+      const seq=job.first+job.scheduled++;
+      node.onended=()=>{
+        job.nodes.delete(node);node.disconnect();
+        if(job===output)job.played=Math.max(job.played,seq);
+      };
       // Independent mobile clocks drift. Filter short packet bursts and
       // correct small, persistent differences without duplicating a word.
       job.margin=0.96*(job.margin??delay)+0.04*(job.time-now);
@@ -190,14 +230,16 @@ const reserve=(()=>{
       node.start(job.time);job.time+=0.1/rate;
     }catch{fallback(job)}finally{sample.close()}
   }
-  function request(job){
+  function request(job,recover=false){
     if(!canHear(job.entry))return stopOutput();
-    Y(job.entry,{t:'opusWant',live:L,key:job.key,next:job.next});
+    const link=job.entry.conn;
+    if(link.bufferSize>0||link.dataChannel?.bufferedAmount>24576)return;
+    Y(job.entry,{t:'opusWant',live:L,key:job.key,next:job.next,played:job.played,repair:recover||performance.now()-job.last>350});
     job.sent=performance.now();
   }
   function startOutput(entry){
     const job=output={entry,key:u(),time:null,next:0,nodes:new Set(),last:performance.now(),
-      used:0,pcm:new Float32Array(4800)};
+      first:0,scheduled:0,played:-1,used:0,pcm:new Float32Array(4800)};
     try{
       const ctx=job.ctx=new AudioContext({sampleRate:48000});
       job.codec=new AudioDecoder({output:data=>play(job,data),error:()=>fallback(job)});
@@ -208,9 +250,9 @@ const reserve=(()=>{
         if(output!==job)return;
         if(!canHear(entry))return stopOutput();
         const now=performance.now(),idle=now-job.last;
-        if(job.time===null?idle>1250:ctx.currentTime>=job.time||idle>4000||ctx.state!=='running')
+        if(job.time===null?idle>1250:ctx.currentTime>=job.time+.65||idle>3350||ctx.state!=='running')
           return fallback(job);
-        if(now-job.sent>(idle>350?420:2400))request(job);
+        if(now-job.sent>(idle>350?420:job.played>=0?480:1800))request(job);
       },125);
     }catch{fallback(job)}
   }
@@ -241,7 +283,15 @@ const reserve=(()=>{
         job.targets.set(entry,target);
       }
       if(target.key!==msg.key||msg.next>job.seq)return true;
-      target.next=Math.max(target.first,msg.next);target.alive=now;
+      if(Number.isSafeInteger(msg.played)&&msg.played>=-1&&msg.played<msg.next&&
+          (msg.played<0||msg.played<target.next))
+        target.played=Math.max(target.played??-1,msg.played);
+      notify(job);
+      // A playout receipt is not a request to repeat in-flight data.
+      // Rewind only after a link change or an explicit recovery request.
+      if(target.link!==entry.conn||msg.repair===true||msg.played==null)
+        target.next=Math.max(target.first,msg.next);
+      target.link=entry.conn;target.alive=now;
       flush(job,entry,target);
       return true;
     }
@@ -249,13 +299,14 @@ const reserve=(()=>{
     if(!job||job.entry!==entry||job.key!==msg.key||!canHear(entry)||msg.seq>8640000||
         !Number.isSafeInteger(msg.seq)||msg.seq<job.next)return true;
     if(job.next&&msg.seq!==job.next){
-      if(now-job.sent>400)request(job);
+      if(now-job.sent>400)request(job,true);
       return true;
     }
     try{
       if(!Array.isArray(msg.parts)||msg.parts.length!==5||
           job.codec.decodeQueueSize>170||msg.parts.some(str=>typeof str!=='string'||!str.length||str.length>1024))
         throw Error();
+      if(!job.next)job.first=msg.seq;
       let stamp=msg.seq*100000;
       for(const str of msg.parts){
         const data=Uint8Array.from(atob(str),c=>c.charCodeAt(0));
@@ -290,5 +341,5 @@ const reserve=(()=>{
     if(available)window.removeEventListener('tilawa-audio-status',sync);
     reset();
   }
-  return {available,receive,sync,reset,dispose,rebind(entry){if(output?.entry===entry)request(output)}};
+  return {available,receive,sync,reset,dispose,rebind(entry){if(output?.entry===entry)request(output,true)}};
 })();

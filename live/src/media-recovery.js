@@ -8,7 +8,8 @@ function watchLink(call,done,receiving=false){
   usageMeter?.wake();
   const pc=call.peerConnection;
   if(!pc?.addEventListener)return;
-  let timer=null,track=null,stopped=false,releasePlayout;
+  let timer=null,track=null,stopped=false;
+  const quality=roomQuality(pc,receiving,()=>!S&&!Te&&!stopped,()=>g.size>4);
   const progress=roomProgress({
     valid:()=>!S&&!Te&&!stopped&&track?.readyState==='live'&&track.enabled,
     pending:()=>{
@@ -33,7 +34,7 @@ function watchLink(call,done,receiving=false){
   });
   function clean(){
     if(stopped)return;
-    stopped=true;progress.cancel();releasePlayout?.();clearTimeout(timer);mediaChecks.delete(check);
+    stopped=true;progress.cancel();quality.close();clearTimeout(timer);mediaChecks.delete(check);
     pc.removeEventListener('connectionstatechange',check);
     pc.removeEventListener('iceconnectionstatechange',check);
     track?.removeEventListener('mute',check);
@@ -52,13 +53,14 @@ function watchLink(call,done,receiving=false){
     if(pc.connectionState==='failed'||pc.iceConnectionState==='failed'||pc.connectionState==='closed'){
       fault();return;
     }
+    if(Te||handover===true||stalled())quality.forget();
     if(Te)progress.cancel();
     else if(handover===true&&receiving)progress.begin();
     if(!stalled()||Te){
       clearTimeout(timer);timer=null;
       if(pc.connectionState==='connected'){
         if(!e&&q===call&&C===x&&L===N)clearTimeout(I);
-        limitLink(pc);
+        quality.link();
       }
       return;
     }
@@ -75,7 +77,7 @@ function watchLink(call,done,receiving=false){
   if(receiving)call.on('stream',stream=>{
     if(stopped||track)return;
     track=stream.getAudioTracks()[0];
-    releasePlayout=roomPlayout(pc.getReceivers?.().find(r=>r.track===track));
+    quality.watch(roomPlayout(pc.getReceivers?.().find(r=>r.track===track)));
     track?.addEventListener('mute',check);
     track?.addEventListener('unmute',check);
     check();

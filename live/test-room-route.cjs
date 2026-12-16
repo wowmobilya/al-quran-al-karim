@@ -242,3 +242,68 @@ test('a previously recovered student can keep reading, but stale reports never r
     assert.equal(!env.remaining(),scenario==='flow');
   }
 });
+
+function controlledLink(){
+  const jobs=new Set(),events=new EventEmitter(),receiver={jitterBufferTarget:null};
+  const document={hidden:false,addEventListener:events.on.bind(events),removeEventListener:events.off.bind(events)};
+  let reports=[],enc={maxBitrate:395000,maxFramerate:17},big=false;
+  const sender={track:{kind:'video',readyState:'live',enabled:true},
+    getParameters:()=>({encodings:[{...enc}]}),setParameters:async p=>{enc={...p.encodings[0]}}};
+  const pc={connectionState:'connected',iceConnectionState:'connected',getSenders:()=>[sender],getStats:()=>reports};
+  const env={performance,document,tilawaAudio:{active:()=>true},setTimeout(fn){jobs.add(fn);return fn},clearTimeout:fn=>jobs.delete(fn)};
+  vm.runInNewContext(read('room-progress.js'),env);
+  const link=env.roomQuality(pc,true,()=>true,()=>big);
+  link.watch(env.roomPlayout(receiver));
+  async function tick(rows){
+    reports=rows;
+    assert.equal(jobs.size,1);
+    const run=jobs.values().next().value;jobs.delete(run);
+    await run();await new Promise(resolve=>setImmediate(resolve));
+  }
+  return {link,events,document,receiver,tick,jobs,sender,get caps(){return enc},big(){big=true}};
+}
+const uplinkLoss=fractionLost=>({type:'remote-inbound-rtp',kind:'audio',fractionLost});
+const audioStats=(n,lost=0,jitter=0)=>({type:'inbound-rtp',kind:'audio',ssrc:2,id:'rx',
+  packetsReceived:n,totalSamplesReceived:960*n,concealedSamples:lost,jitter});
+test('uplink pressure reduces only the affected video, requires three good readings, respects external caps',async()=>{
+  const a=controlledLink(),b=controlledLink();
+  await new Promise(resolve=>setImmediate(resolve));
+  await a.tick([uplinkLoss(.06)]);assert.equal(a.caps.maxBitrate,395000);
+  await a.tick([uplinkLoss(.06)]);
+  assert.equal(a.caps.maxBitrate,165000);assert.equal(a.caps.maxFramerate,10);
+  assert.equal(b.caps.maxBitrate,395000);
+  await a.tick([uplinkLoss(0)]);await a.tick([uplinkLoss(0)]);
+  assert.equal(a.caps.maxBitrate,165000);
+  a.caps.maxFramerate=8;a.big();
+  await a.tick([uplinkLoss(0)]);
+  assert.deepEqual(a.caps,{maxBitrate:210000,maxFramerate:8});
+  a.link.close();b.link.close();assert.equal(a.jobs.size+b.jobs.size,0);
+});
+test('jitter and changes in concealed samples adapt the receiver, never stale totals across routes',async()=>{
+  const a=controlledLink(),pair=id=>({type:'transport',selectedCandidatePairId:id});
+  await a.tick([pair('wifi'),audioStats(100,20000)]);
+  assert.equal(a.receiver.jitterBufferTarget,null);
+  await a.tick([pair('wifi'),audioStats(200,23000)]);
+  assert.equal(a.receiver.jitterBufferTarget,65);
+  await a.tick([pair('wifi'),audioStats(300,23000,.065)]);
+  assert.equal(a.receiver.jitterBufferTarget,100);
+  await a.tick([pair('cell'),audioStats(400,82000)]);
+  assert.equal(a.receiver.jitterBufferTarget,null);
+  await a.tick([pair('cell'),audioStats(500,90000)]);
+  assert.equal(a.receiver.jitterBufferTarget,100);
+  for(let n=600;n<=800;n+=100)await a.tick([pair('cell'),audioStats(n,90000)]);
+  assert.equal(a.receiver.jitterBufferTarget,null);
+  a.document.hidden=true;a.events.emit('visibilitychange');assert.equal(a.receiver.jitterBufferTarget,120);
+  a.receiver.jitterBufferTarget=155;a.link.close();assert.equal(a.receiver.jitterBufferTarget,155);
+  assert.equal(a.events.listenerCount('visibilitychange'),0);
+});
+test('late samples after a handover or closure cannot throttle a new sender',async()=>{
+  const a=controlledLink();let resolve;
+  await a.tick([uplinkLoss(.2)]);
+  const late=a.tick(new Promise(r=>resolve=r));
+  a.link.forget();a.link.link();resolve([uplinkLoss(.2)]);await late;
+  await a.tick([uplinkLoss(.2)]);assert.equal(a.caps.maxBitrate,395000);
+  const closing=a.tick(new Promise(r=>resolve=r));
+  a.link.close();resolve([uplinkLoss(.2)]);await closing;
+  assert.equal(a.caps.maxBitrate,395000);assert.equal(a.jobs.size,0);
+});
